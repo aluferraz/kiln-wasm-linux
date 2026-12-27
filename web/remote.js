@@ -37,7 +37,7 @@ export function controller(pad, down) {
   return bytes
 }
 
-export function controls(writer, fail) {
+export function controls(writer, fail, target=window) {
   const down = new Set()
   let last, busy = false
   function key(e) {
@@ -47,12 +47,13 @@ export function controls(writer, fail) {
     else down.delete(e.code)
   }
   const clear = () => down.clear()
-  window.addEventListener('keydown',key)
-  window.addEventListener('keyup',key)
+  target.addEventListener('keydown',key)
+  target.addEventListener('keyup',key)
   window.addEventListener('blur',clear)
+  target.addEventListener('blur',clear)
   const interval = setInterval(() => {
     if (busy) return
-    const pad = document.hasFocus() && Array.from(navigator.getGamepads?.() || []).find(p=>p?.mapping==='standard')
+    const pad = (target===window || document.activeElement===target) && document.hasFocus() && Array.from(navigator.getGamepads?.() || []).find(p=>p?.mapping==='standard')
     const bytes = controller(pad || null,down)
     if(last && bytes.every((v,i)=>v===last[i])) return
     last = bytes
@@ -61,22 +62,28 @@ export function controls(writer, fail) {
   },16)
   return () => {
     clearInterval(interval)
-    window.removeEventListener('keydown',key)
-    window.removeEventListener('keyup',key)
+    target.removeEventListener('keydown',key)
+    target.removeEventListener('keyup',key)
     window.removeEventListener('blur',clear)
+    target.removeEventListener('blur',clear)
   }
 }
 
-export function media(canvas, fail, drawn) {
+export function media(canvas, fail, drawn, gpu=null) {
   if(!globalThis.VideoDecoder || !globalThis.AudioDecoder) throw Error('Playback requires WebCodecs video and audio support over HTTPS.')
-  const context = canvas.getContext('2d',{alpha:false})
+  const context = !gpu && canvas.getContext('2d',{alpha:false})
   const audio = new AudioContext({sampleRate:48000})
-  audio.resume().catch(fail)
-  let next = 0, stamp = 0, parameterSets, waiting = true
+  const resume=()=>audio.resume().catch(fail)
+  resume()
+  canvas.addEventListener('pointerdown',resume)
+  let next = 0, stamp = 0, configuredCodec, parameterSets, waiting = true
   const video = new VideoDecoder({
     error:fail,
     output(frame) {
-      try { context.drawImage(frame,0,0,canvas.width,canvas.height); drawn() }
+      try {
+        if(gpu)gpu.present(frame,drawn)
+        else { context.drawImage(frame,0,0,canvas.width,canvas.height); drawn() }
+      } catch(e){fail(e)}
       finally { frame.close() }
     }
   })
@@ -110,7 +117,10 @@ export function media(canvas, fail, drawn) {
         if(type===7) {
           sps=true
           const codec='avc1.'+Array.from(data.slice(i+2,i+5),n=>n.toString(16).padStart(2,'0')).join('')
-          video.configure({codec,optimizeForLatency:true})
+          if(codec!==configuredCodec){
+            video.configure({codec,optimizeForLatency:true,hardwareAcceleration:gpu?'prefer-hardware':'no-preference'})
+            configuredCodec=codec
+          }
           waiting=true
         }
         if(type===5) idr=true
@@ -125,11 +135,12 @@ export function media(canvas, fail, drawn) {
       }
       waiting=false
       video.decode(new EncodedVideoChunk({type:idr?'key':'delta',timestamp:stamp,data}))
-      stamp+=33333
+      stamp+=gpu?16667:33333
     },
     close() {
       if(video.state!=='closed')video.close()
       if(sound.state!=='closed')sound.close()
+      canvas.removeEventListener('pointerdown',resume)
       void audio.close()
     }
   }

@@ -42,6 +42,7 @@
       <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
       <div id="console-tabs" role="tablist" aria-label="Linux consoles"></div>
       <span id="size"></span>
+      <a id="qtSource" hidden href="./guest/chiaki-qt-source.tar.gz" download style="color:inherit">Qt source</a>
       <span id="gpuStatus">WebGPU</span>
       <span id="status" role="status">Booting</span>
       <time>00:00:00</time>
@@ -49,8 +50,9 @@
     <div id="workspace">
       <div id="terminal" class="console-screen" role="tabpanel" aria-labelledby="console-tab-0"></div>
       <aside id="preview" hidden>
-        <div><strong id="scene">WebGPU</strong><button id="expand" title="Fullscreen display" aria-label="Fullscreen display">⛶</button><button id="hidePreview" aria-label="Hide graphics">×</button></div>
+        <div><strong id="scene">WebGPU</strong><button id="streamToggle" hidden>Desktop</button><button id="expand" title="Fullscreen display" aria-label="Fullscreen display">⛶</button><button id="hidePreview" aria-label="Hide graphics">×</button></div>
         <canvas tabindex="0" id="gpuOutput" width="960" height="600"></canvas>
+        <canvas hidden tabindex="0" aria-label="Remote Play video and controls" id="streamOutput" width="1280" height="720"></canvas>
       </aside>
     </div>
     <div class="tools">

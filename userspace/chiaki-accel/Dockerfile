@@ -1,0 +1,2 @@
+FROM kiln-gui:trixie
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake ninja-build pkg-config python3-protobuf protobuf-compiler qt6-base-dev qt6-base-private-dev qt6-declarative-dev qt6-svg-dev libavcodec-dev libavformat-dev libavutil-dev libplacebo-dev libvulkan-dev libsdl2-dev libssl-dev libopus-dev libjson-c-dev libminiupnpc-dev libevent-dev libudev-dev libusb-1.0-0-dev libgl-dev libva-dev libxkbcommon-dev libdrm-dev libzstd-dev && rm -rf /var/lib/apt/lists/*

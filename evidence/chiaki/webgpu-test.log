@@ -1,0 +1,16 @@
+WebGPU · apple
+WebGPU · apple · 64 fps · 0 dropped
+WebGPU · apple · 62 fps · 0 dropped
+WebGPU · apple · 61 fps · 0 dropped
+Debian · X11
+{
+  count: 180,
+  samples: 144000,
+  fps: 61.43117477593534,
+  result: {
+    stdout: 'Sent 180 frames in 2984635 us\nCross received\n',
+    stderr: '',
+    exitCode: 0,
+    signal: null
+  }
+} 2295639

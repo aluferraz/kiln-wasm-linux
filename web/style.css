@@ -183,3 +183,5 @@ select { border: 1px solid #ccccc8; background: #fff; padding: 9px 10px; border-
   header .controls {flex-basis:100%;justify-content:space-between}
   #profile {width:24vw}
 }
+#streamOutput {width:100%;min-height:0;object-fit:contain;background:black}
+#preview canvas[hidden] {display:none}

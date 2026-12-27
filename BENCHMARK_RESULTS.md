@@ -28,3 +28,9 @@ After generating the font and QML caches, Chrome showed Chiaki-ng content after 
 
 ## R20 UDP
 Chrome on the authenticated tailnet URL ran the original ARM64 chiaki-cli discover against 255.255.255.255. It reported PS5 standby in 650 ms including CLI startup after guest boot. No wake or registration was requested. A separate local WebSocket to UDP echo run sent 3000 packets of 1200 bytes in batches of five every 5 ms. All returned, 9.62 Mbps payload, p50 0.66 ms, p95 1.14 ms, p99 1.75 ms. The load test redirects the socket destination to local loopback and excludes the browser, Tailscale and console.
+
+## R21 • 720p60 generated media
+
+The Chrome harness using the deployed HTTPS kernel and Chiaki Debian image received 180 of 180 generated frames through the ARM64 probe over vsock. It submitted 180 decoded textures to the Apple WebGPU device, scheduled 144000 audio samples per channel and returned Cross to the probe. The producer submitted 2295639 bytes of framed data including its size prefix over approximately 2.985 seconds. The first-to-last GPU submission interval yielded 61.43 fps because the first decoder output lagged input. The source rate was 60 fps. GPU submission is not a display refresh measurement. The test uses local playback modules with the deployed guest. See evidence/chiaki/webgpu-test.log and webgpu-test.png.
+
+The initial cold run dropped 21 frames and missed input. Focus, a readiness handshake, bounded queuing and GPU warmup fixed those issues in the recorded run. An intermediate desktop trial dropped one frame. The benchmark excludes live transport, decryption, session initiation, physical gamepad and actual gameplay. The browser accepted prefer-hardware decoding and reported a non-fallback Apple Metal adapter. Hardware decoder use is not independently confirmed.

@@ -542,6 +542,17 @@
       ],
       "accept": "Discovery from original Linux app, bounded media forwarding, live stream loss and latency check",
       "verified": "PS5 standby via CLI and local media relay echo"
+    },
+    {
+      "id": "chiaki-webgpu",
+      "owner": "root",
+      "depends": [
+        "chiaki-desktop",
+        "chiaki-udp"
+      ],
+      "status": "partial",
+      "accept": "R21 real paired console gameplay, acceleration and controls",
+      "verified": "ARM64 producer to browser WebGPU, 180 frames, Opus and Cross"
     }
   ]
 }

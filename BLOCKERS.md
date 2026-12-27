@@ -14,3 +14,5 @@ R20 supersedes the initial AppImage startup failure. The 1 GiB backing arena, gu
 In the diagnostic run with visible Chiaki-ng content the canvas later went black and the test stopped before its planned endpoint. No specific cause was captured. Stable GUI operation is unresolved.
 
 The R20 relay now expands exact discovery searches to configured destinations. Arbitrary LAN broadcasts remain disabled. The browser-to-relay connection still uses WebSocket over TCP. Packet loss can cause head-of-line blocking. Console streaming and input latency remain unverified.
+
+R21 accelerates session playback only. Qt menus and desktop rendering still use Mesa softpipe, with known latency and clipping. Live console testing is blocked pending console access and a user-entered pairing. The accelerated Qt build requests H.264 at 720p60. The browser must support WebGPU and WebCodecs. No full guest graphics acceleration is implied.

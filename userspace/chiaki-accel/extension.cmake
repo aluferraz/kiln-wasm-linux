@@ -1,0 +1,7 @@
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  function(kiln_media)
+    target_sources(chiaki PRIVATE /ext/output.c)
+    target_link_options(chiaki PRIVATE -Wl,--wrap=chiaki_session_init,--wrap=chiaki_session_start,--wrap=chiaki_session_fini)
+  endfunction()
+  cmake_language(DEFER CALL kiln_media)
+endif()

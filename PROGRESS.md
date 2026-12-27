@@ -48,3 +48,6 @@ Built and deployed the chiaki profile from the checksum-verified upstream ARM64 
 The separate Debian xterm and xclock input regression passed in 93.68 seconds. It covers the input bridge only. The diagnostic Chiaki-ng window later went black. The final deployed service responded ready over HTTPS. Kept the GUI marked partial.
 
 Deployed R20 targeted UDP discovery and negotiated media forwarding. Original Linux CLI in the browser discovered the configured PS5. Corrected a missing close method in the test peer. All 14 protocol and network checks passed. A live media stream has not been exercised.
+
+Built and deployed R21 with ACCEL=1. The rebuilt ARM64 application launched on the Tailscale page. Verified wrapper calls in the linked binary, guest output, WebGPU texture submission, audio scheduling and keyboard return with generated media. Fixed a missing Qt SVG plugin. Fourteen network and input tests and the media pixel test passed. Live playback still requires an awake console and user-controlled registration.
+The post-deployment guest discovery check found the PS5 in standby after 523 ms. No wake or pairing was attempted.

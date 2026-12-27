@@ -1,3 +1,4 @@
+import {listenPlayback} from './playback.js'
 import {listenBLE} from './ble.js'
 import {usbBridge} from './usb.js'
 import {terminalTabs} from './tabs.js'
@@ -29,7 +30,7 @@ el('#expand').onclick=async()=>{
   if(document.fullscreenElement)await document.exitFullscreen()
   else if(preview.requestFullscreen)await preview.requestFullscreen()
   else preview.classList.toggle('expanded')
-  el('#gpuOutput').focus()
+  el(playing && !el('#streamOutput').hidden?'#streamOutput':'#gpuOutput').focus()
 }
 el('#hidePreview').onclick=()=>{preview.hidden=true; tabs.focus()}
 function graphicsStatus(info){
@@ -38,6 +39,7 @@ function graphicsStatus(info){
   status.title=info?.description||''
 }
 function showGraphics(title){
+  if(playing)return
   el('#scene').textContent=['desktop','chiaki'].includes(profile)&&title==='Linux framebuffer'?'Debian · X11':title
   preview.hidden=false
 }
@@ -51,9 +53,33 @@ el('#cpus').value=String(cpus)
 el('#safe').checked=params.get('safe')==='1'
 el('#systemd').checked=params.get('systemd')==='1'
 const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrimary:(cols,rows)=>machine?.resize(cols,rows),ready:()=>!!machine&&!busy})
-let io,camera,ble,usb,closeDesktop
+let io,camera,ble,usb,closeDesktop,closePlayback,playing=false
+function playbackStatus(title,active) {
+  const video=el('#streamOutput')
+  el('#scene').textContent=title
+  if(!active || !playing) {
+    video.hidden=!active
+    el('#gpuOutput').hidden=active
+    el('#streamToggle').hidden=!active
+    el('#streamToggle').textContent='Desktop'
+  }
+  if(active && !playing){
+    preview.hidden=false
+    video.focus()
+  }
+  playing=active
+}
+el('#streamToggle').onclick=()=>{
+  const video=el('#streamOutput'), desktop=el('#gpuOutput')
+  video.hidden=!video.hidden
+  desktop.hidden=!video.hidden
+  el('#streamToggle').textContent=video.hidden?'Game':'Desktop'
+  ;(video.hidden?desktop:video).focus()
+}
 function pressed(id,on){el('#'+id).setAttribute('aria-pressed',String(on))}
 function release(){
+  closePlayback?.();closePlayback=null
+  playbackStatus('Debian · X11',false)
   closeDesktop?.();closeDesktop=null
   io?.close();camera?.close();ble?.close();void usb?.close();graphics?.close()
   for(const id of ['mic','camera','audio','serial','ble','usb'])pressed(id,false)
@@ -141,11 +167,12 @@ async function stop() {
 }
 async function boot() {
   status('Booting')
+  el('#qtSource').hidden=profile!=='chiaki'
   el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',chiaki:'Chiaki-ng · Debian X11',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
-  const hint={dev:'Loading Python and Git…',chiaki:'Loading Chiaki-ng on Debian X11 (851 MiB)…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
+  const hint={dev:'Loading Python and Git…',chiaki:'Loading Chiaki-ng on Debian X11 (large image)…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
   terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
@@ -157,6 +184,7 @@ async function boot() {
   ble=listenBLE(graphics.device,{onChange:on=>pressed('ble',on)})
   usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
   if(['desktop','chiaki'].includes(profile))closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
+  if(profile==='chiaki')closePlayback=listenPlayback(graphics.device,el('#streamOutput'),playbackStatus)
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
@@ -279,7 +307,7 @@ function launcher(){
   ]
   if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
   if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
-  if(profile==='chiaki')programs.unshift(['Chiaki-ng','chiaki-ng --opengl &'],['Chiaki log','tail /run/kiln-x11/chiaki.log'])
+  if(profile==='chiaki')programs.unshift(['Chiaki-ng','chiaki-ng --opengl &'],['Stock AppImage','chiaki-stock --opengl &'],['Chiaki log','tail /run/kiln-x11/chiaki.log'])
   if(['desktop','chiaki'].includes(profile))programs.unshift(['New X terminal','xterm &'],['X clock','xclock &'],['Calculator','xcalc &'])
   if(profile==='base'||profile==='dev')programs.unshift(['JIT and memory self-test','/opt/arm64/mmcheck'],['Lua','lua'])
   if(profile==='ubuntu')programs.unshift(['Service status','systemctl is-system-running'])

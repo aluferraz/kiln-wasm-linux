@@ -33,3 +33,5 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 - R18 requires guest GL and GLES programs with shader execution and pixel readback, a Vulkan loader and SPIR-V compute, and VA-API decoding on WebCodecs. Record any API subsets.
 - R19 requires a browser running the ARM64 Chiaki-ng library in Kiln Linux to discover and pair multiple individually addressed PS4 and PS5 systems, present live video and audio, and relay controller input. Verify a real session separately from synthetic decoder tests.
 - R20 requires the unmodified upstream ARM64 Chiaki-ng desktop binary installed on guest Debian. Verify a useful rendered Qt window and input in the browser before accepting the GUI. A separate client built on libchiaki does not satisfy this requirement.
+
+- R21 requires the Linux Chiaki-ng Qt application to deliver its live media through browser hardware graphics with controller input. Separate the 720p60 generated workload from end-to-end play on a paired console.

@@ -1,0 +1,3 @@
+FROM kiln-gui:trixie
+RUN apt-get update && apt-get install -y --no-install-recommends libavcodec61 libavformat61 libavutil59 libplacebo349 libsdl2-2.0-0 libminiupnpc18 libjson-c5 libevent-2.1-7t64 libqt6svg6 libqt6widgets6 libqt6concurrent6 qt6-qpa-plugins qml6-module-qtquick qml6-module-qtquick-dialogs qml6-module-qtquick-layouts qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-window qml6-module-qtqml-workerscript qml6-module-qtcore && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends qt6-svg-plugins && rm -rf /var/lib/apt/lists/*
