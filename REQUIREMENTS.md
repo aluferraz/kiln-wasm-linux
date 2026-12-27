@@ -31,3 +31,4 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 - R16 requires Ubuntu 26.10 running systemd as PID 1 with an active multi-user.target. Check the service manager directly.
 - R17 requires independent PTYs and pipes, nine web terminals, real X11 clients, evdev, sound, capture, serial and explicitly authorized peripheral adapters. Record simulated-device coverage separately.
 - R18 requires guest GL and GLES programs with shader execution and pixel readback, a Vulkan loader and SPIR-V compute, and VA-API decoding on WebCodecs. Record any API subsets.
+- R19 requires a browser running the ARM64 Chiaki-ng library in Kiln Linux to discover and pair multiple individually addressed PS4 and PS5 systems, present live video and audio, and relay controller input. Verify a real session separately from synthetic decoder tests.

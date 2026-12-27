@@ -17,3 +17,7 @@ The browser GPU test reported Apple Metal 3 with isFallbackAdapter false. Comput
 See [measurements](evidence/jit/), [hardware and CPU runtime tests](evidence/wasm/arm64-runtimes.log), and [open issues](BLOCKERS.md). The measurements span validation builds in the same run, including the final cache optimization. Reproduce with npm run bench, npm run warm, node tools/jit-verify.mjs and RUNS=3 node tools/browser-smoke.mjs.
 
 The last bounded stress run used two submitters for 12.3 seconds, verified 67 binary transfers totaling 897,600 bytes and recovered from two child process kills. This is 5.45 transfers/second. The Node exec queue orders calls, while spawn supports independent sessions.
+
+## R19 • 2026-12-27
+
+Two Chrome status checks over the authenticated HTTPS tailnet deployment took 1,955 ms and 2,171 ms from clicking Check status to guest shutdown and UI reactivation. The second used UDP push and checked the discovery reply. Both included booting the 384 MiB, two-CPU Wasm Linux guest and running ARM64 libchiaki. These measurements do not measure gameplay latency or sustained frame rate.

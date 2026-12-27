@@ -36,3 +36,7 @@ Built Linux 7.1.5-kiln twice from pinned source and checked the module exports, 
 7. Reviewed Git-visible files and dependency terms, corrected Node version declaration and Linux versus host signal numbering. Added reproducible argv fuzz and bounded output checks. The project remains partial. See BLOCKERS.md and TASKS.json.
 
 Final local run passed all 24 Node test assertions/subtests reported by the test runner, with no skipped cases. Chromium passed checkpoint and guest operation checks including restoration of a 53,510,744-byte snapshot. The standalone loopback probe confirmed shell arithmetic. No test containers remained. Differential command profile matched 4/4. SDK probes matched 13/14 with one missing reference capability.
+
+## 2026-12-27 • Remote Play
+
+Built a static ARM64 Chiaki-ng client, deployed /chiaki.html and verified real PS5 standby discovery in Chrome. Twelve network and protocol checks passed plus an isolated Chrome media test. The initial color check used an unspecified video matrix. Specifying SMPTE 170M metadata on the generated clip produced the expected red pixel and the Opus clip scheduled 960 samples. Offline guest tests exercised failed registration and stream shutdown. Real pairing and gameplay remain open.

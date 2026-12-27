@@ -13,7 +13,7 @@ export default defineConfig({
   build: {
     target: 'esnext',
     rolldownOptions: {
-      input: { index: 'index.html', kernel: 'kernel.js' },
+      input: { index: 'index.html', chiaki: 'chiaki.html', kernel: 'kernel.js' },
       preserveEntrySignatures: 'strict',
       output: { entryFileNames: '[name].js' },
     },

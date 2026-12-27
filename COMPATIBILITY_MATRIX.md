@@ -18,3 +18,5 @@ The latest SDK comparison matched 12 of 14 observations. Base reports wasm inste
 | Q1–Q3 | Regression, CPU, networking and private deployment checks | Performance and release gates remain open |
 
 See [evidence](evidence/jit/) and [limits](BLOCKERS.md).
+
+R19 is partial. Chrome to Kiln to PS5 standby discovery passed. Synthetic H.264 and Opus playback passed. PS4 hardware, successful pairing, live video, audio and controller round trips remain unverified.

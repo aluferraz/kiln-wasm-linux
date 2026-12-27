@@ -23,3 +23,7 @@ Interactive tabs use separate HVC consoles. PTYs and independent command streams
 Linux runs its own virtual Ethernet, IPv4, TCP and UDP stack. Explicit Internet mode uses Node sockets or a browser WebSocket relay. The relay restricts public destinations, connection counts, origins and Tailscale users. A separate Wisp v2 client supports trusted proxy endpoints. Offline is the default.
 
 Linux DRM supports a virtio-gpu scanout and framebuffer writes. EGL, GL and GLES guest libraries submit operations to WebGL 2. The Vulkan compute ICD translates guest SPIR-V via Naga to WebGPU. VA-API decoding uses browser WebCodecs. The X11 profile runs Xvfb, twm, xterm and xclock, with XDamage scanout to /dev/fb0 and input over vsock. [Device details](web/README.md) and [driver coverage](graphics/README.md) describe what is available.
+
+## Remote Play
+
+The [browser client](userspace/chiaki/README.md) runs the direct LAN transport of libchiaki in a disposable ARM64 guest process. Its stdin carries pairing data or controller input. Framed stdout delivers session state, keys and compressed media for WebCodecs. Pairings live in a tab-local map. The Tailscale relay has optional per-user, address-specific discovery grants. The host does not run a native streaming client.

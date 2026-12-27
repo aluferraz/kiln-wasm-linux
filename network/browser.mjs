@@ -11,6 +11,7 @@ export async function browserHost() {
     ws.binaryType = 'arraybuffer'
     const hello = Promise.withResolvers()
     let read, write
+    const packets = []
     const close = () => ws.close()
     const timer = setTimeout(close, 15000)
     signal?.addEventListener('abort', close, { once: true })
@@ -36,7 +37,9 @@ export async function browserHost() {
       } else if (data === 'ready') {
         hello.resolve({
           read() {
-            send('read')
+            if (packets.length) return Promise.resolve({value:packets.shift()})
+            if (ws.readyState !== WebSocket.OPEN) return Promise.resolve({done:true})
+            if (!request.push) send('read')
             read = Promise.withResolvers()
             return read.promise
           },
@@ -53,6 +56,8 @@ export async function browserHost() {
       } else if (read && (data === 'fin' || data instanceof ArrayBuffer)) {
         read.resolve(data === 'fin' ? { done: true } : { value: new Uint8Array(data) })
         read = null
+      } else if (request.push && data instanceof ArrayBuffer) {
+        if (packets.length < 128) packets.push(new Uint8Array(data))
       } else close()
     }
     return hello.promise
@@ -60,7 +65,7 @@ export async function browserHost() {
   await open({ op: 'probe' })
   return {
     resolveDns: name => open({ op: 'dns', name }),
-    connectUdp: target => open({ op: 'udp', ...target }),
+    connectUdp: target => open({ op: 'udp', ...target, push:true }),
     connect: (target, signal) => open({ op: 'tcp', ...target }, signal),
     close() { for (const ws of sockets) ws.close() },
   }

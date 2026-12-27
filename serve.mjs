@@ -18,6 +18,7 @@ const address = process.env.KILN_BIND || '127.0.0.1'
 const hosts = new Set([address + ':' + port])
 if (address === '127.0.0.1') hosts.add('localhost:' + port)
 if (process.env.KILN_HOST) hosts.add(process.env.KILN_HOST)
+let getConsoles, closeRelay
 const server = createServer(async (req, res) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
@@ -30,6 +31,12 @@ const server = createServer(async (req, res) => {
     const path = decodeURIComponent(
       new URL(req.url, 'http://localhost').pathname,
     )
+    if (path === '/kiln/consoles') {
+      res.setHeader('Cache-Control', 'no-store')
+      const consoles = getConsoles?.(req.headers)
+      if (!consoles) return res.writeHead(403).end()
+      return res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(consoles))
+    }
     if (path === '/healthz')
       return res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ready\n')
     const file = await realpath(join(root, path === '/' ? 'index.html' : path))
@@ -53,12 +60,15 @@ const server = createServer(async (req, res) => {
     else res.destroy()
   }
 })
-let closeRelay
 if (process.env.KILN_NETWORK === '1') {
   if (address !== '127.0.0.1') throw Error('The network relay requires loopback binding')
   const users = new Set((process.env.KILN_USERS || '').split(',').map(user => user.trim()).filter(Boolean))
-  const { installRelay } = await import('./network/relay.mjs')
-  closeRelay = installRelay(server, { port, hostname: process.env.KILN_HOST, users })
+  const { installRelay, listConsoles } = await import('./network/relay.mjs')
+  const { consolePolicy } = await import('./network/policy.mjs')
+  const consoles = consolePolicy(process.env.KILN_CONSOLE_IP)
+  const options = { port, hostname: process.env.KILN_HOST, users, consoles, manual: process.env.KILN_MANUAL_CONSOLES === '1' }
+  closeRelay = installRelay(server, options)
+  getConsoles = headers => listConsoles(headers, options)
 }
 server.listen(port, address, () =>
   console.log('Kiln listening on http://' + address + ':' + port),

@@ -490,6 +490,39 @@
       ],
       "status": "open",
       "accept": "Verify additional browsers, Wayland, guest tailnet and x86 programs"
+    },
+    {
+      "id": "chiaki-relay",
+      "owner": "console",
+      "depends": [],
+      "status": "done",
+      "accept": "Opt-in address and port isolation"
+    },
+    {
+      "id": "chiaki-build",
+      "owner": "libbuild",
+      "depends": [],
+      "status": "done",
+      "accept": "Build static ARM64 libchiaki"
+    },
+    {
+      "id": "chiaki-client",
+      "owner": "client",
+      "depends": [
+        "chiaki-build"
+      ],
+      "status": "partial",
+      "accept": "Discover, register and stream using libchiaki"
+    },
+    {
+      "id": "chiaki-browser",
+      "owner": "root",
+      "depends": [
+        "chiaki-client",
+        "chiaki-relay"
+      ],
+      "status": "partial",
+      "accept": "Launch guest, decode media, forward controls, test actual console"
     }
   ]
 }

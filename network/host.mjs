@@ -8,9 +8,17 @@ import { createSocket } from 'node:dgram'
 import { once } from 'node:events'
 import { bridge } from './bridge.mjs'
 
+function localAddress(address) {
+  return Object.values(networkInterfaces()).flat().some(iface => iface.address === address)
+}
+
 export function publicAddress(address) {
-  return publicIPv4(address) &&
-    !Object.values(networkInterfaces()).flat().some(iface => iface.address === address)
+  return publicIPv4(address) && !localAddress(address)
+}
+
+function allowed(protocol, hostname, port, consoleAccess) {
+  return publicAddress(hostname) ||
+    (consoleAccess?.(protocol, hostname, port) && !localAddress(hostname))
 }
 
 export function internetHost() {
@@ -28,8 +36,8 @@ export function internetHost() {
     }
   }
   const sockets = new Set()
-  async function connect({ hostname, port }, signal) {
-    if (!publicAddress(hostname) || !Number.isInteger(port) || port < 1 || port > 65535 ||
+  async function connect({ hostname, port }, signal, consoleAccess) {
+    if (!allowed('tcp', hostname, port, consoleAccess) || !Number.isInteger(port) || port < 1 || port > 65535 ||
         port === 25 || sockets.size >= 64) throw Error('Destination refused')
     const socket = createConnection({ host: hostname, port, family: 4, signal, allowHalfOpen: true })
     sockets.add(socket)
@@ -44,9 +52,9 @@ export function internetHost() {
   }
   const datagrams = new Set()
   let budget = 128, interval = Date.now()
-  async function connectUdp({ hostname, port }, signal) {
+  async function connectUdp({ hostname, port }, signal, consoleAccess) {
     signal?.throwIfAborted()
-    if (!publicAddress(hostname) || !Number.isInteger(port) || port < 1 || port > 65535 ||
+    if (!allowed('udp', hostname, port, consoleAccess) || !Number.isInteger(port) || port < 1 || port > 65535 ||
         datagrams.size >= 32) throw Error('Destination refused')
     const socket = createSocket('udp4')
     const buffer = []

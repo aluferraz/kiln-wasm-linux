@@ -25,6 +25,23 @@ export function publicIPv4(address) {
   return value !== null && !blocked.some(({ prefix, shift }) => (value >>> shift) === prefix)
 }
 
+// Chiaki registers over UDP then TCP 9295. Stream and connection tests
+// use UDP 9296/9297, and direct PS4/PS5 discovery uses UDP 987/9302.
+export function consolePolicy(config) {
+  const addresses = new Set(config?.split(',').map(ip => ip.trim()))
+  for (const address of addresses) {
+    const value = number(address)
+    if (value === null || !((value >>> 24) === 10 || (value >>> 20) === 0xac1 ||
+        (value >>> 16) === 0xc0a8)) throw Error('KILN_CONSOLE_IP requires canonical RFC 1918 IPv4 addresses')
+  }
+  return {
+    addresses: [...addresses],
+    allows: (protocol, hostname, port) => addresses.has(hostname) &&
+      ((protocol === 'tcp' && port === 9295) ||
+       (protocol === 'udp' && [987, 9295, 9296, 9297, 9302].includes(port))),
+  }
+}
+
 export function validName(name) {
   return typeof name === 'string' && name.length <= 253 && name.includes('.') &&
     !/\.(local|internal|home|lan|localhost|arpa|ts\.net)$/i.test(name) &&
