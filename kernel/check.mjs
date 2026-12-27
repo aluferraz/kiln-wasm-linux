@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+
+const image = await readFile(new URL('../build/vmlinux.wasm', import.meta.url))
+const config = await readFile(new URL('../build/linux.config', import.meta.url), 'utf8')
+for (const flag of ['CONFIG_WASM', 'CONFIG_LD_IS_WASMLD', 'CONFIG_VIRTIO_CONSOLE']) {
+  assert.ok(config.split('\n').includes(flag+'=y'),flag)
+}
+const kernel = await WebAssembly.compile(image)
+const names = WebAssembly.Module.exports(kernel).filter(x=>x.kind==='function').map(x=>x.name)
+for (const name of ['boot','syscall','trigger_irq']) assert.ok(names.includes(name),name)
+for (const name of ['.linux.sections','.linux.initramfs']) {
+  assert.equal(WebAssembly.Module.customSections(kernel,name).length,1,name)
+}
+console.log(JSON.stringify({bytes:image.length,sha256:createHash('sha256').update(image).digest('hex'),exports:names}))

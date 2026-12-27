@@ -1,3 +1,9 @@
+# Direct Wasm correction · 2026-12-27
+
+Built Linux 7.1.5-kiln twice from pinned source and checked the module exports, sections, build configuration and SHA-256. Replaced the emulator with a direct Wasm kernel and Wasm BusyBox initramfs in the browser and default CLI. Moved the older container engine under container/. Built and verified the new site through the original HTTP bookmark and private HTTPS endpoint. All 8 Node tests and the Chrome integration suite passed. The comparison identified a missing-command rejection mismatch, fixed and retested. Four SDK differences remain. See evidence/wasm/ and BLOCKERS.md.
+
+## Earlier run, superseded by the direct Wasm system
+
 # Execution log · 2026-12-26
 
 1. Initialized a new local main branch and separate temporary research and audit areas. Reviewed public interfaces and terms in independent sessions. Transfer reviewer approved R1–R6 and later R7–R11. Shared host limits are documented in PROVENANCE.md.

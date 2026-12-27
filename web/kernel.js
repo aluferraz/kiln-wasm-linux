@@ -1,69 +1,87 @@
-// One worker owns each machine. Termination also cancels any in-flight asset requests.
-export async function createKernel({ onOutput, snapshot, assetBase = './guest/', timeout = 45000 } = {}) {
-  if (snapshot !== undefined && (!(snapshot instanceof ArrayBuffer) || !snapshot.byteLength)) {
-    throw TypeError('Expected a nonempty snapshot ArrayBuffer')
+import {bootMachine, bootConsole, consoleDevice, entropyDevice} from './.lowland/machine/index.ts'
+
+export async function createKernel({ onOutput, timeout = 45000 } = {}) {
+  if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
+    throw Error('Shared memory is unavailable. Use localhost or HTTPS with COOP and COEP headers.')
   }
-  let saving
-  const base = new URL(assetBase, document.baseURI)
-  if (!base.pathname.endsWith('/')) base.pathname += '/'
-  const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })
+  const started = performance.now()
+  const response = await fetch(new URL('./guest/init.cpio', document.baseURI))
+  if (!response.ok) throw Error('Cannot load init.cpio (HTTP ' + response.status + ')')
+  const initcpio = new Uint8Array(await response.arrayBuffer())
   const listeners = new Set(onOutput ? [onOutput] : [])
   const ready = Promise.withResolvers()
-  const exit = Promise.withResolvers()
   const encoder = new TextEncoder()
+  const decoder = new TextDecoder()
+  let tail = ''
+  let booting = true
   let closed = false
-  const timer = setTimeout(() => finish(1, Error('Linux did not reach the serial shell in time')), timeout)
-  function finish(code, error) {
-    if (closed) return
+  let input
+  let bytesIn = 0
+  let bytesOut = 0
+  function write(chunk) {
+    bytesOut += chunk.byteLength
+    if (booting) {
+      tail = (tail + decoder.decode(chunk, {stream:true})).slice(-8192)
+      if (tail.includes('kiln# ')) {
+        booting = false
+        ready.resolve()
+      }
+    }
+    for (const fn of listeners) fn(chunk)
+  }
+  const tty = consoleDevice(
+    new ReadableStream({ start(controller) { input = controller } }),
+    new WritableStream({write}),
+  )
+  const vm = await bootMachine({
+    cpus: 1,
+    initcpio,
+    plugins: [bootConsole(new WritableStream({write})), tty, entropyDevice()],
+  })
+  function finish(error) {
     closed = true
-    clearTimeout(timer)
-    worker.terminate()
-    saving?.reject(error || Error('Machine stopped during snapshot'))
-    ready.reject(error || Error('Machine stopped during startup'))
     listeners.clear()
-    exit.resolve({ kind: code ? 'error' : 'halt', code })
+    ready.reject(error || Error('Machine stopped during startup'))
+    return error ? {kind:'error', code:1, message:error.message} : {kind:'halt', code:0}
   }
-  worker.onerror = event => finish(1, Error(event.message || 'Cannot start VM worker'))
-  worker.onmessage = ({ data }) => {
-    if (data === 'ready') {
-      clearTimeout(timer)
-      ready.resolve()
-    } else if (data === 'stopped') finish(0)
-    else if (data.snapshot || data.saveError) {
-      if (data.saveError) saving.reject(Error(data.saveError))
-      else saving.resolve(data.snapshot)
-      saving = null
-    }
-    else if (data.error) finish(1, Error(data.error))
-    else {
-      try { for (const fn of listeners) fn(data) }
-      catch (error) { finish(1, error) }
-    }
+  const exited = vm.closed.then(() => finish(), finish)
+  const timer = setTimeout(() => ready.reject(Error('Linux did not reach the shell in time')), timeout)
+  try {
+    await ready.promise
+  } catch (error) {
+    vm.close()
+    throw error
+  } finally {
+    clearTimeout(timer)
   }
-  worker.postMessage({ base: base.href, snapshot })
-  await ready.promise
+  function assertRunning() {
+    if (closed) throw Error('Machine is stopped')
+  }
   return {
     onOutput(fn) {
-      if (closed) throw Error('Machine is stopped')
+      assertRunning()
       listeners.add(fn)
       return () => listeners.delete(fn)
     },
     async write(data) {
-      if (closed) throw Error('Machine is stopped')
+      assertRunning()
       if (typeof data === 'string') data = encoder.encode(data)
       if (!(data instanceof Uint8Array)) throw TypeError('Expected string or Uint8Array')
-      worker.postMessage(data)
+      bytesIn += data.byteLength
+      input.enqueue(data.slice())
     },
-    async snapshot() {
-      if (closed) throw Error('Machine is stopped')
-      if (saving) throw Error('Snapshot already in progress')
-      saving = Promise.withResolvers()
-      worker.postMessage('save')
-      return saving.promise
+    resize(columns, rows) {
+      assertRunning()
+      tty.resize(columns, rows)
+    },
+    stats() {
+      return {elapsedMs: performance.now() - started, bytesIn, bytesOut, memoryBytes: vm.memory.buffer.byteLength, closed}
     },
     async stop() {
-      finish(0)
+      closed = true
+      vm.close()
+      await exited
     },
-    exited: exit.promise,
+    exited,
   }
 }

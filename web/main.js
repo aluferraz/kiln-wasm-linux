@@ -1,12 +1,12 @@
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { checkpoint, timestamp } from './checkpoint.js'
 import { createKernel } from './kernel.js'
 
 const el = selector => document.querySelector(selector)
 const terminal = new Terminal({
   cursorBlink: true,
+  convertEol: true,
   fontFamily: 'Menlo, Consolas, monospace',
   fontSize: matchMedia('(max-width: 640px)').matches ? 12 : 15,
   lineHeight: 1.35,
@@ -17,38 +17,17 @@ terminal.loadAddon(fit)
 terminal.open(el('#terminal'))
 new ResizeObserver(() => {
   fit.fit()
+  machine?.resize(terminal.cols, terminal.rows)
   el('#size').textContent = terminal.cols + ' × ' + terminal.rows
 }).observe(el('#terminal'))
 let machine
 let started
-let saved
-let storageAvailable = false
-let busy = false
-let booting = true
-
-function updateControls() {
-  el('#stop').disabled = !machine || busy
-  el('#restart').disabled = booting || busy
-  el('#save').disabled = !storageAvailable || !machine || busy
-  el('#restore').disabled = !saved || busy || booting
-  el('#forget').disabled = !saved || busy
-}
-function showCheckpoint() {
-  el('#saved').textContent = saved ? 'Saved locally · ' + new Date(saved).toLocaleString() : 'No local save'
-  updateControls()
-}
-timestamp().then(time => {
-  storageAvailable = true
-  saved = time
-  showCheckpoint()
-}).catch(() => { el('#saved').textContent = 'Local storage unavailable' })
-
 const tools = document.querySelectorAll('.tools button')
 function setStatus(status) {
   el('#status').textContent = status
   el('#status').className = status.toLowerCase()
-  booting = status === 'Booting'
-  updateControls()
+  el('#stop').disabled = !machine
+  el('#restart').disabled = status === 'Booting'
   el('#restart span').textContent = machine ? 'Restart' : 'Start'
   tools.forEach(button => button.disabled = !machine)
 }
@@ -59,14 +38,14 @@ setInterval(() => {
     .map(n => String(n).padStart(2,'0')).join(':')
 }, 1000)
 
-async function boot(snapshot) {
+async function boot() {
   machine = null
   setStatus('Booting')
   el('time').textContent = '00:00:00'
   terminal.reset()
-  terminal.writeln(snapshot ? 'Restoring checkpoint…' : 'Booting Linux 6.8.12 in WebAssembly…')
+  terminal.writeln('Booting Linux in WebAssembly…')
   try {
-    const vm = await createKernel({snapshot, onOutput: data => terminal.write(data)})
+    const vm = await createKernel({onOutput: data => terminal.write(data)})
     machine = vm
     vm.exited.then(({code}) => {
       if (vm !== machine) return
@@ -75,8 +54,8 @@ async function boot(snapshot) {
       terminal.writeln(code ? '\r\nMachine failed.' : '\r\nMachine stopped.')
     })
     started = performance.now()
-    if (snapshot) terminal.writeln('Checkpoint restored. Press Enter at a shell to redraw the prompt.')
-    else vm.write(`hostname kiln; export TERM=xterm PS1='\\[\\033[32m\\]root@kiln\\[\\033[0m\\]:\\w # '; stty cols ${terminal.cols} rows ${terminal.rows}; clear; uname -srmo; cat /etc/issue; id\r`)
+    vm.resize(terminal.cols, terminal.rows)
+    await vm.write('uname -srmo; id\r')
     setStatus('Running')
     terminal.focus()
   } catch (error) {
@@ -103,31 +82,3 @@ for (const button of tools) {
   }
 }
 boot()
-
-for (const button of document.querySelectorAll('.checkpoint button')) {
-  button.onclick = async () => {
-    const action = button.id
-    if (action === 'forget' && !confirm('Delete the local checkpoint? This cannot be undone.')) return
-    if (action === 'save' && saved && !confirm('Overwrite the local checkpoint?')) return
-    if (action === 'restore' && !confirmReplace('Restore the local checkpoint?')) return
-    busy = true
-    updateControls()
-    el('#saved').textContent = {save:'Saving…', restore:'Restoring…', forget:'Deleting…'}[action]
-    try {
-      if (action === 'restore') {
-        const state = await checkpoint(saved, 'load')
-        if (!state) throw Error('Checkpoint unavailable')
-        machine?.stop()
-        await boot(state)
-      } else {
-        saved = await checkpoint(saved, action, action === 'save' ? await machine.snapshot() : undefined)
-      }
-    } catch (error) {
-      alert('Could not ' + action + ' checkpoint. ' + error.message)
-    } finally {
-      busy = false
-      showCheckpoint()
-      terminal.focus()
-    }
-  }
-}

@@ -8,6 +8,7 @@ const allowed = new Set([
   '',
   '/root\n',
   'aarch64\n',
+  'wasm\n',
   'hello',
   'warning',
   'arg α\n',

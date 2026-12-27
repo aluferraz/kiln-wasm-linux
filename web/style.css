@@ -46,18 +46,6 @@ footer span:last-child { margin-left: auto }
   #interrupt, footer span:last-child { margin-left: 0 }
   footer { gap: 4px 12px; margin-top: 10px; font-size: 11px }
 }
-.checkpoint { display: flex; align-items: center; gap: 10px; margin: 18px 4px 0; padding-bottom: 14px; border-bottom: 1px solid #dcdcd7; font-size: 13px }
-.checkpoint button { padding: 6px 12px }
-.checkpoint #save { color: white; background: #292b2e; border-color: transparent }
-.checkpoint #save:enabled:hover { background: #43454a }
-#saved { color: #656565; font-size: 12px }
-@media (max-width: 680px) {
-  .checkpoint { flex-wrap: wrap; margin-top: 12px; gap: 7px; padding-bottom: 10px }
-  .checkpoint .controls { width: 100%; margin: 0 }
-  .checkpoint button { flex: 1; justify-content: center }
-  #saved { font-size: 11px }
-  main { min-height: 570px }
-}
 @media (max-width: 450px) {
   .tools { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)) }
   .tools button { justify-content: center }

@@ -1,27 +1,34 @@
 # Kiln browser console
 
-Run these commands from `web/` with Node 22.12+ and npm.
+Linux runs directly as a WebAssembly module. Lowland handles shared memory, CPU workers, virtio entropy and console I/O. The guest boots a BusyBox initramfs. Its shell and programs are built for the Linux Wasm ABI. ARM64 executables are unsupported.
+
+## Build and run
+
+Use Node 22.22.3+, npm and a recent browser with cross-origin isolation and shared WebAssembly memory. From the repository root, prepare the host source, kernel and initramfs once using Git, Docker and the build scripts. The first three commands can be skipped if these artifacts already exist.
 
 ```sh
+bash kernel/host.sh
+bash kernel/build.sh
+sh userspace/build.sh
+cd web
 npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The shell runs as root inside a single i686 machine with 128 MiB of guest RAM. Try `uname -a`, `cat /proc/cpuinfo` or `echo hi > /tmp/note`. The browser handles CPU emulation using v86 WebAssembly in a dedicated worker. xterm.js displays the Linux serial console. No Docker daemon, server shell, external relay or cross-origin isolation headers are needed. The dev server uses a local WebSocket for hot reload.
+Open the loopback URL printed by Vite. Run `uname -m`, `cat /proc/version`, `ps` or `echo hi > /tmp/note`. Scroll up for early kernel messages. Use Stop to close the machine or Restart for a fresh shell. All guest files are ephemeral. A reload discards the running session. The development server has file watching disabled. Restart it after changing code.
 
-`npm ci` downloads the firmware and kernel with embedded root filesystem via `assets.js`. That script checks SHA-256 before writing each file, skips verified copies and copies the Wasm binaries and license notices from installed packages. Run `npm run prepare` manually if lifecycle scripts were disabled. Internet access is needed for initial setup. To build the self-contained static app and ES module, run `npm run build` and serve the entire `dist/` directory over HTTP, e.g. with `npm run preview`. Vite reports that Node-only imports in v86 were externalized. The browser code paths run without those modules.
+`npm ci` prepares the JavaScript host from `build/wasm-distro`. Both `npm run dev` and `npm run build` regenerate the host and copy the prebuilt `build/vmlinux.wasm` and `build/init.cpio` into `web/public/guest/`. For production run `npm run build` and serve all of `dist/`, for example with `npm run preview`. Use a secure context (HTTPS or loopback), serve Wasm as `application/wasm`, and send both headers:
 
-## Checkpoints
+```http
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
 
-**Save** stores one live VM checkpoint in this browser's IndexedDB, scoped to this origin (including the port) and emulator version. Wait for your command to finish and the prompt to return before saving. The saved date appears after the database transaction completes. A newly booted guest needs about 51 MiB of storage in our Chrome test. More active guests may need more.
+After provisioning, the browser loads resources from the same origin. There is no remote execution service or guest network interface. Each session uses one virtual CPU and one resizable hvc0 console. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
 
-Reloading or starting creates a fresh VM. **Restore** loads the stored state on demand. The console asks before replacing a running machine, overwriting the checkpoint, stopping or restarting. Terminal scrollback is separate. Press Enter at an idle shell after restore to redraw its prompt. **Forget** deletes the checkpoint while leaving a running VM alone. When multiple tabs edit the same checkpoint, stale writes are rejected. Reload to see the newer timestamp.
+## Browser JavaScript
 
-Use a trusted, dedicated origin. The checkpoint includes guest memory and files, potentially secrets, and is readable by other scripts on that origin. There is no import from remote URLs. Storage restrictions can disable these controls. Clearing site data or browser eviction can delete the checkpoint. Keep important files elsewhere.
-
-## JavaScript
-
-From a module on the same origin as the build, with the page next to `kernel.js`:
+From a module on a page next to the built `kernel.js` and `guest/` directory:
 
 ```js
 import { createKernel } from './kernel.js'
@@ -31,31 +38,23 @@ const vm = await createKernel({
   onOutput(bytes) { console.log(decoder.decode(bytes, {stream: true})) }
 })
 const unsubscribe = vm.onOutput(bytes => console.log(bytes.length))
+vm.resize(100, 32)
 await vm.write('uname -a\r')
-unsubscribe() // stops the second listener
-// When done interacting with the running machine:
-const snapshot = await vm.snapshot()
+console.log(vm.stats())
+// After the guest has finished the command:
+unsubscribe()
 await vm.stop()
-console.log(await vm.exited) // {kind: 'halt', code: 0}
-const resumed = await createKernel({snapshot, onOutput: bytes => console.log(bytes)})
-await resumed.write('\r')
-await resumed.stop()
+console.log(await vm.exited)
 ```
 
-- The initial `onOutput` option receives boot output. Additional subscriptions see future bytes. A cold boot resolves after the pinned image's shell prompt arrives. Set `timeout` in milliseconds (default 45000) and `assetBase` for the guest directory (default `./guest/` relative to the document).
-- `write` accepts a UTF-8 string or `Uint8Array`. It queues bytes for the serial port. Wait for console output to confirm command completion before snapshotting or stopping. This console has one combined output stream. The serial line may drop very large pastes.
-- `snapshot()` returns an in-memory v86 ArrayBuffer. Use only trusted snapshots from the same build. They may contain sensitive guest memory. Restore resumes the CPU and guest filesystem. Terminal history belongs to the UI and is excluded.
-- `stop()` terminates the worker immediately and is idempotent. `exited` reports host-side shutdown or failure (`{kind: 'error', code: 1}`). The guest init process respawns its shell on `exit`. Use Stop to dispose of the VM. Browser sessions have no automatic persistence.
-- The browser target has a fixed image and no host mounts, package provisioning, network relay, structured command API or Docker integration. The upstream guest login banner mentions network and file transfers. These are unavailable here. Terminal dimensions are sent via `stty` at startup. After resizing, adjust those manually if a full-screen program needs it.
+- The initial output handler receives kernel boot logs. Additional subscriptions see subsequent byte chunks. `createKernel` waits for the shell prompt. The default shell startup timeout is 45,000 ms.
+- `write` accepts strings or Uint8Array input and queues bytes. Observe output for completion. The terminal merges stdout and stderr. `stats()` reports elapsed time, byte counts and allocated Wasm memory.
+- `stop()` closes devices and workers. `exited` resolves once with a result containing `kind` (halt or error) and `code`. Sessions have no live checkpoint, disk persistence, host mounts or structured exec API.
 
-## Verification
+## Tests and sources
 
-`npm test` builds the production bundle, starts a loopback server on a free port and runs headless Chrome. On macOS it uses Google Chrome if installed. Otherwise install Chromium once with `npx playwright install chromium`. The checks cover root login, keyboard input, a shell pipeline of file operations and arithmetic, quick commands, fresh mobile restart, same-origin requests, local save across reload, cancelled replacement, restore, deletion, SDK byte I/O, lifecycle and restoring a file from a live snapshot.
+Run `npm test` here to build and test on an ephemeral loopback port. Tests use Google Chrome if installed on macOS. Otherwise run `npx playwright install chromium` once. They check actual Linux boot logs, guest architecture, shell arithmetic, file operations, command buttons, desktop and mobile sessions, same-origin requests, lifecycle, byte subscriptions and tty dimensions.
 
-## Third-party components
-
-This source tree excludes generated bundles and downloaded guest binaries. Exact npm versions and integrity hashes are in `package-lock.json`. The firmware URLs and guest image digest are in `assets.js`.
-
-- [v86](https://github.com/copy/v86/tree/02983ca) is BSD-2-Clause, with additional components listed in its README. [xterm.js and the fit addon](https://github.com/xtermjs/xterm.js) are MIT. Their package license files are copied into `guest/`.
-- SeaBIOS and its VGA firmware are downloaded from the [v86 firmware directory](https://github.com/copy/v86/tree/02983ca/bios). See [SeaBIOS](https://www.seabios.org/) for source and LGPL terms.
-- [The v86 Buildroot image](https://i.copy.sh/buildroot-bzimage68.bin) boots Linux 6.8.12 (GPL-2.0-only) with Buildroot 2024.05.2 userspace. Userspace components have individual licenses, including BusyBox under GPLv2. This setup does not collect corresponding sources or a complete userspace license inventory. Before redistributing the generated image or hosting the built app for others, obtain the matching sources, notices and distribution permissions for the exact binaries.
+- [Lowland machine sources](https://github.com/tombl/distro/tree/2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd/packages/lowland) use the MIT license for JavaScript and TypeScript. `assets.js` copies the sources to the ignored `.lowland/` tree, compiles the trap helper via WABT, points worker imports at TypeScript, resolves the kernel in the local guest directory and allows an optional maximum shared-memory page count. Upstream files remain unchanged.
+- [xterm.js and its fit addon](https://github.com/xtermjs/xterm.js) use the MIT license. The generated guest directory includes their license notices and Lowland's.
+- [Linux](https://github.com/tombl/linux) and BusyBox have separate GPLv2 obligations. See the repository's kernel and userspace recipes for source and artifact pins. Before redistributing a built site, supply the complete corresponding sources and licensing materials for the exact guest binaries. The generated files are excluded from version control.

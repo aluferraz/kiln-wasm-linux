@@ -1,18 +1,18 @@
-# Compatibility
+# Direct Wasm compatibility · 2026-12-27
 
-The comparison target was the released npm SDK 0.3.0-261211-8c60aa6. Documentation on the default branch also describes newer functionality. No percentage of overall parity can be inferred from a small sample.
+Both entry points run the same locally compiled Linux kernel. The released reference SDK was exercised separately in an offline Node 26 environment. The four comparable shell cases matched. The SDK harness reported four differences across 14 probes. The full results are in [evidence/wasm](evidence/wasm/wasm-sdk-final.json).
 
-| ID | Verified | Gap |
+| ID | Current behavior | Open items |
 |---|---|---|
-| R1 | Node ran real ARM64 Linux programs. Chrome booted Linux 6.8.12 using v86 Wasm. | Neither directly compiles a Linux kernel to Wasm. Browser guest is i686. |
-| R2 | Alpine, BusyBox, Debian shells, Ctrl-] handling, isolated local images | Custom ext4/EROFS and URL distros absent. fetchDistro returns a selector. |
-| R3 | Four SDK shell workloads matched byte-for-byte. Separate interactive timeout status 124 observed on released CLI. Local cwd, timeout, signal and failure handling tested. | Released CLI lacks --run. No full flag-level match claimed. |
-| R4 | Offline loopback, read-only bind, HTTP forward, persistent reopen, exclusion lock | Docker storage format and networking differ. No exchange of disks. |
-| R5 | Console, input, exit, stop, Node resize, sync and basic statistics | Browser lacks Node exec and several control APIs. No kernel metrics or shared kernel binary. |
-| R6 | Exact status, null signal fields, Unicode environment, pipes, missing executable, working directory and concurrency probes | User identities, shell tools and limits depend on image. |
-| R7 | Browser terminal, command buttons, session reset, manual save/restore/delete | No full desktop, automatic filesystem persistence, multiple desktop windows or export. |
-| R8 | PTY resize, pipe streams, signal and exit tests | No detachable sessions. Signal reporting for streaming commands uses shell status. |
-| R9 | In-guest state across calls matched. Binary transfer and file mode persistence passed locally. | Published SDK lacks the two standalone helper exports. No cross-version comparison possible there. |
-| R10 | Browser memory checkpoint restored file content in Chromium | No Node snapshots, SMP, disk topology verification or reference snapshot compatibility. |
-| R11 | Docker bind mounts, localhost port mapping, browser serial console | No equivalent guest service bridge, graphics stack, audio, hardware, tunnel or peripheral integrations. |
-| Q1–Q3 | Automated tests, stress run, SDK and timing evidence | No exhaustive security assurance, sustained multi-hour run or native Wasm parity. Cold target missed. |
+| R1 | Verified direct kernel compilation, Wasm exports, live printk, Linux syscalls and shell in Chrome and Node | NOMMU, Linux Wasm user programs only. uname reports wasm, while the reference exposes aarch64. |
+| R2 | Offline BusyBox, interactive input and Ctrl-] | No distro selection beyond none, custom images or package manager |
+| R3 | Shell, separate streams, exit status, deadline, input, cwd and CLI signal status tested | Reference CLI lacks --run in the published version. Comparison used SDK adapter. |
+| R4 | Memory-backed initramfs and adjustable Node guest memory | No persistent disks, host mounts or network forwarding |
+| R5 | Console bytes, resize, metrics, stop and exit on both hosts | Node sync in command mode only |
+| R6 | Node argv, environment, cwd, input, encoding and missing executable rejection verified | Root only, commands serialized, signal-derived statuses indistinguishable from ordinary exit codes |
+| R7 | Interactive terminal, quick commands, stop and restart on desktop and mobile | No graphical desktop, multiple windows, export or persistence |
+| R8 | Controlling console via hvc0 | No independent spawn or detachable pipe sessions |
+| R9 | Binary read, write, replacement and permissions verified in Node | Published reference package lacks these helper exports |
+| R10 | Fresh boot and restart | No memory checkpoint or restore |
+| R11 | Virtio console and entropy | No device or network parity |
+| Q1–Q3 | 8 Node tests, Chrome integration and deployed browser verification passed | Performance, long-term reliability and parity gates remain open |

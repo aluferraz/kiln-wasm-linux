@@ -1,0 +1,30 @@
+{
+  "environment": {
+    "platform": "darwin",
+    "arch": "arm64",
+    "node": "v22.22.3"
+  },
+  "inputs": [
+    "--distro",
+    "none",
+    "--no-net",
+    "--run",
+    "printf kiln"
+  ],
+  "warmups": 1,
+  "runs": 5,
+  "metrics": {
+    "candidate": {
+      "p50Ms": 1897.777,
+      "p95Ms": 2410.988,
+      "runsPerSecond": 0.498,
+      "samplesMs": [
+        2410.988,
+        2088.697,
+        1897.777,
+        1829.046,
+        1811.42
+      ]
+    }
+  }
+}

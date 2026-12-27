@@ -25,7 +25,7 @@
   <section aria-label="Virtual machine">
     <div class="bar">
       <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
-      <b>ttyS0</b>
+      <b>hvc0</b>
       <span id="size"></span>
       <span id="status" role="status">Booting</span>
       <time>00:00:00</time>
@@ -41,20 +41,10 @@
       <button id="clear" title="Clear screen">Ctrl+L</button>
     </div>
   </section>
-  <div class="checkpoint">
-    <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg>
-    <strong>Checkpoint</strong>
-    <span id="saved" role="status">Checking local storage…</span>
-    <div class="controls">
-      <button id="save" disabled>Save</button>
-      <button id="restore" disabled>Restore</button>
-      <button id="forget" disabled>Forget</button>
-    </div>
-  </div>
   <footer>
-    <span>Buildroot 2024.05.2</span>
-    <span>i686</span>
-    <span>128 MiB</span>
+    <span>Linux · BusyBox</span>
+    <span>WebAssembly</span>
+    <span>1 CPU</span>
     <span>Local VM · Unsaved changes disappear on stop or reload</span>
   </footer>
 </main>

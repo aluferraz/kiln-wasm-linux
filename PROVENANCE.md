@@ -1,3 +1,13 @@
+# Direct Wasm build · 2026-12-27
+
+Kiln uses the separate [tombl/linux port](https://github.com/tombl/linux/tree/2dc59bc784d3e6fbc11ae085bd62d301e9d44a94), built from source under Linux GPL-2.0 terms. This is an integration of an existing kernel port. The default system includes no source or binaries from unkernel. Kernel source digest, container base digest and build flags are recorded in kernel/. Build tools come from Debian repositories. Two local source builds yielded identical 5,124,248-byte modules with SHA-256 43bb9bede7790d5790b3d6c05c477bf771ac3d3d62b6e45167e8594db7173a2d. The Tailscale-served file matched.
+
+[Lowland](https://github.com/tombl/distro/tree/2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd/packages/lowland) supplies the host through its MIT JS/TS sources. The integration patches paths and a memory setting in generated copies. See web/assets.js and web/README.md. Lowland, xterm and fit-addon notices are copied into the web build. The boot filesystem uses a precompiled Wasm BusyBox with applet links from a digest-checked Lowland image. See userspace/README.md for provenance and source caveats. The separately authored startup script, CLI protocol, browser integration, build and tests are local work.
+
+This private deployment is restricted to the tailnet. Before any broader distribution, review and provide complete corresponding sources, build materials and notices under the applicable licenses, including for the exact BusyBox artifact. No legal clearance is asserted. Independent sessions handled the browser, CLI and userspace. The coordinator built the kernel and operated the comparison. The same shared-host isolation limits described below apply.
+
+## Historical record for the superseded implementation
+
 # Provenance and boundaries
 
 Local engineering record, 2026-12-26. No legal clearance is implied.

@@ -1,9 +1,7 @@
-# Open release blockers
+# Remaining gaps
 
-1. R1 remains fundamental. A Docker-hosted kernel and an emulated PC cannot supply the combined native WebAssembly kernel and ARM64 process ABI. No independent port, MMU integration or ARM64-to-Wasm translator was delivered. This is a substantial engineering gap. No access or legal prohibition on independent development was established.
-2. R2–R11 have the scope gaps in the compatibility matrix. The published binary lacks the current branch's CLI command flag and file helper exports. Matching these against the unreleased interface is unverified. The reference runtime is not part of the deliverable.
-3. Resource isolation is suitable for trusted local testing only. An ungraceful host exit may leave a guest or lock. Stopping the guest is the recovery boundary for a canceled buffered job. Long-duration soak, kernel and image vulnerability analysis, automated adversarial fuzzing, process-level chaos beyond child termination, and remote CI execution are incomplete. No distributed consensus service is involved.
-4. The native code and browser routes do not meet a single shared performance contract. A cold Docker launch exceeded the one-second engineering objective. Reuse the Node session for repeated commands.
-5. Public redistribution requires further third-party source, licensing and notice review. Session and filesystem isolation was limited. See PROVENANCE.md.
-
-The seeded argv fuzz test covers 1,024 generated argument positions and binary input. Broader coverage-guided fuzzing is outstanding.
+- Linux is now compiled directly to Wasm. The chosen port provides NOMMU and runs Linux Wasm binaries. Running arbitrary ARM64 binaries with full MMU behavior requires additional architecture work. The default CLI and web UI both use this same port.
+- The guest is a disposable offline BusyBox environment. No Alpine/Debian loader, live snapshot, host mount, desktop, GPU, hardware, network or persistent disk layer. The prior v86 checkpoints cannot be loaded. The archived container utility has separate storage.
+- Node command mode is serialized and cannot expose independent process streams or distinguish a signal from a shell exit of the same numeric status. See COMPATIBILITY_MATRIX.md for the differential results.
+- The web host requires cross-origin isolated shared memory and HTTPS off loopback. The current Tailscale proxy and HTTP redirect were verified from the host. The launch jobs were submitted for this login session. No reboot guarantee.
+- Performance goals, long-duration validation, hostile guest isolation and full redistribution review are open. This is a working local Linux Wasm system with partial reference compatibility.

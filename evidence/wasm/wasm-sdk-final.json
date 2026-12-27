@@ -1,0 +1,73 @@
+[
+  {
+    "requirementId": "R6",
+    "inputs": "uname -m",
+    "expected": {
+      "stdout": "aarch64\n",
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null
+    },
+    "actual": {
+      "stdout": "wasm\n",
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null
+    },
+    "environment": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v22.22.3"
+    }
+  },
+  {
+    "requirementId": "R6",
+    "inputs": "kill -9 $$",
+    "expected": {
+      "stdout": "",
+      "stderr": "",
+      "exitCode": null,
+      "signal": 9
+    },
+    "actual": {
+      "stdout": "",
+      "stderr": "",
+      "exitCode": 137,
+      "signal": null
+    },
+    "environment": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v22.22.3"
+    }
+  },
+  {
+    "requirementId": "R9",
+    "inputs": "file bytes 0,10,128,255 at /tmp/raw",
+    "expected": {
+      "unsupported": true
+    },
+    "actual": true,
+    "environment": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v22.22.3"
+    }
+  },
+  {
+    "requirementId": "R8",
+    "inputs": "pipe cat ok",
+    "expected": [
+      true,
+      true
+    ],
+    "actual": {
+      "failed": true
+    },
+    "environment": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v22.22.3"
+    }
+  }
+]

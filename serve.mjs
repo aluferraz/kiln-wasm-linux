@@ -14,11 +14,17 @@ const types = {
   '.svg': 'image/svg+xml',
   '.wasm': 'application/wasm',
 }
+const address = process.env.KILN_BIND || '127.0.0.1'
+const hosts = new Set([address + ':' + port])
+if (address === '127.0.0.1') hosts.add('localhost:' + port)
+if (process.env.KILN_HOST) hosts.add(process.env.KILN_HOST)
 const server = createServer(async (req, res) => {
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
+  res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp')
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
   if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
-  if (!['127.0.0.1:' + port, 'localhost:' + port].includes(req.headers.host))
+  if (!hosts.has(req.headers.host))
     return res.writeHead(403).end()
   try {
     const path = decodeURIComponent(
@@ -31,7 +37,7 @@ const server = createServer(async (req, res) => {
     if (extname(file) === '.html')
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       )
     const info = await stat(file)
     if (!info.isFile()) return res.writeHead(404).end()
@@ -47,8 +53,8 @@ const server = createServer(async (req, res) => {
     else res.destroy()
   }
 })
-server.listen(port, '127.0.0.1', () =>
-  console.log('Kiln listening on http://127.0.0.1:' + port),
+server.listen(port, address, () =>
+  console.log('Kiln listening on http://' + address + ':' + port),
 )
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () => server.close())

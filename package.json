@@ -11,19 +11,21 @@
     "kiln": "cli.mjs"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.22.3"
   },
   "scripts": {
-    "build": "mkdir -p build && CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -trimpath -buildvcs=false -o build/kiln ./guest && node --check index.mjs && node --check cli.mjs",
-    "setup": "npm run build && node provision.mjs",
-    "test": "KILN_CLI_INTEGRATION=1 node --test test/*.test.mjs tools/*.test.mjs",
+    "build": "node kernel/check.mjs && npm --prefix web run build",
+    "setup": "bash kernel/host.sh && npm run kernel && npm run userspace && npm --prefix web ci && npm run build",
+    "test": "node kernel/check.mjs && node --test test-native/*.mjs tools/*.test.mjs && npm --prefix web test",
     "bench": "node tools/bench.mjs",
     "diff": "node tools/diff.mjs",
     "start": "node cli.mjs",
-    "health": "node cli.mjs --no-net --run 'uname -sm'",
+    "health": "node cli.mjs --run 'uname -sm'",
     "serve": "node serve.mjs",
     "stress": "node tools/stress.mjs",
     "sdk-diff": "node tools/sdk-diff.mjs",
-    "warm": "node tools/warm.mjs"
+    "warm": "node tools/warm.mjs",
+    "kernel": "bash kernel/build.sh",
+    "userspace": "bash userspace/build.sh"
   }
 }

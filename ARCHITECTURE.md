@@ -1,19 +1,17 @@
-# Runtime design
+# Kernel and host
 
-## Node
+## Build
 
-An ES module translates explicit session options into Docker argument arrays. The daemon supplies an ARM64 Linux process environment and a writable container layer. It owns the actual kernel. A small static Go program inside the guest launches commands directly or creates pseudoterminals. The terminal runs in its own session. Size changes target its controlling terminal, and process-group signals reach children. A random per-execution suffix on stderr carries the wait status for buffered commands. The wrapper removes it before exposing bytes. This framing assumes a cooperative guest. A hostile guest with process access can tamper with it.
+kernel/build.sh downloads a SHA-256-checked source archive of the independent tombl/linux Wasm port. A Debian toolchain container runs kernel/compile.sh with the network disabled. Kbuild selects ARCH=wasm, compiles the kernel and drivers with Clang 19, links with wasm-ld, obtains section metadata using WABT, and adds the Linux boot metadata with llvm-objcopy. The resulting build/vmlinux.wasm exports boot, syscall and interrupt entry points. kernel/check.mjs verifies the configuration, compiles the Wasm module in V8 and checks those exports and kernel sections.
 
-Construction validates options, reserves any lock, checks image and configuration identity, provisions new containers, starts the guest and optionally attaches a console. A launch failure attempts cleanup. Closing shares a single promise across callers and rejects new work. Console termination also closes the machine. Detached program failures leave the guest available. An aborted buffered exec can stop the whole machine. Use separate machines where fault domains matter.
+userspace/build.sh extracts a pinned Wasm BusyBox executable and its links from a Lowland disk and creates a new initramfs with our PID 1 startup script. The system initializes devtmpfs, proc and sysfs before starting an interactive shell. See [userspace notes](userspace/README.md).
 
-A canonical data directory and distribution determine a stable container name. An atomic directory creation reserves that pair. Reopening checks that the container is stopped and its label matches configuration. Files and installed packages live in the Docker writable layer. No schema migrations apply. Changing the directory, daemon, mounts, memory, network, or built-in image changes identity or prevents reuse. There is no automatic upgrade of an older helper inside persisted guests. Back up important files separately. Stopping a persistent guest stops all its processes. Unexpected host death may leave a lock and a running guest. Inspect the labeled containers and stop only the affected guest before removing its empty lock directory.
+## Runtime
 
-Guest absolute paths are passed as positional arguments. A file write uses a sibling temporary file, restores existing mode and renames it. Concurrent replacements are last-writer-wins. This gives atomic visibility on a normal Linux filesystem, without transaction isolation or a power-loss guarantee. Use sync explicitly. Browser snapshots and Docker data are unrelated formats.
+The MIT-licensed Lowland host supplies workers, shared linear memory, console, entropy and device dispatch. One virtual CPU is configured. No instruction-set emulator executes the kernel. Linux handles the system calls of its wasm32 userspace. Each session is independent and ephemeral. The kernel is NOMMU. There is no compatibility layer for ARM64 ELF programs.
 
-## Browser
+The web UI streams hvc0 bytes into xterm.js. A ready shell prompt completes boot. Worker failure or explicit stop ends the session. The static server uses COOP and COEP for shared memory, a document CSP, a host allowlist and a realpath boundary. HTTPS is required outside loopback. The deployed private HTTP listener redirects to a Tailscale HTTPS proxy terminating at the loopback server. HTTP health alone cannot prove a successful guest boot.
 
-The loopback HTTP process serves a realpath-bounded static build. It runs no guest code. The document has a content security policy. The worker loads local v86 Wasm and boots a 128 MiB x86 machine with Linux and an embedded Buildroot filesystem. The UI displays serial bytes via xterm.js. IndexedDB transactions protect one manually saved memory checkpoint per origin and emulator version. A fresh guest is disposable. Only load trusted snapshots. The browser and Docker engines cannot exchange disks or checkpoints.
+The CLI loads the same host library and Wasm binary locally. Structured exec calls use a serialized private shell channel carrying encoded input and output with per-command markers. Redirection into guest temporary files preserves separate byte streams. Exit codes are shell statuses. This is a trusted local execution interface with no hostile-workload guarantee. The host handles command timeouts by disposing of the machine. The root filesystem is memory-backed and has no database or migration step.
 
-## Deployment boundary
-
-The Node runtime requires a trusted local Docker daemon, trusted guest workloads and an ARM64 execution environment. Docker is privileged infrastructure. Supplying a host directory intentionally grants guest access. Keep secrets, sockets and credential directories outside mounts. The browser target has no server-side command bridge. Its static bundle is intended for private local use pending redistribution review. The CI workflow builds and tests on native Linux ARM64 and headless Chromium. It does not publish binaries or deploy remotely.
+The previous container engine remains separately available under container/. No default path depends on its binaries or its kernel.
