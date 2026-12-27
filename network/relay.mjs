@@ -32,6 +32,7 @@ export function authorized(headers, options) {
 function serve(ws, host, consoleAccess, manual) {
   const controller = new AbortController()
   let timer = setTimeout(() => ws.terminate(), 15000)
+  let datagrams = false, pending = 0
   let requested = false, peer, grant, reading = false, writing = false
   let readEnd = false, writeEnd = false
   ws.on('error', () => ws.terminate())
@@ -53,18 +54,22 @@ function serve(ws, host, consoleAccess, manual) {
         }
         if (request.op !== 'tcp' && request.op !== 'udp') return ws.terminate()
         const connect = request.op === 'tcp' ? host.connect : host.connectUdp
-        grant = manual?.(request)
+        const configured = consoleAccess?.(request.op, request.hostname, request.port)
+        grant = manual?.(request, configured)
         peer = await connect(request, controller.signal, grant?.allows || consoleAccess)
         clearTimeout(timer)
         // Expire an abandoned reader even if TCP still has buffered data.
         timer = setTimeout(() => ws.terminate(), 125000)
-        ws.send('ready')
+        datagrams = request.op==='udp' && request.push===true && request.datagrams===true &&
+          (configured || !!grant) && [9296,9297].includes(request.port)
+        ws.send(datagrams ? 'datagrams' : 'ready')
         // A request/response per datagram limits video to one packet per RTT.
         if (request.push === true && request.op === 'udp') {
           reading = true
           while (!controller.signal.aborted) {
             const { value, done } = await peer.read()
             if (done) return ws.close()
+            timer.refresh()
             grant?.reply?.(value)
             if (ws.bufferedAmount < 262144) ws.send(value)
           }
@@ -81,6 +86,13 @@ function serve(ws, host, consoleAccess, manual) {
         readEnd = done
         reading = false
         ws.send(done ? 'fin' : value)
+        return
+      }
+      if (datagrams) {
+        if (!binary || bytes.length>1472) return ws.terminate()
+        if (pending>=64) return
+        pending++
+        try { await peer.write(bytes) } finally { pending-- }
         return
       }
       if (writing || writeEnd || (!binary && bytes.toString() !== 'fin')) return ws.terminate()

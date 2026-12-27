@@ -1,4 +1,4 @@
-export async function browserHost() {
+export async function browserHost(discovery=false) {
   const url = new URL('/kiln/network', location.href)
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
   const sockets = new Set()
@@ -34,7 +34,8 @@ export async function browserHost() {
       if (request.op !== 'tcp' && request.op !== 'udp') {
         try { hello.resolve(JSON.parse(data)) } catch (error) { hello.reject(error) }
         close()
-      } else if (data === 'ready') {
+      } else if (data === 'ready' || data === 'datagrams') {
+        const datagrams = data === 'datagrams' && request.push
         hello.resolve({
           read() {
             if (packets.length) return Promise.resolve({value:packets.shift()})
@@ -44,6 +45,10 @@ export async function browserHost() {
             return read.promise
           },
           write(bytes) {
+            if (datagrams) {
+              if (ws.bufferedAmount < 65536) send(bytes)
+              return
+            }
             send(bytes || 'fin')
             write = Promise.withResolvers()
             return write.promise
@@ -62,10 +67,16 @@ export async function browserHost() {
     }
     return hello.promise
   }
+  let consoles = []
+  if (discovery) {
+    const response = await fetch('/kiln/consoles', {cache:'no-store'})
+    if (response.ok) consoles = await response.json()
+  }
   await open({ op: 'probe' })
   return {
+    consoles,
     resolveDns: name => open({ op: 'dns', name }),
-    connectUdp: target => open({ op: 'udp', ...target, push:true }),
+    connectUdp: target => open({ op: 'udp', ...target, push:true, datagrams:true }),
     connect: (target, signal) => open({ op: 'tcp', ...target }, signal),
     close() { for (const ws of sockets) ws.close() },
   }

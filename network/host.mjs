@@ -56,6 +56,8 @@ export function internetHost() {
     signal?.throwIfAborted()
     if (!allowed('udp', hostname, port, consoleAccess) || !Number.isInteger(port) || port < 1 || port > 65535 ||
         datagrams.size >= 32) throw Error('Destination refused')
+    const media = consoleAccess?.('udp',hostname,port) && [9296,9297].includes(port)
+    let credits=128, last=Date.now()
     const socket = createSocket('udp4')
     const buffer = []
     let reader, closed = false
@@ -74,6 +76,7 @@ export function internetHost() {
     signal?.addEventListener('abort', close, { once: true })
     socket.on('message', value => {
       if (value.length > 1472) return
+      if (media) timer.refresh()
       if (reader) {
         reader.resolve({ value })
         reader = undefined
@@ -91,9 +94,16 @@ export function internetHost() {
       async write(bytes) {
         if (closed || !bytes || bytes.length > 1472) throw Error('Invalid UDP datagram')
         const now = Date.now()
-        if (now - interval >= 1000) { budget = 128; interval = now }
-        if (budget <= 0) return
-        budget--
+        if (media) {
+          credits=Math.min(128,credits+Math.max(0,now-last)*2)
+          last=now
+          if (credits<1) return
+          credits--
+        } else {
+          if (now - interval >= 1000) { budget = 128; interval = now }
+          if (budget <= 0) return
+          budget--
+        }
         timer.refresh()
         await new Promise((resolve, reject) => {
           socket.send(bytes, err => err ? reject(err) : resolve())

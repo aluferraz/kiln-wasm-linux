@@ -7,13 +7,12 @@ function decode(frame) {
   const view = new DataView(frame.buffer, frame.byteOffset, frame.byteLength)
   const length = view.getUint16(38)
   if (view.getUint16(12) !== 0x0800 || (view.getUint16(20) & 0x3fff) ||
-      view.getUint32(26) !== 0xc0000202 || (view.getUint32(30) >>> 8) === 0xc00002 ||
+      view.getUint32(26) !== 0xc0000202 ||
       length < 8 || length > 1480 || length + 34 > frame.length ||
       length + 20 !== view.getUint16(16) || checksum(frame.subarray(14, 34))) return
   const hostname = frame.subarray(30,34).join('.')
   const port = view.getUint16(36)
   return {
-    key: hostname + ':' + port + ':' + view.getUint16(34),
     target: { hostname, port },
     payload: frame.subarray(42, 34 + length),
   }
@@ -36,15 +35,37 @@ function response(request, payload) {
   return frame
 }
 
+const searches = new Map([[987,'00020020'],[9302,'00030010']].map(([port,version]) =>
+  [port,new TextEncoder().encode('SRCH * HTTP/1.1\ndevice-discovery-protocol-version:'+version+'\n\0')]))
+
 export function udpGateway(host) {
   const flows = new Map()
   function handle(frame, send) {
     const packet = decode(frame)
     if (!packet) return false
-    const { key, target, payload } = packet
+    const {target:{hostname,port},payload} = packet
+    if (hostname==='255.255.255.255' || hostname==='192.0.2.255') {
+      // Expand only Chiaki's exact search packet. Never forward arbitrary
+      // broadcast payloads or broadcast from a real host interface.
+      const search=searches.get(port)
+      if (!search || payload.length!==search.length || !search.every((b,i)=>payload[i]===b)) return false
+      for (const ip of host.consoles || []) {
+        const copy=Uint8Array.from(frame.subarray(0,42))
+        copy.set(ip.split('.').map(Number),30)
+        route(copy,send,ip,port,payload)
+      }
+      return true
+    }
+    if (hostname.startsWith('192.0.2.')) return false
+    return route(frame,send,hostname,port,payload)
+  }
+  function route(frame,send,hostname,port,payload) {
+    const key=hostname+':'+port+':'+(frame[34]*256+frame[35])
+    const target={hostname,port}
     let flow = flows.get(key)
     if (!flow) {
       if (flows.size >= 32) return true
+      const header = Uint8Array.from(frame.subarray(0,42))
       flow = { queue: [], sending: false }
       flows.set(key, flow)
       async function start() {
@@ -54,7 +75,7 @@ export function udpGateway(host) {
           for (;;) {
             const { done, value } = await flow.peer.read()
             if (done) break
-            if (value.length <= 1472) await send(response(frame, value))
+            if (value.length <= 1472) await send(response(header, value))
           }
         } catch {
           // UDP is best effort. A refused or idle flow expires silently.
@@ -65,7 +86,7 @@ export function udpGateway(host) {
       }
       void start()
     }
-    if (flow.queue.length < 32) flow.queue.push(payload)
+    if (flow.queue.length < 32) flow.queue.push(Uint8Array.from(payload))
     if (flow.peer && !flow.sending) void flush()
     async function flush() {
       flow.sending = true

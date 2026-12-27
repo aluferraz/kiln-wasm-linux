@@ -70,7 +70,7 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
     if (network?.wisp !== undefined) {
       const { wispHost } = await import('./wisp.js')
       net = internetNetwork(await wispHost(network.wisp))
-    } else if (network === true) net = internetNetwork(await browserHost())
+    } else if (network === true) net = internetNetwork(await browserHost(profile==='chiaki'))
     else if (network === 'packages' && !distro) net = packageNetwork()
     vm = await bootMachine({
       cpus,

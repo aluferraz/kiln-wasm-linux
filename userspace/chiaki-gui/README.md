@@ -11,7 +11,7 @@ npm --prefix web run build
 KILN_NETWORK=1 node serve.mjs
 
 
-Open http://localhost:4173/?distro=chiaki&cpus=2&mem=2048 with a compatible browser. Use the authenticated [relay configuration](../../network/README.md) for private IPv4 destinations. The ordinary localhost listener denies private addresses. The app's own manual host option is needed because the relay does not carry LAN broadcast discovery.
+Open http://localhost:4173/?distro=chiaki&cpus=2&mem=2048 with a compatible browser. Use the authenticated [relay configuration](../../network/README.md) for private IPv4 destinations. The ordinary localhost listener denies private addresses. Discovery searches are forwarded individually to configured consoles. Add unlisted consoles by address.
 
 The build checks the SHA-256 of the [upstream ARM64 AppImage](https://github.com/chiaki-ng/chiaki-ng/releases/tag/v1.10.1) and extracts its filesystem under /opt/chiaki. The application and Qt libraries are unmodified. No FUSE mount is required. Debian supplies Xvfb, Mesa and the system libraries. Docker only assembles the image. The browser downloads an approximately 851 MiB EROFS file and boots Linux. The X11 desktop starts the upstream binary with --opengl and Mesa software rendering. The terminal command is chiaki-ng --opengl. Check /run/kiln-x11/chiaki.log, /run/kiln-x11/server.log and /run/desktop.log for diagnostics.
 

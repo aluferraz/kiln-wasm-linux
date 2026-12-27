@@ -12,3 +12,5 @@ R19 needs an awake, linked console and user-entered pairing details for end-to-e
 R20 supersedes the initial AppImage startup failure. The 1 GiB backing arena, guest FUTEX_WAKE_OP and GLX changes let the unmodified executable draw its interface. A trial also stopped with a generic worker failure that did not repeat consistently. Even with caches, the first populated frame took minutes and was clipped. Software rendering at this speed is unsuitable for gameplay. The browser relay cannot forward broadcast discovery or IPv6. The direct host path in the original GUI has not been validated. A full accelerated guest graphics path remains open.
 
 In the diagnostic run with visible Chiaki-ng content the canvas later went black and the test stopped before its planned endpoint. No specific cause was captured. Stable GUI operation is unresolved.
+
+The R20 relay now expands exact discovery searches to configured destinations. Arbitrary LAN broadcasts remain disabled. The browser-to-relay connection still uses WebSocket over TCP. Packet loss can cause head-of-line blocking. Console streaming and input latency remain unverified.

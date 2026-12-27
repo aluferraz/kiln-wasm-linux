@@ -5,7 +5,7 @@ import { consolePolicy } from './policy.mjs'
 export function manualConsoles(now = Date.now) {
   const grants = new Map()
   let next = 0
-  return function access({op, hostname, port}) {
+  return function access({op, hostname, port}, configured=false) {
     if (typeof hostname !== 'string' || hostname.includes(',') || hostname.trim()!==hostname) return
     let policy
     try { policy=consolePolicy(hostname) } catch { return }
@@ -19,8 +19,8 @@ export function manualConsoles(now = Date.now) {
     return {
       allows: policy.allows,
       check(bytes) {
-        if(!Buffer.isBuffer(bytes) || !expected.equals(bytes) || now()<next) throw Error('Invalid discovery')
-        next=now()+500
+        if(!Buffer.isBuffer(bytes) || !expected.equals(bytes) || (!configured && now()<next)) throw Error('Invalid discovery')
+        if (!configured) next=now()+500
         sent=true
       },
       reply(bytes) {

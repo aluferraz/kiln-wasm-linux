@@ -532,6 +532,16 @@
         "chiaki-relay"
       ],
       "accept": "R20 Original Linux Qt desktop renders and accepts input, then verify playback"
+    },
+    {
+      "id": "chiaki-udp",
+      "owner": "root",
+      "status": "partial",
+      "depends": [
+        "chiaki-relay"
+      ],
+      "accept": "Discovery from original Linux app, bounded media forwarding, live stream loss and latency check",
+      "verified": "PS5 standby via CLI and local media relay echo"
     }
   ]
 }
