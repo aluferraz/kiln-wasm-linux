@@ -1,0 +1,24 @@
+{
+  "state": "partial",
+  "tasks": [
+    {"id":"research","owner":"research","depends":[],"status":"done","accept":"Extract independent public behavior, no source"},
+    {"id":"terms","owner":"license","depends":[],"status":"done","accept":"Review reference terms and distribution uncertainty"},
+    {"id":"gateway","owner":"isolation","depends":["research"],"status":"done","accept":"Approve R1-R11 behavioral descriptions and report boundary limits"},
+    {"id":"node","owner":"root","depends":["gateway"],"status":"done","accept":"Run ARM64 Linux commands, streams, persistent files and console in Docker"},
+    {"id":"cli","owner":"cli","depends":["node"],"status":"done","accept":"Pass CLI command, shutdown and deadline tests"},
+    {"id":"web","owner":"browser","depends":["gateway"],"status":"done","accept":"Boot i686 Linux locally in Chrome, recover a saved file across reload"},
+    {"id":"security","owner":"security","depends":["node"],"status":"done","accept":"Concurrent execution, literal argv, network denial and read-only mount checks pass"},
+    {"id":"comparison","owner":"validation","depends":["gateway"],"status":"done","accept":"Harness emits limited discrepancy records and timings"},
+    {"id":"R3-adapter","owner":"root","depends":["comparison"],"status":"done","accept":"Reject unsupported SDK deadlines and separately verify both timeout statuses"},
+    {"id":"R6-null","owner":"root","depends":["node","comparison"],"status":"done","accept":"Match signal nulls and default working directory in probes"},
+    {"id":"R9-release","owner":"root","depends":["comparison"],"status":"blocked","accept":"Compare binary helpers against a release exporting both helpers","evidence":"evidence/sdk.json"},
+    {"id":"serve","owner":"root","depends":["web"],"status":"done","accept":"Serve on loopback, verify CSP with query strings, boot and compute in Chrome"},
+    {"id":"bench","owner":"root","depends":["comparison","cli"],"status":"done","accept":"Collect paired CLI, warm calls and load observations"},
+    {"id":"audit","owner":"audit","depends":["terms","node","web"],"status":"done","accept":"Review Git-visible sources, release risks, CSP and version declarations"},
+    {"id":"R1-native","owner":"runtime","depends":["gateway"],"status":"open","accept":"Direct Wasm Linux kernel executing unmodified ARM64 binaries with MMU"},
+    {"id":"R2-R6-parity","owner":"runtime","depends":["R1-native"],"status":"open","accept":"Custom distros, compatible disks, control APIs and CLI match"},
+    {"id":"R7-R11-parity","owner":"devices","depends":["R1-native"],"status":"open","accept":"Desktop, hardware and network channels, detachable sessions and interop snapshots match"},
+    {"id":"Q2-cold","owner":"performance","depends":["bench"],"status":"open","accept":"Median fresh CLI under 1000 ms"},
+    {"id":"release","owner":"maintainer","depends":["audit","security","serve","R9-release","R2-R6-parity","R7-R11-parity","Q2-cold"],"status":"blocked","accept":"Global compatibility, redistribution review, extended stability and isolated security validation complete"}
+  ]
+}

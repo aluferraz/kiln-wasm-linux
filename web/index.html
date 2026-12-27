@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Kiln · Linux console</title>
+  <link rel="icon" href="./kiln.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="./kiln.svg" alt="" width="38" height="38">
+    <h1>Kiln</h1>
+    <span class="sub">Linux console</span>
+    <div class="controls">
+      <button id="restart" disabled>
+        <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 1.6 7"/></svg>
+        <span>Restart</span>
+      </button>
+      <button id="stop" disabled><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/></svg>Stop</button>
+    </div>
+  </header>
+
+  <section aria-label="Virtual machine">
+    <div class="bar">
+      <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
+      <b>ttyS0</b>
+      <span id="size"></span>
+      <span id="status" role="status">Booting</span>
+      <time>00:00:00</time>
+    </div>
+    <div id="terminal"></div>
+    <div class="tools">
+      <span>Quick commands</span>
+      <button data-command>uname -a</button>
+      <button data-command>ls -la /</button>
+      <button data-command>free -m</button>
+      <button data-command>ps</button>
+      <button id="interrupt" title="Interrupt foreground process">Ctrl+C</button>
+      <button id="clear" title="Clear screen">Ctrl+L</button>
+    </div>
+  </section>
+  <div class="checkpoint">
+    <svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg>
+    <strong>Checkpoint</strong>
+    <span id="saved" role="status">Checking local storage…</span>
+    <div class="controls">
+      <button id="save" disabled>Save</button>
+      <button id="restore" disabled>Restore</button>
+      <button id="forget" disabled>Forget</button>
+    </div>
+  </div>
+  <footer>
+    <span>Buildroot 2024.05.2</span>
+    <span>i686</span>
+    <span>128 MiB</span>
+    <span>Local VM · Unsaved changes disappear on stop or reload</span>
+  </footer>
+</main>
+<script type="module" src="./main.js"></script>
+</body>
+</html>

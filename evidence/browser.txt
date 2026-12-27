@@ -1,0 +1,3 @@
+Checkpoint save, reload, cancellation, restore and forget passed
+Console boot, keyboard input, command buttons, stop and fresh mobile restart passed
+Snapshot restored from 53510744 bytes

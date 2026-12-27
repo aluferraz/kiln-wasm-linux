@@ -1,0 +1,41 @@
+name: verify
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: npm run setup
+      - run: go mod verify && go vet ./guest
+      - run: npm test
+      - run: npm run health
+      - run: BENCH_RUNS=3 npm run bench
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: |
+          node ../serve.mjs &
+          server=$!
+          trap 'kill "$server"' EXIT
+          node ../tools/browser-smoke.mjs

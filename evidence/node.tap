@@ -1,0 +1,159 @@
+
+> kiln-linux@0.1.0 test
+> KILN_CLI_INTEGRATION=1 node --test test/*.test.mjs tools/*.test.mjs
+
+TAP version 13
+# Subtest: interactive defaults, output and Ctrl-] detach
+ok 1 - interactive defaults, output and Ctrl-] detach
+  ---
+  duration_ms: 67.439709
+  type: 'test'
+  ...
+# Subtest: delayed input reaches the terminal and exit status propagates
+ok 2 - delayed input reaches the terminal and exit status propagates
+  ---
+  duration_ms: 1087.164417
+  type: 'test'
+  ...
+# Subtest: run preserves shell text, options, binary output and status
+ok 3 - run preserves shell text, options, binary output and status
+  ---
+  duration_ms: 78.28475
+  type: 'test'
+  ...
+# Subtest: deadline stops the VM and returns 124
+ok 4 - deadline stops the VM and returns 124
+  ---
+  duration_ms: 104.744125
+  type: 'test'
+  ...
+# Subtest: signal and startup failure return distinct statuses
+ok 5 - signal and startup failure return distinct statuses
+  ---
+  duration_ms: 136.466208
+  type: 'test'
+  ...
+# Subtest: help and invalid options do not start a kernel
+ok 6 - help and invalid options do not start a kernel
+  ---
+  duration_ms: 434.513125
+  type: 'test'
+  ...
+# Subtest: timeout during startup releases the late VM without starting a command
+ok 7 - timeout during startup releases the late VM without starting a command
+  ---
+  duration_ms: 198.291042
+  type: 'test'
+  ...
+# Subtest: provisioned guest runs shell commands and honors deadlines
+ok 8 - provisioned guest runs shell commands and honors deadlines
+  ---
+  duration_ms: 10322.740375
+  type: 'test'
+  ...
+# Subtest: isolated Alpine kernel
+    # Subtest: network disabled leaves only loopback
+    ok 1 - network disabled leaves only loopback
+      ---
+      duration_ms: 43.467667
+      type: 'test'
+      ...
+    # Subtest: read-only mount permits reads and rejects changes
+    ok 2 - read-only mount permits reads and rejects changes
+      ---
+      duration_ms: 161.65525
+      type: 'test'
+      ...
+    # Subtest: argv, cwd and environment retain literal shell characters
+    ok 3 - argv, cwd and environment retain literal shell characters
+      ---
+      duration_ms: 120.609875
+      type: 'test'
+      ...
+    # Subtest: parallel processes overlap and keep binary streams and statuses separate
+    ok 4 - parallel processes overlap and keep binary streams and statuses separate
+      ---
+      duration_ms: 97.838125
+      type: 'test'
+      ...
+    # Subtest: SIGKILL is distinct from exit 137 and leaves the kernel usable
+    ok 5 - SIGKILL is distinct from exit 137 and leaves the kernel usable
+      ---
+      duration_ms: 83.915584
+      type: 'test'
+      ...
+    # Subtest: simultaneous and repeated stops succeed
+    ok 6 - simultaneous and repeated stops succeed
+      ---
+      duration_ms: 784.503292
+      type: 'test'
+      ...
+    1..6
+ok 9 - isolated Alpine kernel
+  ---
+  duration_ms: 7466.283417
+  type: 'test'
+  ...
+# Subtest: seeded argv fuzz and binary round trips across Linux processes
+ok 10 - seeded argv fuzz and binary round trips across Linux processes
+  ---
+  duration_ms: 8153.918709
+  type: 'test'
+  ...
+# Subtest: console, PTY, binary pipes and termination
+ok 11 - console, PTY, binary pipes and termination
+  ---
+  duration_ms: 7050.816625
+  type: 'test'
+  ...
+# Subtest: persistent filesystem retains binary changes and rejects concurrent owners
+ok 12 - persistent filesystem retains binary changes and rejects concurrent owners
+  ---
+  duration_ms: 7666.819708
+  type: 'test'
+  ...
+# Subtest: invalid requests fail before launch
+ok 13 - invalid requests fail before launch
+  ---
+  duration_ms: 0.857208
+  type: 'test'
+  ...
+# Subtest: abort interrupts an in-flight guest and releases the machine
+ok 14 - abort interrupts an in-flight guest and releases the machine
+  ---
+  duration_ms: 3680.933833
+  type: 'test'
+  ...
+# Subtest: loopback forwarding reaches a guest HTTP service
+ok 15 - loopback forwarding reaches a guest HTTP service
+  ---
+  duration_ms: 6085.588959
+  type: 'test'
+  ...
+# Subtest: identical observations, sanitized differences and missing executable
+ok 16 - identical observations, sanitized differences and missing executable
+  ---
+  duration_ms: 707.206583
+  type: 'test'
+  ...
+# Subtest: benchmark validates output and excludes warmup from measurements
+ok 17 - benchmark validates output and excludes warmup from measurements
+  ---
+  duration_ms: 403.986042
+  type: 'test'
+  ...
+# Subtest: runner preserves output and distinguishes harness failures from CLI status
+ok 18 - runner preserves output and distinguishes harness failures from CLI status
+  ---
+  duration_ms: 95.275333
+  type: 'test'
+  ...
+1..18
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 24545.655792

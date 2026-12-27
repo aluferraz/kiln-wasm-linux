@@ -1,0 +1,15 @@
+[
+  {
+    "requirementId": "R9",
+    "inputs": "file bytes 0,10,128,255 at /tmp/raw",
+    "expected": {
+      "unsupported": true
+    },
+    "actual": true,
+    "environment": {
+      "platform": "darwin",
+      "arch": "arm64",
+      "node": "v22.22.3"
+    }
+  }
+]

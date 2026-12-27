@@ -1,0 +1,64 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f5f4f0; color: #202125; font: 14px/1.4 system-ui, sans-serif }
+main { width: min(1240px, 93vw); margin: auto; padding: 4vh 0; height: 100dvh; min-height: 460px; display: flex; flex-direction: column }
+header, .controls, button, .tools, footer, .bar, #status { display: flex; align-items: center }
+header { margin-bottom: 3vh; gap: 11px }
+h1 { margin: 0; font-size: 29px; letter-spacing: -1.6px; font-weight: 740 }
+.sub { margin-left: 6px; padding-left: 17px; border-left: 1px solid #c7c6c2; color: #686969; font-weight: 500 }
+.controls { margin-left: auto; gap: 9px }
+button { font: inherit; font-weight: 550; color: inherit; background: transparent; border: 1px solid #ccccc8; border-radius: 8px; padding: 9px 14px; gap: 7px; cursor: pointer; white-space: nowrap }
+button:disabled { opacity: .55; cursor: default }
+button:enabled:hover { background: #e6e5e1 }
+svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+#stop { background: #25272b; color: #fff; border-color: transparent }
+#stop:enabled:hover { background: #43454a }
+section { flex: 1; min-height: 0; background: #191b1e; color: #f5f4f0; border-radius: 15px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 28px #251e1710, 0 2px 4px #20180d18 }
+.bar, .tools { background: #222427; padding: 15px 24px; gap: 12px; color: #bfc0c3; font-size: 13px }
+.bar { border-bottom: 1px solid #353639 }
+.bar svg { color: #ff855d }
+b { font-weight: 600; color: white }
+#size, time, .tools button, b { font-family: Menlo, Consolas, monospace }
+#size { color: #999ca3; font-size: 12px }
+#status { margin-left: auto; gap: 8px }
+#status::before { content: ''; display: block; background: #ff885d; width: 7px; height: 7px; border-radius: 50% }
+#status.running::before { background: #72daa2 }
+#status.stopped::before { background: #999ca3 }
+time { border-left: 1px solid #43464a; padding-left: 14px; font-size: 12px }
+#terminal { margin: 20px 10px 10px 24px; flex: 1; min-height: 0 }
+.tools { border-top: 1px solid #353639; gap: 8px; flex-wrap: wrap }
+.tools span { margin-right: 8px }
+.tools button { font-size: 12px; font-weight: 400; color: #e4e4e4; border-color: #46484c; padding: 5px 10px; border-radius: 6px }
+.tools button:enabled:hover { background: #383a3e }
+#interrupt { margin-left: auto }
+footer { gap: 15px; color: #666668; margin: 2vh 4px 0; font-size: 12px; flex-wrap: wrap }
+footer span:last-child { margin-left: auto }
+@media (max-width: 760px) {
+  main { padding: 15px 0; width: 95vw }
+  header { margin: 0 2px 12px; gap: 7px }
+  header img { width: 30px; height: 30px }
+  h1 { font-size: 24px }
+  .sub, .tools span, #size { display: none }
+  button { padding: 7px 9px; font-size: 13px }
+  .bar, .tools { padding: 12px }
+  #terminal { margin: 12px 2px 8px 12px }
+  .tools { gap: 6px }
+  .tools button { padding: 5px }
+  #interrupt, footer span:last-child { margin-left: 0 }
+  footer { gap: 4px 12px; margin-top: 10px; font-size: 11px }
+}
+.checkpoint { display: flex; align-items: center; gap: 10px; margin: 18px 4px 0; padding-bottom: 14px; border-bottom: 1px solid #dcdcd7; font-size: 13px }
+.checkpoint button { padding: 6px 12px }
+.checkpoint #save { color: white; background: #292b2e; border-color: transparent }
+.checkpoint #save:enabled:hover { background: #43454a }
+#saved { color: #656565; font-size: 12px }
+@media (max-width: 680px) {
+  .checkpoint { flex-wrap: wrap; margin-top: 12px; gap: 7px; padding-bottom: 10px }
+  .checkpoint .controls { width: 100%; margin: 0 }
+  .checkpoint button { flex: 1; justify-content: center }
+  #saved { font-size: 11px }
+  main { min-height: 570px }
+}
+@media (max-width: 450px) {
+  .tools { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)) }
+  .tools button { justify-content: center }
+}

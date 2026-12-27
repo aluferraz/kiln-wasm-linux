@@ -1,0 +1,2 @@
+poweroff() { exit 0; }
+halt() { exit 0; }
