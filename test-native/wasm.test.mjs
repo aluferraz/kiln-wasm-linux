@@ -35,12 +35,12 @@ test('deadline, failure to launch and signal statuses', () => {
 })
 
 test('commands share one guest, preserve bytes and keep argv literal', {timeout:30000}, async t => {
-  const vm = await createKernel({ tty:false, mem:128 })
+  const vm = await createKernel({ tty:false, mem:256 })
   t.after(() => vm.stop())
   const probe = await vm.exec('/bin/sh', ['-c','pwd; head -1 /proc/meminfo'])
   assert.match(probe.stdout, /^\/root\nMemTotal:/)
   const kib = Number(probe.stdout.match(/(\d+) kB/)[1])
-  assert.ok(kib > 100 * 1024 && kib <= 128 * 1024)
+  assert.ok(kib > 200 * 1024 && kib <= 256 * 1024)
   assert.equal(probe.signal, null)
   assert.deepEqual(vm.stats(),vm.metrics())
   const bytes = Buffer.from(Array.from({length:8192}, (_,i) => i % 256))

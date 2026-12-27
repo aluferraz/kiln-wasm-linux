@@ -1,3 +1,13 @@
+# Linux MMU and GPU release · 2026-12-27
+
+- Compiled a 4 KiB page Wasm Linux with real page tables and demand paging. The first MMU boot failed when the tty driver tried to access noncontiguous vmalloc memory. Added a bounded contiguous allocation path. Fixed an anonymous reservation failure using MAP_NORESERVE. Replaced LZ4 EROFS images with uncompressed EROFS after kernel decompression encountered an unsupported alias.
+- Integrated an ARM64 ELF interpreter with 48-bit software translation, kernel-managed anonymous backing and a 256-frame cache. Fixed directory flags, process continuation, job control, system statistics, file timestamps, vector I/O, mmap overlap and custom argv[0]. Verified memory eviction and child isolation.
+- Added ARM64 Alpine and Debian userspaces, Base and Dev, a signed package gateway, persistent ext4 overlays, import/export, SMP controls and CLI host shares. Verified a clean user session per profile and persistent reboot. The standalone netcat echo attempt timed out. A subsequent local web server and ARM64 HTTP client transferred data successfully. General socket compatibility is unverified.
+- Enabled virtio-gpu, DRM fbdev and the WebGPU request channel. Initial fbdev probing lacked a device node and active scanout. Enabled FB_DEVICE and explicit mode setting. Verified guest-frame color ordering, page-crossing writes, compute outputs, pixel readback and the live Apple Metal hardware adapter.
+- Published the static build to the private Tailscale service and validated through the HTTP redirect and HTTPS endpoint. Current results and limits are tracked in evidence/linux, BENCHMARK_RESULTS.md and COMPATIBILITY_MATRIX.md.
+
+## Earlier milestones
+
 # Direct Wasm correction · 2026-12-27
 
 Built Linux 7.1.5-kiln twice from pinned source and checked the module exports, sections, build configuration and SHA-256. Replaced the emulator with a direct Wasm kernel and Wasm BusyBox initramfs in the browser and default CLI. Moved the older container engine under container/. Built and verified the new site through the original HTTP bookmark and private HTTPS endpoint. All 8 Node tests and the Chrome integration suite passed. The comparison identified a missing-command rejection mismatch, fixed and retested. Four SDK differences remain. See evidence/wasm/ and BLOCKERS.md.

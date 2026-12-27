@@ -1,18 +1,18 @@
-# Direct Wasm compatibility · 2026-12-27
+# Linux Wasm compatibility · 2026-12-27
 
-Both entry points run the same locally compiled Linux kernel. The released reference SDK was exercised separately in an offline Node 26 environment. The four comparable shell cases matched. The SDK harness reported four differences across 14 probes. The full results are in [evidence/wasm](evidence/wasm/wasm-sdk-final.json).
+All four shell cases matched the published SDK adapter. The SDK harness matched 10 of 14 cases. Differences were the Base architecture string, signal status representation, missing file helper exports in the reference release, and missing independent pipe sessions in Kiln. These are fixture counts, not a percentage of product compatibility. See [discrepancies](evidence/linux/full-sdk.json).
 
-| ID | Current behavior | Open items |
+| ID | Verified | Remaining limits |
 |---|---|---|
-| R1 | Verified direct kernel compilation, Wasm exports, live printk, Linux syscalls and shell in Chrome and Node | NOMMU, Linux Wasm user programs only. uname reports wasm, while the reference exposes aarch64. |
-| R2 | Offline BusyBox, interactive input and Ctrl-] | No distro selection beyond none, custom images or package manager |
-| R3 | Shell, separate streams, exit status, deadline, input, cwd and CLI signal status tested | Reference CLI lacks --run in the published version. Comparison used SDK adapter. |
-| R4 | Memory-backed initramfs and adjustable Node guest memory | No persistent disks, host mounts or network forwarding |
-| R5 | Console bytes, resize, metrics, stop and exit on both hosts | Node sync in command mode only |
-| R6 | Node argv, environment, cwd, input, encoding and missing executable rejection verified | Root only, commands serialized, signal-derived statuses indistinguishable from ordinary exit codes |
-| R7 | Interactive terminal, quick commands, stop and restart on desktop and mobile | No graphical desktop, multiple windows, export or persistence |
-| R8 | Controlling console via hvc0 | No independent spawn or detachable pipe sessions |
-| R9 | Binary read, write, replacement and permissions verified in Node | Published reference package lacks these helper exports |
-| R10 | Fresh boot and restart | No memory checkpoint or restore |
-| R11 | Virtio console and entropy | No device or network parity |
-| Q1–Q3 | 8 Node tests, Chrome integration and deployed browser verification passed | Performance, long-term reliability and parity gates remain open |
+| R1 | Linux directly compiled as Wasm, CONFIG_MMU=y, 4 KiB kernel page tables, demand paging and clone COW. Real ARM64 binaries from Alpine and Debian run under binfmt_misc. | Hybrid MMU uses a Linux backing VMA plus software ARM64 translation. Base reports wasm. Unsupported syscall and instruction behavior remains. |
+| R2 | Wasm Base, Dev, Alpine ARM64 and Debian ARM64, offline operation, Ctrl-] | Default is Base. No arbitrary distro URL loader. |
+| R3 | Separate bytes, status, failure, cwd, stdin and deadlines | Published CLI lacks the default branch's --run flag. Shell comparisons used an SDK adapter. |
+| R4 | Browser and CLI persistence, CPU and memory controls, mount access and host-side read-only enforcement | No reference disk compatibility or general inbound forwarding |
+| R5 | Input, output, resize, metrics, close and sync | Different metrics and storage contracts |
+| R6 | Node command inputs, stderr, binary streams, environment, working directories, ordinary exit and failed launches | Root only. Calls on one structured console are sequential. Death by signal 9 and ordinary exit 137 share status 137. |
+| R7 | Console, four profiles, CPU switching, import, export, reset and persistence in Chrome | No desktop compositor or concurrent terminal windows |
+| R8 | Interactive PTY and shell-created pipes, fork and child exec | No independent SDK spawn or detachable stream sessions |
+| R9 | Binary guest file transfers and atomic replacement with retained permissions in Node | Published SDK lacks these helper exports |
+| R10 | Reopening a disk, including recovery after tab loss in tests | No live process snapshot or SMP restoration |
+| R11 | Linux DRM, virtio-gpu framebuffer, WebGPU compute and rendering, signed Lowland package installs, virtio-fs CLI mounts | No general guest Vulkan/OpenGL stack, unrestricted internet, audio, camera, Bluetooth or USB |
+| Q1–Q3 | Tests and measurements under evidence/linux | Performance goals and complete interoperability remain open |

@@ -14,6 +14,14 @@
     <h1>Kiln</h1>
     <span class="sub">Linux console</span>
     <div class="controls">
+      <label class="profile">Profile
+        <select id="profile" aria-label="Linux profile" disabled>
+          <option value="base">Base</option>
+          <option value="dev">Dev</option>
+          <option value="alpine">Alpine ARM64</option>
+          <option value="debian">Debian ARM64</option>
+        </select>
+      </label>
       <button id="restart" disabled>
         <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 1.6 7"/></svg>
         <span>Restart</span>
@@ -27,25 +35,57 @@
       <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
       <b>hvc0</b>
       <span id="size"></span>
+      <span id="gpuStatus">WebGPU</span>
       <span id="status" role="status">Booting</span>
       <time>00:00:00</time>
     </div>
-    <div id="terminal"></div>
+    <div id="workspace">
+      <div id="terminal"></div>
+      <aside id="preview" hidden>
+        <div><strong id="scene">WebGPU</strong><button id="hidePreview" aria-label="Hide graphics">×</button></div>
+        <canvas id="gpuOutput" width="960" height="600"></canvas>
+      </aside>
+    </div>
     <div class="tools">
       <span>Quick commands</span>
       <button data-command>uname -a</button>
       <button data-command>ls -la /</button>
       <button data-command>free -m</button>
       <button data-command>ps</button>
+      <button data-command>webgpu info</button>
+      <button data-command>webgpu demo</button>
       <button id="interrupt" title="Interrupt foreground process">Ctrl+C</button>
       <button id="clear" title="Clear screen">Ctrl+L</button>
     </div>
   </section>
+  <div class="disk">
+    <svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></svg>
+    <strong>Local disk</strong>
+    <span id="disk-status" role="status">128 MiB · Saved in this browser</span>
+    <div class="controls">
+      <button id="export" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        Export
+      </button>
+      <button id="import" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/></svg>
+        Import
+      </button>
+      <input hidden type="file" id="image" accept=".img">
+      <button id="reset" disabled>Reset disk</button>
+    </div>
+  </div>
   <footer>
-    <span>Linux · BusyBox</span>
+    <span id="system">Linux 7.1.5 · Lowland</span>
     <span>WebAssembly</span>
-    <span>1 CPU</span>
-    <span>Local VM · Unsaved changes disappear on stop or reload</span>
+    <label>CPUs
+      <select id="cpus" disabled>
+        <option>1</option><option>2</option><option>3</option><option>4</option>
+        <option>5</option><option>6</option><option>7</option><option>8</option>
+      </select>
+    </label>
+    <span id="memory"></span>
+    <span>Persistent storage in /root, /home and /data</span>
   </footer>
 </main>
 <script type="module" src="./main.js"></script>

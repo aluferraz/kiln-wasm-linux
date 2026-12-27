@@ -1,30 +1,41 @@
 # Kiln browser console
 
-Linux runs directly as a WebAssembly module. Lowland handles shared memory, CPU workers, virtio entropy and console I/O. The guest boots a BusyBox initramfs. Its shell and programs are built for the Linux Wasm ABI. ARM64 executables are unsupported.
+Linux runs directly as a WebAssembly module. Lowland provides shared memory, CPU workers and virtio devices. The guest boots a Linux Wasm initramfs and exposes an interactive BusyBox shell on hvc0.
 
 ## Build and run
 
-Use Node 22.22.3+, npm and a recent browser with cross-origin isolation and shared WebAssembly memory. From the repository root, prepare the host source, kernel and initramfs once using Git, Docker and the build scripts. The first three commands can be skipped if these artifacts already exist.
+Use Node 22.22.3+, npm and recent Chrome. The initial build also needs Docker, Git, curl and shasum. Run the repository setup from the project root to compile the kernel and prepare all four profiles, the blank disk and the Lowland sources.
 
 ```sh
-bash kernel/host.sh
-bash kernel/build.sh
-sh userspace/build.sh
-cd web
-npm ci
-npm run dev
+npm run setup
+npm run serve
 ```
 
-Open the loopback URL printed by Vite. Run `uname -m`, `cat /proc/version`, `ps` or `echo hi > /tmp/note`. Scroll up for early kernel messages. Use Stop to close the machine or Restart for a fresh shell. All guest files are ephemeral. A reload discards the running session. The development server has file watching disabled. Restart it after changing code.
+Open the loopback URL printed by the server. Try `uname -m`, `cat /proc/version`, `df -h /data` or `echo hi > /root/note`. Scroll up for early kernel messages. To change CPU count or switch profiles, use the selectors. The change restarts the guest after confirmation. Base includes BusyBox, make, Lua and jq. Dev loads a larger archive (about 54 MiB) with Python and Git. Allow at least 1 GiB of guest memory for Dev.
 
-`npm ci` prepares the JavaScript host from `build/wasm-distro`. Both `npm run dev` and `npm run build` regenerate the host and copy the prebuilt `build/vmlinux.wasm` and `build/init.cpio` into `web/public/guest/`. For production run `npm run build` and serve all of `dist/`, for example with `npm run preview`. Use a secure context (HTTPS or loopback), serve Wasm as `application/wasm`, and send both headers:
+For development, run `npm run dev` from `web/` after setup. File watching is disabled. Restart the development server after changing code. The build and dev scripts copy `vmlinux.wasm`, `init.cpio`, `dev.cpio` `data.img.gz`, `alpine.erofs` and `debian.erofs` from the repository's `build/` directory into `web/public/guest/`.
+
+For static hosting serve all of `web/dist/` over HTTPS or loopback. Serve Wasm as `application/wasm`. The disk template can be served as a raw gzip file or with gzip content encoding. Send both isolation headers:
 
 ```http
 Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-After provisioning, the browser loads resources from the same origin. There is no remote execution service or guest network interface. Each session uses one virtual CPU and one resizable hvc0 console. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
+The UI enables a guest package network. The adapter allows HTTPS GET and HEAD requests to the Lowland Wasm package index and APKs at `assets.low.land`, without credentials or redirects. The server's CSP and repository CORS policy must permit these requests. Preinstalled programs run locally. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
+
+## Distribution and graphics support
+
+Alpine and Debian use ARM64 ELF programs, translated in userspace on the same directly compiled kernel. Each read-only EROFS image downloads when selected. Only Base and Dev can install packages from Lowland. The UI attaches the browser graphics bridge and virtio-gpu scanout. Try `webgpu info`, `webgpu demo` and `webgpu fb`. See [WebGPU commands](GRAPHICS.md).
+
+## Storage
+
+The UI uses a **128 MiB ext4 disk** in IndexedDB per browser origin, including the port. A Web Lock permits one writer. Stop a running machine before opening the disk elsewhere. A different port, host or browser profile has a separate disk.
+
+- Files under `/root`, `/home` and `/data` survive restarts. The guest also uses OverlayFS for system directories including `/usr`, `/etc` and `/var`. Base and Dev share these writable overlays. Alpine and Debian each have an independent writable layer on the same disk. Installed packages and configuration changes can conflict across profiles. Export a backup before switching a customized system.
+- Running processes, terminal history and `/tmp` disappear at shutdown. The synchronous guest mount and journaled filesystem support recovery. Wait for the shell prompt after `sync` before stopping or exporting, particularly when applications buffer writes. Sudden shutdown can lose in-flight data.
+- **Export** downloads a raw disk image. **Import** replaces the disk after confirmation. Only use trusted images. The importer validates length and basic ext4 header fields. It cannot guarantee a mountable or safe filesystem. **Reset disk** deletes local files for all profiles.
+- Browser eviction or clearing site data can remove the disk. Export important data separately. Full disk images contain private files and may include unused blocks with old content.
 
 ## Browser JavaScript
 
@@ -35,26 +46,32 @@ import { createKernel } from './kernel.js'
 
 const decoder = new TextDecoder()
 const vm = await createKernel({
+  profile: 'base',
+  storage: 'persistent',
+  cpus: 1,
   onOutput(bytes) { console.log(decoder.decode(bytes, {stream: true})) }
 })
 const unsubscribe = vm.onOutput(bytes => console.log(bytes.length))
 vm.resize(100, 32)
 await vm.write('uname -a\r')
 console.log(vm.stats())
-// After the guest has finished the command:
+// After the guest finishes the command:
 unsubscribe()
+await vm.sync()
 await vm.stop()
 console.log(await vm.exited)
 ```
 
-- The initial output handler receives kernel boot logs. Additional subscriptions see subsequent byte chunks. `createKernel` waits for the shell prompt. The default shell startup timeout is 45,000 ms.
-- `write` accepts strings or Uint8Array input and queues bytes. Observe output for completion. The terminal merges stdout and stderr. `stats()` reports elapsed time, byte counts and allocated Wasm memory.
-- `stop()` closes devices and workers. `exited` resolves once with a result containing `kind` (halt or error) and `code`. Sessions have no live checkpoint, disk persistence, host mounts or structured exec API.
+- `createKernel` waits for the shell prompt. The initial output handler receives boot logs. Additional subscriptions see subsequent bytes. The default shell startup timeout is 45,000 ms. CPU count ranges from 1 through 8. Profiles are `base`, `dev`, `alpine` and `debian`. Use `network: true` to opt into package access in the SDK.
+- The SDK defaults to `storage: false` (no block device). Use `'memory'` for a temporary ext4 disk or `'persistent'` for the same disk as the UI.
+- `write` queues a UTF-8 string or Uint8Array for the tty. Observe the combined output stream for command completion. `stats()` reports elapsed time, byte counts and allocated kernel memory.
+- `vm.sync()` waits for outstanding device writes. It sends no shell input. `vm.exportDisk()` returns a Uint8Array. These operations cannot force applications to flush user-space buffers. The named exports `exportDisk()`, `importDisk(bytes)` and `resetDisk()` access the persistent disk while stopped. There is no live CPU checkpoint.
+- `stop()` closes devices and workers. `exited` resolves once with a result containing `kind` (halt or error) and `code`.
 
 ## Tests and sources
 
-Run `npm test` here to build and test on an ephemeral loopback port. Tests use Google Chrome if installed on macOS. Otherwise run `npx playwright install chromium` once. They check actual Linux boot logs, guest architecture, shell arithmetic, file operations, command buttons, desktop and mobile sessions, same-origin requests, lifecycle, byte subscriptions and tty dimensions.
+Run `npm test` and `node storage.test.js` from `web/`. Tests use Google Chrome if installed on macOS. Otherwise run `npx playwright install chromium` once. Tests boot Linux in Chrome, inspect the architecture and tty size, run shell commands, change profiles and CPU count, and exercise disk export, reset, import, writer exclusion and recovery after tab closure.
 
-- [Lowland machine sources](https://github.com/tombl/distro/tree/2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd/packages/lowland) use the MIT license for JavaScript and TypeScript. `assets.js` copies the sources to the ignored `.lowland/` tree, compiles the trap helper via WABT, points worker imports at TypeScript, resolves the kernel in the local guest directory and allows an optional maximum shared-memory page count. Upstream files remain unchanged.
+- [Lowland machine sources](https://github.com/tombl/distro/tree/2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd/packages/lowland) use the MIT license for JavaScript and TypeScript. `assets.js` copies sources to the ignored `.lowland/` tree, compiles the trap helper via WABT, points worker imports at TypeScript, resolves the kernel in the guest directory and allows an optional shared-memory page limit.
 - [xterm.js and its fit addon](https://github.com/xtermjs/xterm.js) use the MIT license. The generated guest directory includes their license notices and Lowland's.
-- [Linux](https://github.com/tombl/linux) and BusyBox have separate GPLv2 obligations. See the repository's kernel and userspace recipes for source and artifact pins. Before redistributing a built site, supply the complete corresponding sources and licensing materials for the exact guest binaries. The generated files are excluded from version control.
+- [Linux](https://github.com/tombl/linux), BusyBox and the other guest packages have separate licenses. See the kernel recipes and [userspace documentation](../userspace/README.md) for artifact sources. Before redistributing a built site, supply corresponding sources and licensing materials for the exact guest binaries. Generated files are excluded from version control.

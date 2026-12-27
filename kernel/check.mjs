@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 
 const image = await readFile(new URL('../build/vmlinux.wasm', import.meta.url))
 const config = await readFile(new URL('../build/linux.config', import.meta.url), 'utf8')
-for (const flag of ['CONFIG_WASM', 'CONFIG_LD_IS_WASMLD', 'CONFIG_VIRTIO_CONSOLE']) {
+for (const flag of ['CONFIG_WASM','CONFIG_DRM_VIRTIO_GPU','CONFIG_FB_DEVICE','CONFIG_VIRTIO_VSOCKETS','CONFIG_MMU','CONFIG_PAGE_SIZE_4KB','CONFIG_BINFMT_MISC', 'CONFIG_LD_IS_WASMLD', 'CONFIG_VIRTIO_CONSOLE']) {
   assert.ok(config.split('\n').includes(flag+'=y'),flag)
 }
 const kernel = await WebAssembly.compile(image)

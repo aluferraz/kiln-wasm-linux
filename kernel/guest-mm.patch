@@ -1,0 +1,19 @@
+--- a/arch/wasm/include/uapi/asm/unistd.h
++++ b/arch/wasm/include/uapi/asm/unistd.h
+@@ -30,6 +30,9 @@
+ __SYSCALL(__NR_wasm_sem_timedwait, sys_wasm_sem_timedwait)
+ #define __NR_wasm_sem_post (__NR_arch_specific_syscall + 7)
+ __SYSCALL(__NR_wasm_sem_post, sys_wasm_sem_post)
++#define __NR_guest_mm (__NR_arch_specific_syscall + 9)
++__SYSCALL(__NR_guest_mm, sys_guest_mm)
++
+ #define __NR_wasm_sem_getvalue (__NR_arch_specific_syscall + 8)
+ __SYSCALL(__NR_wasm_sem_getvalue, sys_wasm_sem_getvalue)
+ 
+--- a/arch/wasm/kernel/Makefile
++++ b/arch/wasm/kernel/Makefile
+@@ -20,3 +20,4 @@
+ 	time.o
+ 
+ obj-$(CONFIG_SMP) += smp.o
++obj-$(CONFIG_MMU) += guest-mm.o

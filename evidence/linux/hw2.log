@@ -1,0 +1,32 @@
+
+> kiln-linux@0.1.0 test:gpu
+> node web/gpu.test.js && node web/guest-gpu.test.js
+
+WebGPU adapter {
+  vendor: 'apple',
+  architecture: 'metal-3',
+  device: '',
+  description: '',
+  isFallbackAdapter: false
+}
+Vector addition and rectangular matrix multiplication matched CPU results
+Mandelbrot GPU pixels {
+  width: 313,
+  height: 209,
+  colors: 1472,
+  center: [ 3, 5, 11, 255 ],
+  edge: [ 9, 54, 142, 255 ]
+}
+Canvas screenshot, RGBA8 upload and padded GPU readback passed
+ordered data mode. Quota mode: disabled.
+KILN_DISK_READY
+KILN_READY
+kiln# uname -srmo; id
+Linux 7.1.5-kiln wasm GNU/Linux
+uid=0(root) gid=0(root)
+kiln# webgpu info
+{"vendor":"apple","architecture":"metal-3","device":"","description":"","isFallbackAdapter":false}
+kiln#
+Guest WebGPU compute, page eviction, fork and renderer passed 162865
+Linux virtio-gpu /dev/fb0 scanout to WebGPU passed 91173
+ARM64 distro guest WebGPU client passed

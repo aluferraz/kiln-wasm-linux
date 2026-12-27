@@ -1,0 +1,115 @@
+--- a/drivers/gpu/drm/drm_fbdev_shmem.c
++++ b/drivers/gpu/drm/drm_fbdev_shmem.c
+@@ -47,12 +47,25 @@
+ 	struct drm_gem_object *obj = drm_gem_fb_get_obj(fb, 0);
+ 	struct drm_gem_shmem_object *shmem = to_drm_gem_shmem_obj(obj);
+ 
++	if (IS_ENABLED(CONFIG_WASM))
++		return -ENODEV;
+ 	if (shmem->map_wc)
+ 		vma->vm_page_prot = pgprot_writecombine(vma->vm_page_prot);
+ 
+ 	return fb_deferred_io_mmap(info, vma);
+ }
+ 
++#ifdef CONFIG_WASM
++/* Wasm kernel pointers cannot alias a scatterlist via vmap(). Keep a
++ * contiguous fbdev shadow and copy damaged rows into pinned GEM pages.
++ * The read/write fbdev interface is supported, not direct mmap. */
++static void wasm_fb_release(struct drm_client_buffer *buffer, void *shadow)
++{
++	drm_gem_shmem_unpin(to_drm_gem_shmem_obj(buffer->gem));
++	kfree(shadow);
++}
++#endif
++
+ static void drm_fbdev_shmem_fb_destroy(struct fb_info *info)
+ {
+ 	struct drm_fb_helper *fb_helper = info->par;
+@@ -63,7 +76,11 @@
+ 	fb_deferred_io_cleanup(info);
+ 	drm_fb_helper_fini(fb_helper);
+ 
++#ifdef CONFIG_WASM
++	wasm_fb_release(fb_helper->buffer, info->screen_buffer);
++#else
+ 	drm_client_buffer_vunmap(fb_helper->buffer);
++#endif
+ 	drm_client_buffer_delete(fb_helper->buffer);
+ 	drm_client_release(&fb_helper->client);
+ }
+@@ -113,6 +130,23 @@
+ 	if (!(clip->x1 < clip->x2 && clip->y1 < clip->y2))
+ 		return 0;
+ 
++#ifdef CONFIG_WASM
++	{
++		struct drm_gem_shmem_object *bo = to_drm_gem_shmem_obj(helper->buffer->gem);
++		size_t pitch = helper->fb->pitches[0];
++		size_t off = (size_t)clip->y1 * pitch;
++		size_t end = min_t(size_t, (size_t)clip->y2 * pitch, helper->info->screen_size);
++
++		while (off < end) {
++			size_t offset = offset_in_page(off);
++			size_t count = min(end - off, PAGE_SIZE - offset);
++
++			memcpy(page_address(bo->pages[off >> PAGE_SHIFT]) + offset,
++			       helper->info->screen_buffer + off, count);
++			off += count;
++		}
++	}
++#endif
+ 	if (helper->fb->funcs->dirty) {
+ 		ret = helper->fb->funcs->dirty(helper->fb, NULL, 0, 0, clip, 1);
+ 		if (drm_WARN_ONCE(dev, ret, "Dirty helper failed: ret=%d\n", ret))
+@@ -156,6 +190,17 @@
+ 
+ 	fb = buffer->fb;
+ 
++#ifdef CONFIG_WASM
++	ret = drm_gem_shmem_pin(shmem);
++	if (ret)
++		goto err_drm_client_buffer_delete;
++	map.vaddr = kzalloc(buffer->gem->size, GFP_KERNEL);
++	if (!map.vaddr) {
++		drm_gem_shmem_unpin(shmem);
++		ret = -ENOMEM;
++		goto err_drm_client_buffer_delete;
++	}
++#else
+ 	ret = drm_client_buffer_vmap(buffer, &map);
+ 	if (ret) {
+ 		goto err_drm_client_buffer_delete;
+@@ -164,6 +209,7 @@
+ 		goto err_drm_client_buffer_delete;
+ 	}
+ 
++#endif
+ 	fb_helper->funcs = &drm_fbdev_shmem_helper_funcs;
+ 	fb_helper->buffer = buffer;
+ 	fb_helper->fb = fb;
+@@ -195,7 +241,11 @@
+ err_drm_client_buffer_vunmap:
+ 	fb_helper->fb = NULL;
+ 	fb_helper->buffer = NULL;
++#ifdef CONFIG_WASM
++	wasm_fb_release(buffer, info->screen_buffer);
++#else
+ 	drm_client_buffer_vunmap(buffer);
++#endif
+ err_drm_client_buffer_delete:
+ 	drm_client_buffer_delete(buffer);
+ 	return ret;
+--- a/drivers/gpu/drm/drm_fb_helper.c
++++ b/drivers/gpu/drm/drm_fb_helper.c
+@@ -1747,6 +1747,10 @@
+ 	if (ret < 0)
+ 		return ret;
+ 
++	/* The Wasm serial console leaves fbcon disabled. Activate scanout
++	 * here so damage from writes to /dev/fb0 reaches virtio-gpu. */
++	if (IS_ENABLED(CONFIG_WASM) && !IS_ENABLED(CONFIG_FRAMEBUFFER_CONSOLE))
++		drm_fb_helper_set_par(info);
+ 	drm_info(dev, "fb%d: %s frame buffer device\n",
+ 		 info->node, info->fix.id);
+ 

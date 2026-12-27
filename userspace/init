@@ -8,10 +8,79 @@ mount -t sysfs sysfs /sys
 mkdir -p /dev/pts /dev/shm
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /dev/shm
+ln -s /proc/self/fd /dev/fd
+ln -s /bin/busybox /run/busybox
+ip link set lo up
+if [ -d /sys/class/net/eth0 ] && ! ip route | grep -q eth0; then
+  ip link set eth0 up
+  ip addr add 192.0.2.2/24 dev eth0
+  ip route add default via 192.0.2.1
+fi
+disk_failed() {
+  echo KILN_DISK_FAILED
+  poweroff -f
+  while :; do sleep 3600; done
+}
+. /etc/kiln-mounts.sh
+distro=none
+persistent=0
+for opt in $(cat /proc/cmdline); do
+  case "$opt" in
+    kiln.distro=alpine|kiln.distro=debian) distro=${opt#*=} ;;
+    kiln.persistent=1) persistent=1 ;;
+  esac
+done
+if [ "$distro" = none ] && [ -b /dev/vda ]; then
+  mount -t ext4 -o sync,noatime /dev/vda /data || disk_failed
+  mkdir -p /data/root /data/home || disk_failed
+  chmod 700 /data/root || disk_failed
+  mount -o bind /data/root /root || disk_failed
+  mount -o bind /data/home /home || disk_failed
+  for d in usr etc var lib share include sbin bin; do
+    mkdir -p /data/upper/$d /data/work/$d || disk_failed
+    mount -t overlay -o "lowerdir=/$d,upperdir=/data/upper/$d,workdir=/data/work/$d" overlay /$d || disk_failed
+  done
+  echo KILN_DISK_READY
+fi
+if [ -x /usr/bin/a64 ] && [ -d /proc/sys/fs/binfmt_misc ]; then
+  ln -sf /usr/bin/a64 /run/kiln-elf
+  mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc &&
+    echo ':aarch64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff:/run/kiln-elf:P' > /proc/sys/fs/binfmt_misc/register
+fi
 hostname kiln
-cd /root
-echo KILN_READY
-setsid cttyhack sh -i
+if [ "$distro" = none ]; then
+  kiln_mounts '' || disk_failed
+  cd /root
+  echo KILN_READY
+  setsid cttyhack sh -i
+else
+  device=/dev/vda
+  if [ "$persistent" = 1 ]; then
+    device=/dev/vdb
+    mount -t ext4 -o sync,noatime /dev/vda /data || disk_failed
+  else
+    mount -t tmpfs tmpfs /data || disk_failed
+  fi
+  upper=/data/$distro
+  mkdir -p /lower /system "$upper/upper" "$upper/work" || disk_failed
+  mount -t erofs -o ro "$device" /lower || disk_failed
+  mount -t overlay -o "lowerdir=/lower,upperdir=$upper/upper,workdir=$upper/work" overlay /system || disk_failed
+  for f in dev sys proc usr/bin/a64 etc/resolv.conf etc/hosts; do
+    mount -o bind "/$f" "/system/$f" || disk_failed
+  done
+  mount -o bind /dev/pts /system/dev/pts || disk_failed
+  ln -sf /usr/bin/a64 /system/run/kiln-elf || disk_failed
+  for cmd in ps free; do
+    [ -x /system/usr/bin/$cmd ] || [ -x /system/bin/$cmd ] || ln -sf /run/busybox /system/usr/bin/$cmd
+  done
+  mount -o bind /bin/busybox /system/run/busybox || disk_failed
+  touch /system/usr/bin/webgpu || disk_failed
+  mount -o bind /usr/bin/webgpu /system/usr/bin/webgpu || disk_failed
+  kiln_mounts /system || disk_failed
+  echo KILN_DISK_READY
+  echo KILN_READY
+  setsid cttyhack chroot /system /bin/sh -c 'cd /root; exec /bin/sh -i'
+fi
 sync
 poweroff -f
 # PID 1 must stay alive if this kernel cannot power down.

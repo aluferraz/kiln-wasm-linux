@@ -15,8 +15,8 @@
   },
   "scripts": {
     "build": "node kernel/check.mjs && npm --prefix web run build",
-    "setup": "bash kernel/host.sh && npm run kernel && npm run userspace && npm --prefix web ci && npm run build",
-    "test": "node kernel/check.mjs && node --test test-native/*.mjs tools/*.test.mjs && npm --prefix web test",
+    "setup": "bash kernel/host.sh && npm run kernel && npm run arm64 && npm run images && npm --prefix web ci && npm run build",
+    "test": "node kernel/check.mjs && sh arm64/tests/pages.sh && node --test --test-concurrency=2 test-native/*.mjs tools/*.test.mjs userspace/test-distros.mjs && npm --prefix web test",
     "bench": "node tools/bench.mjs",
     "diff": "node tools/diff.mjs",
     "start": "node cli.mjs",
@@ -26,6 +26,11 @@
     "sdk-diff": "node tools/sdk-diff.mjs",
     "warm": "node tools/warm.mjs",
     "kernel": "bash kernel/build.sh",
-    "userspace": "bash userspace/build.sh"
+    "userspace": "bash userspace/build.sh && PROFILE=dev bash userspace/build.sh",
+    "arm64": "bash arm64/build.sh",
+    "images": "bash kernel/disk.sh && bash userspace/distros.sh && npm run userspace",
+    "test:network": "node --test userspace/test-network.mjs",
+    "test:gpu": "node web/gpu.test.js && node web/guest-gpu.test.js",
+    "test:mmu": "bash kernel/tests/guest-mm.sh"
   }
 }

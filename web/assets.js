@@ -4,12 +4,16 @@ import wabt from 'wabt'
 const dir = 'public/guest/'
 const source = '../build/wasm-distro/packages/lowland'
 await mkdir(dir, {recursive:true})
-await cp(source + '/src', '.lowland', {recursive:true, filter: file => !file.endsWith('.test.ts')})
+
 await copyFile(source + '/LICENSE', dir + 'lowland.LICENSE')
 for (const pkg of ['xterm', 'addon-fit']) {
   await copyFile('node_modules/@xterm/' + pkg + '/LICENSE', dir + pkg + '.LICENSE')
 }
 
+// Avoid rewriting TypeScript modules while a CLI guest is loading them.
+const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:1'
+if (await readFile('.lowland/.version', 'utf8').catch(() => '') !== stamp) {
+await cp(source + '/src', '.lowland', {recursive:true, filter: file => !file.endsWith('.test.ts')})
 // Use Vite's TS pipeline instead of invoking the upstream Nix/TypeScript build.
 const trap = '.lowland/machine/trap.wat'
 const compiler = await wabt()
@@ -28,8 +32,12 @@ await patch('machine/boot.ts', 'new URL("../../vmlinux.wasm", import.meta.url)',
 await patch('machine/boot.ts', '  cpus: number;', '  cpus: number;\n  maxPages?: number;')
 await patch('machine/boot.ts', '      KERNEL_MEMORY_MAXIMUM_PAGES,', '      options.maxPages ?? KERNEL_MEMORY_MAXIMUM_PAGES,')
 
+await writeFile('.lowland/.version',stamp)
+}
 if (!process.argv.includes('--host')) {
-  for (const file of ['vmlinux.wasm','init.cpio']) {
+  for (const file of ['LICENSE','NOTICE']) await copyFile('../arm64/core/'+file,dir+'a64.'+file)
+  await copyFile('../arm64/musl.COPYRIGHT',dir+'musl.COPYRIGHT')
+  for (const file of ['vmlinux.wasm','init.cpio','dev.cpio','data.img.gz','alpine.erofs','debian.erofs']) {
     await copyFile('../build/' + file, dir + file)
   }
 }

@@ -1,0 +1,20 @@
+
+> kiln-linux@0.1.0 test:network
+> node --test userspace/test-network.mjs
+
+TAP version 13
+# Subtest: Linux verifies the package index and installs patch through the restricted adapter
+ok 1 - Linux verifies the package index and installs patch through the restricted adapter
+  ---
+  duration_ms: 2529.082458
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2628.886209

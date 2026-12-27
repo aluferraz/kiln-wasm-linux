@@ -1,17 +1,23 @@
-# Kernel and host
+# Runtime architecture
 
-## Build
+## Kernel
 
-kernel/build.sh downloads a SHA-256-checked source archive of the independent tombl/linux Wasm port. A Debian toolchain container runs kernel/compile.sh with the network disabled. Kbuild selects ARCH=wasm, compiles the kernel and drivers with Clang 19, links with wasm-ld, obtains section metadata using WABT, and adds the Linux boot metadata with llvm-objcopy. The resulting build/vmlinux.wasm exports boot, syscall and interrupt entry points. kernel/check.mjs verifies the configuration, compiles the Wasm module in V8 and checks those exports and kernel sections.
+The source build applies local architecture patches to tombl/linux. Clang targets wasm32, and wasm-ld links Linux into vmlinux.wasm. It includes a two-level software page table implementation, Linux MMU support, 4 KiB kernel pages, SMP, tmpfs, EROFS, ext4, OverlayFS, FUSE, virtio-fs, virtual sockets, DRM and virtio-gpu. The host grows a shared physical WebAssembly memory in 64 KiB units. Kernel page indices and Wasm growth units are distinct. CPU workers execute the kernel under Lowland and communicate with its device transports.
 
-userspace/build.sh extracts a pinned Wasm BusyBox executable and its links from a Lowland disk and creates a new initramfs with our PID 1 startup script. The system initializes devtmpfs, proc and sysfs before starting an interactive shell. See [userspace notes](userspace/README.md).
+A Wasm process has its own linear memory. The kernel cannot alias arbitrary physical frames into that array. A private syscall reserves a separate 512 MiB anonymous user VMA per ARM64 process and copies bounded windows to and from Linux-managed pages. New pages fault on demand. The interpreter translates its 48-bit ARM64 addresses, checks access permissions and caches at most 256 backing frames. A clone flushes dirty frames before kernel fork. Linux then owns copy-on-write for the backing VMA. This is a hybrid MMU, not direct host page-table remapping. Kernel vmalloc is constrained to contiguous allocations. See [MMU ABI](kernel/tests/README.md).
 
-## Runtime
+## Programs
 
-The MIT-licensed Lowland host supplies workers, shared linear memory, console, entropy and device dispatch. One virtual CPU is configured. No instruction-set emulator executes the kernel. Linux handles the system calls of its wasm32 userspace. Each session is independent and ephemeral. The kernel is NOMMU. There is no compatibility layer for ARM64 ELF programs.
+The boot initramfs contains Wasm BusyBox and additional Lowland programs. The init script sets up virtual filesystems, disks, optional shared directories and a controlling terminal. binfmt_misc recognizes ARM64 ELF. Its interpreter loads segments, constructs the auxiliary vector, runs instructions and forwards supported operations through Linux system calls. An EROFS distribution is mounted read-only with a writable OverlayFS upper directory. Chroot selects that filesystem for the shell. See [userspace](userspace/README.md) and [CPU implementation](arm64/README.md).
 
-The web UI streams hvc0 bytes into xterm.js. A ready shell prompt completes boot. Worker failure or explicit stop ends the session. The static server uses COOP and COEP for shared memory, a document CSP, a host allowlist and a realpath boundary. HTTPS is required outside loopback. The deployed private HTTP listener redirects to a Tailscale HTTPS proxy terminating at the loopback server. HTTP health alone cannot prove a successful guest boot.
+The CLI loads the same local host library and kernel. The console transports bytes through hvc0. Structured execution uses an exclusive shell channel with random request markers and encoded input, stdout and stderr. Calls share the same guest filesystem and run serially. Shell status cannot distinguish an ordinary exit 137 from a fatal signal 9. The guest controls its own console and this protocol assumes trusted code.
 
-The CLI loads the same host library and Wasm binary locally. Structured exec calls use a serialized private shell channel carrying encoded input and output with per-command markers. Redirection into guest temporary files preserves separate byte streams. Exit codes are shell statuses. This is a trusted local execution interface with no hostile-workload guarantee. The host handles command timeouts by disposing of the machine. The root filesystem is memory-backed and has no database or migration step.
+## Persistence and networking
 
-The previous container engine remains separately available under container/. No default path depends on its binaries or its kernel.
+A writable 128 MiB ext4 image backs Linux mounts. The web application stores sparse pages in IndexedDB and uses a Web Lock for exclusive access. Node uses a raw image and a separate lock symlink. The two formats support export and import. ext4 journaling plus synchronous mounts improve crash recovery. In-flight writes are never guaranteed. Process memory and the terminal are volatile. No database migration is required.
+
+The Base and Dev browser profiles attach a virtual NIC for signed Lowland packages. A fetch adapter restricts the origin, path, methods, credentials and redirects. The CLI requires explicit opt-in. No general internet or host socket proxy is enabled. CLI shared directories are opt-in virtio-fs devices.
+
+## Graphics
+
+Linux exposes a 2D DRM scanout through virtio-gpu with a contiguous fbdev shadow. On damage the driver copies affected rows to pinned GEM pages. The browser follows the virtio resource backing ranges and converts BGRX to RGBA for WebGPU presentation. Separately, AF_VSOCK carries a request protocol for real GPU compute and rendering. Guest data reaches fixed WGSL pipelines. No arbitrary shader upload or kernel device pass-through is exposed. See [graphics](web/GRAPHICS.md).

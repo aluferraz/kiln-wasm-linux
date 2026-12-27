@@ -1,3 +1,15 @@
+# MMU, ARM64 and WebGPU build · 2026-12-27
+
+Linux 7.1.5-kiln was built from the tombl/linux source pin below with local GPL-2.0 kernel changes in kernel/mmu.patch, kernel/guest-mm.c, kernel/guest-mm.patch and kernel/display.patch. The final kernel is 5,837,372 bytes with SHA-256 f60d8ba878911dbf5650dcf3b9a87459b27f75f9b148f3e5b8fbde8123045dd0. Verified against the static site using Tailscale. The kernel config and tests are in evidence/linux. The Wasm port and machine host are independent upstream dependencies. These are substantial existing components.
+
+The ARM64 interpreter links an adapted CPU core from [arm64emu-user](https://github.com/sylirre/arm64emu-user/tree/90fe88ca71794d29eecddc4b8925d68b79a2c342), Apache-2.0. The build script checks the source archive, excludes diagnostics and uses original local memory, ELF, syscall and process integration. The ARM64 interpreter is a guest process separate from Linux. See arm64/core/LICENSE and NOTICE and the [implementation notes](arm64/README.md). The [Linux Wasm musl port](https://github.com/tombl/musl/tree/ecd1eb4a68c81b52f8085bb8b38cb94f2502929b) and LLVM compiler runtimes supply C toolchain support. Its notices are in arm64/musl.COPYRIGHT. Guest systems use official ARM64 Alpine and Debian filesystem images pinned by digest, plus the Lowland package inputs described in userspace/README.md. Extra ARM64 BusyBox and loader files are hash-checked by arm64/build.sh.
+
+The device code, guest WebGPU client, WGSL shaders, framebuffer shadow changes and tests were developed here. Independent sessions handled the MMU kernel port, ARM64 research, display, web GPU pipelines, guest assembly, filesystem integration and audit. No reference implementation source was used. An isolated reference binary comparison was rerun with the release identified below. Earlier shared-host isolation limitations continue to apply.
+
+The site runs privately within the tailnet. Distribution outside this environment requires further third-party licensing review, including matching source, notice and build-script availability for Linux, guest programs, compiler runtimes and bundled OS packages. No definitive legal or security assurance is made.
+
+## Earlier direct Wasm milestone, superseded
+
 # Direct Wasm build · 2026-12-27
 
 Kiln uses the separate [tombl/linux port](https://github.com/tombl/linux/tree/2dc59bc784d3e6fbc11ae085bd62d301e9d44a94), built from source under Linux GPL-2.0 terms. This is an integration of an existing kernel port. The default system includes no source or binaries from unkernel. Kernel source digest, container base digest and build flags are recorded in kernel/. Build tools come from Debian repositories. Two local source builds yielded identical 5,124,248-byte modules with SHA-256 43bb9bede7790d5790b3d6c05c477bf771ac3d3d62b6e45167e8594db7173a2d. The Tailscale-served file matched.

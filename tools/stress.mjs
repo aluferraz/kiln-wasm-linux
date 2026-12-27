@@ -11,7 +11,7 @@ if (
   workers > 16
 )
   throw RangeError('Invalid load parameters')
-const vm = await createKernel({ tty: false, network: false, mem: 128 })
+const vm = await createKernel({ tty: false, network: false, mem: 384 })
 const start = performance.now()
 let count = 0,
   bytes = 0,

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { preview } from 'vite'
 
-const server = await preview({preview: {host: '127.0.0.1', port: 0}})
+const server = await preview({build:{outDir:process.env.KILN_TEST_DIST || 'dist'}, preview: {host: '127.0.0.1', port: 0}})
 let browser
 try {
   const useChrome = existsSync('/Applications/Google Chrome.app')
@@ -15,6 +15,17 @@ try {
     if (new URL(request.url()).origin !== new URL(server.resolvedUrls.local[0]).origin) errors.push(request.url())
   })
   await page.goto(server.resolvedUrls.local[0])
+  async function command(input, expected) {
+    await page.locator('#terminal').click()
+    await page.keyboard.type(input)
+    await page.keyboard.press('Enter')
+    await wait(expected)
+  }
+  const accept = () => page.once('dialog', dialog => dialog.accept())
+  async function ready() {
+    await page.locator('#stop:enabled').waitFor()
+    await wait('uid=0(root)')
+  }
   const output = page.locator('.xterm-rows')
   const wait = text => output.getByText(text, {exact: false}).first().waitFor({state:'attached'})
   await wait('uid=0(root)')
@@ -23,6 +34,58 @@ try {
   await wait('42')
   await page.getByText('uname -a', {exact:true}).click()
   await wait('Linux kiln 7.1.5-kiln')
+  await command('echo 39 > /root/persist; sync; echo stored-$(cat /root/persist)', 'stored-39')
+  const download = page.waitForEvent('download')
+  await page.click('#export')
+  const image = await download
+  const path = await image.path()
+  assert.equal(statSync(path).size, 128 * 1024 * 1024)
+  page.once('dialog', dialog => dialog.dismiss())
+  await page.click('#reset')
+  await wait('stored-39')
+  accept()
+  await page.click('#reset')
+  await ready()
+  await command('test -f /root/persist || echo reset-$((7+2))', 'reset-9')
+  accept()
+  await page.setInputFiles('#image', path)
+  await ready()
+  await command('echo restored-$(cat /root/persist)', 'restored-39')
+  await image.delete()
+  console.log('Local disk export, reset cancellation, reset and import passed')
+  accept()
+  await page.selectOption('#cpus','2')
+  await ready()
+  await command('cat /sys/devices/system/cpu/online','0-1')
+  accept()
+  await page.selectOption('#cpus','1')
+  await ready()
+  for (const profile of ['alpine','debian']) {
+    accept()
+    await page.selectOption('#profile', profile)
+    await ready()
+    await command('cat /etc/os-release | grep ^ID=; uname -m', 'ID='+profile)
+    await wait('aarch64')
+    await command('echo 23 >/root/number; sync; echo ok-$((17+6))', 'ok-23')
+    accept()
+    await page.click('#restart')
+    await ready()
+    await command('echo saved-$(cat /root/number)', 'saved-23')
+    console.log('ARM64 guest, pipeline and persisted reboot passed',profile)
+  }
+  accept()
+  await page.selectOption('#profile','base')
+  await ready()
+  page.once('dialog', dialog => dialog.dismiss())
+  await page.selectOption('#profile', 'dev')
+  assert.equal(await page.inputValue('#profile'), 'base')
+  accept()
+  await page.selectOption('#profile', 'dev')
+  await ready()
+  await command('python3 --version; git --version', 'git version')
+  await wait('Python 3')
+  await command('echo shared-$(cat /root/persist)', 'shared-39')
+  console.log('Dev profile switch, Python/Git and shared disk passed')
   page.once('dialog', dialog => dialog.accept())
   await page.click('#stop')
   await wait('Machine stopped.')
@@ -32,6 +95,7 @@ try {
   await page.keyboard.type('test -f /tmp/kiln || echo fresh-$((2+6))')
   await page.keyboard.press('Enter')
   await wait('fresh-8')
+  await command('echo mobile-$(cat /root/persist)', 'mobile-39')
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   page.once('dialog', dialog => dialog.accept())
   await page.click('#stop')

@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   wasm:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -22,3 +22,4 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           node tools/browser-smoke.mjs
+      - run: npm run test:mmu

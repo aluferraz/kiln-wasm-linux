@@ -1,6 +1,9 @@
+import { prepareMounts } from './native-mounts.mjs'
+import {distributions, distroDevice} from './web/distro.js'
 import { readFile } from 'node:fs/promises'
 import { randomBytes } from 'node:crypto'
-import { bootMachine, entropyDevice, consoleDevice } from './web/.lowland/machine/index.ts'
+import { openDisk } from './native-disk.mjs'
+import { blockDevice, bootMachine, entropyDevice, consoleDevice } from './web/.lowland/machine/index.ts'
 
 // A private shell on the serial device executes one request at a time. Base64
 // avoids line discipline transformations and separates binary stdout and stderr.
@@ -18,12 +21,12 @@ function request(file, argv, { cwd = '/root', input = '', env = {}, user = 0 }, 
   })
   const cmd = [...vars, ...[file,...argv].map(quote)].join(' ')
   const src = `d=/run/${id}
-if ! (cd ${quote(cwd)} && command -v ${quote(file)}) >/dev/null 2>&1 || ! mkdir "$d"; then
+if ! (cd ${quote(cwd)} && command -v ${quote(file)}) >/dev/null 2>&1 || ! /run/busybox mkdir "$d"; then
   echo ${id}:launch
   echo ${id}:done
   exit 125
 fi
-base64 -d >"$d/in" <<'END_INPUT'
+/run/busybox base64 -d >"$d/in" <<'END_INPUT'
 ${Buffer.from(input).toString('base64').replace(/.{76}/g, '$&\n')}
 END_INPUT
 (cd ${quote(cwd)} || exit 125
@@ -31,22 +34,29 @@ ${cmd}
 ) <"$d/in" >"$d/out" 2>"$d/err"
 status=$?
 printf '\\n${id}:%d\\n' "$status"
-base64 "$d/out"
+/run/busybox base64 "$d/out"
 echo :
-base64 "$d/err"
-rm -rf "$d"
+/run/busybox base64 "$d/err"
+/run/busybox rm -rf "$d"
 echo ${id}:done
 `
   return Buffer.from(src).toString('base64') + '\n'
 }
 
 export async function createKernel({ distro = 'none', network = false, tty = true,
-  onOutput, timeout = 30000, mem, signal } = {}) {
-  if (distro !== 'none') throw Error('This Wasm build supports --distro none only')
-  if (network) throw Error('This Wasm build is offline')
-  if (mem !== undefined && (!Number.isInteger(mem) || mem < 32 || mem > 4095)) throw Error('Invalid guest memory in MiB')
+  onOutput, timeout = 45000, profile = 'base', cpus = 1, packages = false, data, mounts = [], mem, signal } = {}) {
+  if (distro !== 'none' && !distributions.includes(distro)) throw Error('Unknown Linux distribution')
+  if (distro !== 'none' && (packages || profile !== 'base')) throw Error('Lowland packages and dev tools require --distro none')
+  if (network) throw Error('General networking is unavailable. Use packages: true for repository access')
+  if (!['base','dev'].includes(profile)) throw Error('Expected profile base or dev')
+  if (!Number.isInteger(cpus) || cpus < 1 || cpus > 8) throw Error('Expected 1–8 CPUs')
+  if (typeof packages !== 'boolean') throw Error('Expected packages to be boolean')
+  const minimum = profile === 'dev' ? 1024 : 256
+  mem ??= profile === 'dev' ? 1536 : 384
+  if (!Number.isInteger(mem) || mem < minimum || mem > 4095) throw Error(`Expected ${minimum}–4095 MiB for ${profile}`)
   signal?.throwIfAborted()
-  const initcpio = await readFile(new URL('./build/init.cpio', import.meta.url))
+  const shares = await prepareMounts(mounts, data)
+  const initcpio = await readFile(new URL(profile === 'dev' ? './build/dev.cpio' : './build/init.cpio', import.meta.url))
   const listeners = new Set(onOutput ? [onOutput] : [])
   const ready = Promise.withResolvers()
   const start = performance.now()
@@ -64,11 +74,15 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
     if (tty) for (const fn of listeners) fn(chunk)
     if (stage === 'console') return
     tail += chunk.toString('latin1')
+    if (stage === 'boot' && shares.tags.length && tail.includes('KILN_DISK_FAILED')) return ready.reject(Error('Guest mount setup failed'))
+    if (stage === 'boot' && (disk || distro !== 'none') && tail.includes('KILN_DISK_FAILED')) return ready.reject(Error('Data disk failed to mount'))
     if (stage === 'boot' && tail.includes('kiln# ')) {
+      if (shares.tags.some(tag => !tail.includes('KILN_MOUNT_READY ' + tag))) return ready.reject(Error('Guest mounts not confirmed by init'))
+      if (disk && !tail.includes('KILN_DISK_READY')) return ready.reject(Error('Disk mount not confirmed'))
       tail = ''
       if (tty) { stage = 'console'; ready.resolve(); return }
       stage = 'switch'
-      send("stty raw -echo; exec sh -c 'echo KILN_CHANNEL; while IFS= read -r line; do printf %s \"$line\" | base64 -d | sh; done'\n")
+      send("/run/busybox stty raw -echo; exec /run/busybox sh -c 'echo KILN_CHANNEL; while IFS= read -r line; do printf %s \"$line\" | /run/busybox base64 -d | /run/busybox sh; done'\n")
     }
     if (stage === 'switch' && tail.endsWith('KILN_CHANNEL\n')) {
       tail = ''
@@ -99,10 +113,33 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
     resolve({ exitCode: Number(parts[1]), signal: null, stdout: decode(parts[2]), stderr: decode(parts[3]) })
   }
   const device = consoleDevice(new ReadableStream({ start(c) { reader = c } }), new WritableStream({ write: output }))
-  const args = ['quiet']
-  const maxPages = mem === undefined ? undefined : mem * 16
-  const machine = await bootMachine({ cpus: 1, maxPages, args, initcpio, plugins: [device, entropyDevice()] })
-  function finish(err) {
+  const args = ['quiet', ...shares.args]
+  const plugins = [device, entropyDevice(), ...shares.devices]
+  const disk = data === undefined ? null : await openDisk(data)
+  let adapter, machine
+  async function release() {
+    try { await adapter?.close() }
+    finally { await disk?.close() }
+  }
+  try {
+    signal?.throwIfAborted()
+    if (disk) plugins.push(blockDevice(disk))
+    if (distro !== 'none') {
+      const root = await readFile(new URL('./build/'+distro+'.erofs',import.meta.url))
+      plugins.push(distroDevice(root))
+      args.push('kiln.distro='+distro, 'kiln.persistent='+(disk?'1':'0'))
+    }
+    if (packages) {
+      adapter = (await import('./web/network.js')).packageNetwork()
+      plugins.push(adapter.plugin)
+    }
+    machine = await bootMachine({ cpus, maxPages: mem * 16, args, initcpio, plugins })
+  } catch (error) {
+    await release()
+    throw error
+  }
+  async function finish(err) {
+    try { await release() } catch (error) { err ??= error }
     closed = true
     listeners.clear()
     const failure = err || Error('Guest stopped')
@@ -154,10 +191,11 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
       device.resize(cols, rows)
     },
     stats() { return this.metrics() },
-    metrics() { return { bootMs, bytesIn, bytesOut, memoryBytes: machine.memory.buffer.byteLength } },
+    metrics() { return { bootMs, bytesIn, bytesOut, distro, profile, cpus, mem, packages, diskBytes: disk?.capacity ?? 0, memoryBytes: machine.memory.buffer.byteLength } },
     async sync() {
-      if (tty) throw Error('Use tty: false for sync')
-      if ((await exec('/bin/sync')).exitCode) throw Error('sync failed')
+      if (closed) throw Error('Guest stopped')
+      if (!tty && (await exec('/bin/sync')).exitCode) throw Error('sync failed')
+      disk?.flush()
     }
   }
 }

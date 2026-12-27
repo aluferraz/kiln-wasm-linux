@@ -9,9 +9,14 @@ Boot an offline BusyBox shell on the Wasm kernel. Press Ctrl-] to quit.
   --cwd PATH             Guest working directory for --run
   --timeout SECONDS      Limit startup and execution time (exit 124)
   --input TEXT           Send delayed terminal keystrokes or supply --run stdin
-  --distro NAME          none (BusyBox, default)
+  --distro NAME          none (Wasm, default), alpine or debian (ARM64)
   --no-net               Disable networking (default)
-  --mem MIB              Guest memory in MiB
+  --packages             Enable Lowland package repository access
+  --profile NAME         base (default) or dev
+  --mount /HOST:/GUEST[:ro]  Share a host directory (repeatable)
+  --data PATH            Open or create a raw 128 MiB ext4 disk
+  --cpus COUNT           Virtual CPUs, 1–8 (default 1)
+  --mem MIB              Memory, default 384 base or 1536 dev
   -h, --help             Show this help
 `
 
@@ -21,11 +26,15 @@ function parse() {
     help: { type: 'boolean', short: 'h' },
     distro: { ...string, default: 'none' },
     'no-net': { type: 'boolean' },
+    mount: { ...string, multiple: true },
+    profile: string, cpus: string, packages: { type: 'boolean' }, data: string,
     mem: string, run: string, cwd: string, timeout: string, input: string,
   } })
   if (v.help) return
-  if (v.distro !== 'none') {
-    throw Error('Only --distro none is available in this Wasm build')
+  if (v['no-net'] && v.packages) throw Error('--packages conflicts with --no-net')
+  if (v.cpus !== undefined && !/^[1-8]$/.test(v.cpus)) throw Error('--cpus requires 1–8')
+  if (!['none','alpine','debian'].includes(v.distro)) {
+    throw Error('Expected --distro none, alpine or debian')
   }
   if (v.mem !== undefined && (!/^\d+$/.test(v.mem) || !Number.isSafeInteger(+v.mem) || +v.mem < 1)) {
     throw Error('--mem requires a positive integer in MiB')
@@ -38,6 +47,9 @@ function parse() {
   return {
     kernel: {
       distro: v.distro, network: false, tty: v.run === undefined,
+      mounts: v.mount,
+      profile: v.profile, packages: v.packages, data: v.data,
+      cpus: v.cpus === undefined ? undefined : Number(v.cpus),
       mem: v.mem === undefined ? undefined : Number(v.mem),
     },
     command: v.run, cwd: v.cwd, input: v.input, ms,

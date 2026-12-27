@@ -101,7 +101,7 @@
       ],
       "status": "blocked",
       "accept": "Compare binary helpers against a release exporting both helpers",
-      "evidence": "evidence/wasm/wasm-sdk-final.json"
+      "evidence": "evidence/linux/full-sdk.json"
     },
     {
       "id": "serve",
@@ -140,10 +140,12 @@
       "id": "R1-native",
       "owner": "runtime",
       "depends": [
-        "wasm-boot"
+        "kernel-mmu",
+        "a64",
+        "arm-distros"
       ],
-      "status": "open",
-      "accept": "Unmodified ARM64 binaries with MMU on the direct Wasm kernel"
+      "status": "done",
+      "accept": "Direct Wasm Linux, kernel-backed MMU, unmodified static and dynamic ARM64 ELF tests"
     },
     {
       "id": "R2-R6-parity",
@@ -170,7 +172,8 @@
         "bench"
       ],
       "status": "open",
-      "accept": "Median fresh CLI under 1000 ms"
+      "accept": "Median fresh CLI under 1000 ms",
+      "evidence": "evidence/linux/bench-release.json"
     },
     {
       "id": "release",
@@ -185,7 +188,9 @@
         "Q2-cold",
         "wasm-serve",
         "wasm-sdk",
-        "wasm-compare"
+        "wasm-compare",
+        "gpu-verify",
+        "linux-tests"
       ],
       "status": "blocked",
       "accept": "Global compatibility, redistribution review, extended stability and isolated security validation complete"
@@ -244,6 +249,92 @@
       ],
       "status": "done",
       "accept": "Run comparisons and record all open discrepancies"
+    },
+    {
+      "id": "kernel-mmu",
+      "owner": "armresearch",
+      "depends": [
+        "wasm-build"
+      ],
+      "status": "done",
+      "accept": "Boot CONFIG_MMU=y, 4 KiB, copy on write, validated backing transfer syscall"
+    },
+    {
+      "id": "a64",
+      "owner": "root",
+      "depends": [
+        "kernel-mmu"
+      ],
+      "status": "done",
+      "accept": "ELF and interpreter, page eviction, process and syscall tests"
+    },
+    {
+      "id": "arm-distros",
+      "owner": "userspace",
+      "depends": [
+        "a64"
+      ],
+      "status": "done",
+      "accept": "Alpine and Debian EROFS with persistent overlays"
+    },
+    {
+      "id": "storage",
+      "owner": "browser",
+      "depends": [
+        "wasm-boot"
+      ],
+      "status": "done",
+      "accept": "IndexedDB import export, lock and crash recovery"
+    },
+    {
+      "id": "mounts",
+      "owner": "cli",
+      "depends": [
+        "wasm-sdk"
+      ],
+      "status": "done",
+      "accept": "Host mount containment and disk reuse"
+    },
+    {
+      "id": "graphics",
+      "owner": "browser",
+      "depends": [
+        "wasm-boot"
+      ],
+      "status": "done",
+      "accept": "WebGPU compute matches CPU, render and readback"
+    },
+    {
+      "id": "fbdev",
+      "owner": "userspace",
+      "depends": [
+        "kernel-mmu"
+      ],
+      "status": "done",
+      "accept": "Linux DRM framebuffer damage presented via virtio-gpu"
+    },
+    {
+      "id": "gpu-verify",
+      "owner": "root",
+      "depends": [
+        "graphics",
+        "fbdev",
+        "a64"
+      ],
+      "status": "done",
+      "accept": "Run live WebGPU guest commands on hardware"
+    },
+    {
+      "id": "linux-tests",
+      "owner": "root",
+      "depends": [
+        "storage",
+        "mounts",
+        "arm-distros",
+        "gpu-verify"
+      ],
+      "status": "done",
+      "accept": "Run latest local tests and record results"
     }
   ]
 }

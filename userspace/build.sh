@@ -8,31 +8,53 @@ if [ ! -f "$image" ]; then
   curl -fLSs --retry 3 "https://low.land/rootfs-$sha.erofs" -o "$image.part"
   mv "$image.part" "$image"
 fi
-docker run --rm -i -v "$image:/site:ro" -v "$PWD/userspace/init:/startup:ro" \
-  -e SHA="$sha" alpine:3.22 sh -eu > build/init.cpio.part <<'BUILD'
+profile=${PROFILE:-base}
+case "$profile" in
+  base) output=build/init.cpio ;;
+  dev) output=build/dev.cpio ;;
+  *) echo 'PROFILE must be base or dev' >&2; exit 1 ;;
+esac
+output=${OUTPUT:-$output}
+mkdir -p build/extra build/wasmapk
+work=$(mktemp -d "$PWD/build/cpio.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+cp userspace/base.sha256 "$work/checksums"
+if [ "$profile" = dev ]; then cat userspace/dev.sha256 >> "$work/checksums"; fi
+while read -r hash file; do
+  if [ ! -f "build/wasmapk/$file" ]; then
+    curl -fLSs --retry 3 "https://assets.low.land/apk/wasm32/$file" -o "$work/$file"
+    mv "$work/$file" "build/wasmapk/$file"
+  fi
+  cp "build/wasmapk/$file" "$work/"
+done < "$work/checksums"
+docker run --rm -i -v "$image:/site:ro" -v "$PWD/userspace:/userspace:ro" \
+  -v "$work:/packages:ro" -v "$PWD/build/extra:/extra:ro" \
+  -e SHA="$sha" alpine:3.23 sh -eu > "$work/output" <<'BUILD'
+set -o pipefail
 echo "$SHA  /site" | sha256sum -c - >&2
-apk add -q erofs-utils cpio >&2
-fsck.erofs --extract=/tmp/site /site >&2
-cd /tmp/site
-echo '8485b5cdc0144edaeda960758fb6ab9d4ae61b36f9f694352b82445ebb7b8576  bin/busybox' | sha256sum -c - >&2
-mkdir /tmp/root
-find bin sbin usr/bin usr/sbin -type l | while read -r f; do
-  test "$(readlink -f "$f")" = /tmp/site/bin/busybox
-  mkdir -p "/tmp/root/${f%/*}"
-  ln -s "$(readlink "$f")" "/tmp/root/$f"
-done
-cp bin/busybox /tmp/root/bin/
+apk add -q erofs-utils cpio gzip >&2
+fsck.erofs --extract=/tmp/root /site >&2
+cd /packages
+sha256sum -c checksums >&2
+# Lowland signs its index, not individual APKs. Only accept the locked files.
+apk --root /tmp/root --arch wasm32 --no-network --no-scripts --allow-untrusted \
+  --repositories-file /dev/null add /packages/*.apk >&2
 cd /tmp/root
-cp /startup init
-chmod 755 init bin/busybox
-mkdir dev proc sys run etc home mnt var tmp root
-chmod 1777 tmp
+sed -i 's/><Q1.*//' etc/apk/world
+rm -f var/log/apk.log sbin/site-init sbin/install-lowland
+cp /userspace/init init
+cp /userspace/mounts.sh etc/kiln-mounts.sh
+chmod 755 init
+mkdir -p home data
 chmod 700 root
 echo 'root:x:0:0:root:/root:/bin/sh' > etc/passwd
 echo 'root:x:0:' > etc/group
 echo '127.0.0.1 localhost kiln' > etc/hosts
+echo 'nameserver 192.0.2.1' > etc/resolv.conf
 ln -s /proc/mounts etc/mtab
+cp -a /extra/. .
+if [ -x usr/bin/a64 ] && [ ! -e bin/a64 ]; then ln -s ../usr/bin/a64 bin/a64; fi
 find . -exec touch -h -d @0 {} +
-find . | LC_ALL=C sort | cpio --quiet --reproducible -o -H newc
+find . | LC_ALL=C sort | cpio --quiet --reproducible --owner=0:0 -o -H newc | gzip -n -1
 BUILD
-mv build/init.cpio.part build/init.cpio
+mv "$work/output" "$output"

@@ -18,3 +18,8 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 | Q1 | Local engineering gate. Protect host input boundaries, restrict bindings to loopback, enforce resource limits, test recovery after child death and reject concurrent persistent owners. |
 | Q2 | Local measurement target. Median cold CLI lifecycle below 1 second on this machine and at least 30 verified 1-worker-equivalent binary round trips per second in aggregate with 6 workers. Report tails separately. |
 | Q3 | Require exact observable equality for all comparable differential cases. Unsupported features remain open even when all applicable cases match. |
+
+## Additional acceptance contracts
+
+- R12 requires direct Wasm kernel execution with Linux MMU mappings, real unmodified ARM64 ELF execution, and verified isolation across fork. Test kernel page faults and copy-on-write separately from the interpreter's page cache.
+- R13 requires WebGPU compute and render commands from the guest, hardware-adapter identification, known arithmetic results, and verification that a Linux framebuffer write reaches the browser. Broader 3D API compatibility remains tracked under R11.
