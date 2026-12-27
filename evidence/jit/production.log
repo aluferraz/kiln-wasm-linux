@@ -1,0 +1,21 @@
+EXT4-fs (vda): mounted filesystem 07817a0a-ebb2-47c1-b08c-291ba875de24 r/w with ordered data mode. Quota mode: disabled.
+KILN_DISK_READY
+KILN_READY
+kiln# uname -srmo; id
+Linux 7.1.5-kiln wasm GNU/Linux
+uid=0(root) gid=0(root)
+kiln# gl-demo
+OpenGL ES 3.0 Kiln (WebGL 2 subset) / WebKit WebGL
+center 255 102 51 edge 10 20 41 error 0x0
+GLES readback passed
+kiln# export KILN_JIT_STATS=1; /opt/arm64/hot; /opt/arm64/share; /opt/arm64/threads
+748b1260ef498e34
+kiln jit blocks=6 retired=8000074
+kiln jit blocks=260 retired=3954
+shared anonymous and file mappings passed
+kiln jit blocks=357 retired=4694
+kiln jit blocks=160 retired=112540
+threads: total=4000 mutex=4000 tls=99,21,24
+kiln jit blocks=200 retired=113437
+kiln jit blocks=561 retired=7399
+kiln#

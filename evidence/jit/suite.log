@@ -1,0 +1,53 @@
+ARM64 page mapper passed
+ok 1 - reject local, metadata, special-use and noncanonical addresses before socket creation
+ok 2 - relay requires exact origin and a named Tailscale identity for remote clients
+ok 3 - relay refuses cross-origin upgrades, validates loopback targets, and survives bad input
+ok 4 - DHCP acknowledges the guest reservation only
+ok 5 - UDP and TCP apply the same destination filters before contacting the host
+ok 6 - Wisp endpoints reject insecure remote, credential-bearing or malformed URLs
+ok 7 - no network by default, forwards explicitly gated
+ok 8 - Linux DHCP, guest HTTP, stream connection, localhost forwarding and cleanup
+ok 9 - CLI delayed console chunks, safe-mode argument, and literal --run stdin
+ok 10 - memory tree isolates byte storage and rejects invalid paths and cycles
+ok 11 - boot 9P mappings preserve interactive hvc0 and support independent SDK commands
+ok 12 - runtime mount, read-only server enforcement, channel reuse and path checks
+ok 13 - wasm guest launches both static and dynamically linked ARM64 BusyBox
+ok 14 - alpine runs its ARM64 programs on the Wasm kernel
+ok 15 - debian runs its ARM64 programs on the Wasm kernel
+ok 16 - ARM64 working set exceeds the page cache and survives fork
+ok 17 - virtio-gpu presents writes to the Linux framebuffer across page boundaries
+ok 18 - Wasm guest binary file helpers preserve permissions and literal paths
+ok 19 - runtime requires a block compiler, with no fallback entry point
+ok 20 - register arithmetic and backward branches compile without helpers
+ok 21 - guest compiles cold code, hot loops, pthreads and shared pages
+ok 22 - generated add/sub flags match signed and unsigned arithmetic on boundaries
+ok 23 - virtiofs read/write, host-side read-only enforcement and containment
+ok 24 - invalid, overlapping and reserved shares fail before boot
+ok 25 - profile and CPU limits fail before boot
+ok 26 - two online CPUs and optional package adapter
+ok 27 - developer image includes Python
+ok 28 - raw ext4 disk survives reopening and rejects conflicting access
+ok 29 - process sessions preserve PTYs, binary streams, environment and signals
+ok 30 - offline Wasm CLI separates binary streams, status and cwd
+ok 31 - interactive delayed input and Ctrl-] shutdown
+ok 32 - deadline, failure to launch and signal statuses
+ok 33 - commands share one guest, preserve bytes and keep argv literal
+ok 34 - identical observations, sanitized differences and missing executable
+ok 35 - benchmark validates output and excludes warmup from measurements
+ok 36 - runner preserves output and distinguishes harness failures from CLI status
+ok 37 - alpine ARM64 shell and persistent root
+ok 38 - debian ARM64 shell and persistent root
+# tests 38
+# pass 38
+# fail 0
+# skipped 0
+# duration_ms 89131.942042
+Local disk export, reset cancellation, reset and import passed
+ARM64 guest, pipeline and persisted reboot passed alpine
+ARM64 guest, pipeline and persisted reboot passed debian
+Dev profile switch, Python/Git and shared disk passed
+Console boot, keyboard input, command buttons, stop and fresh mobile restart passed
+Kernel boot, wasm architecture, tty size and stream subscriptions passed {
+Raw cross-page writes and invalid import rejection passed
+Persistent mounts, lock, reopen, tab loss after sync, reset, restore and RAM disk passed
+Nine Linux shells, shared files, isolated environment, hotkeys, resize and reboot passed

@@ -39,7 +39,7 @@ try {
         bytes += data.length
         count++
         if (++k % 20 === 0) {
-          assert.equal((await vm.exec('sh', ['-c', 'kill -9 $$'])).exitCode, 137)
+          assert.equal((await vm.exec('sh', ['-c', 'kill -9 $$'])).signal, 9)
           failuresInjected++
         }
       } while (performance.now() - start < seconds * 1000)

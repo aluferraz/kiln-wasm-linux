@@ -1,53 +1,72 @@
-#include "pages.h"
+#define _GNU_SOURCE
+#include "vector.h"
 #include <errno.h>
-#include <sys/uio.h>
+
+bool writable_range(u64 addr, size_t len) {
+  if (!len)
+    return true;
+  if (addr >= TOP || len > TOP - addr)
+    return false;
+  extern void execution_lock(void), execution_unlock(void);
+  execution_lock();
+  for (u64 end = addr + len; addr < end; addr = DOWN(addr) + PAGE)
+    if (!mem_host_ptr(NULL, addr, 1, ACC_WRITE)) {
+      execution_unlock();
+      return false;
+    }
+  execution_unlock();
+  return true;
+}
+
+int vector_prepare(GuestVector *v, u64 ptr, u64 count, bool writing) {
+  if (count > 1024)
+    return -EINVAL;
+  v->nr = v->used = 0;
+  v->truncated = false;
+  for (unsigned i = 0; i < count; i++) {
+    u64 pair[2];
+    if (!copyin(pair, ptr + i * sizeof pair, sizeof pair))
+      return -EFAULT;
+    size_t room = sizeof v->data - v->used;
+    if (pair[1] > room)
+      v->truncated = true;
+    size_t n = pair[1] < room ? (size_t)pair[1] : room;
+    if (!n)
+      continue;
+    if (writing ? !copyin(v->data + v->used, pair[0], n) : !writable_range(pair[0], n))
+      return -EFAULT;
+    v->base[v->nr] = pair[0];
+    v->iov[v->nr++] = (struct iovec){v->data + v->used, n};
+    v->used += n;
+  }
+  return 0;
+}
+
+int vector_return(const GuestVector *v, size_t left) {
+  for (int i = 0; i < v->nr && left; i++) {
+    size_t n = v->iov[i].iov_len < left ? v->iov[i].iov_len : left;
+    if (!copyout(v->base[i], v->iov[i].iov_base, n))
+      return -EFAULT;
+    left -= n;
+  }
+  return 0;
+}
 
 // One kernel operation preserves pipe atomicity and lets a short read return
-// without waiting for the next vector. Bound staging as for scalar I/O.
-s64 guest_vector(int fd, u64 ptr, u64 count, bool writing) {
-  enum { MAX_IOV = 1024 };
-  struct iovec iov[MAX_IOV];
-  u64 base[MAX_IOV];
-  u8 data[65536];
-  size_t used = 0;
-  int nr = 0;
-  if (count > MAX_IOV)
-    return -EINVAL;
-  for (unsigned i = 0; i < count; i++) {
-    u64 v[2];
-    if (!copyin(v, ptr + i * sizeof v, sizeof v))
-      return -EFAULT;
-    if (!v[1] || used == sizeof data)
-      continue;
-    size_t room = sizeof data - used;
-    size_t n = v[1] < room ? (size_t)v[1] : room;
-    if (writing) {
-      if (!copyin(data + used, v[0], n))
-        return -EFAULT;
-    } else {
-      // Verify writable pages before consuming any bytes from the descriptor.
-      for (size_t off = 0; off < n;) {
-        u64 addr = v[0] + off;
-        if (!mem_host_ptr(NULL, addr, 1, ACC_WRITE))
-          return -EFAULT;
-        off += PAGE - addr % PAGE;
-      }
-    }
-    base[nr] = v[0];
-    iov[nr++] = (struct iovec){data + used, n};
-    used += n;
-  }
-  ssize_t result = writing ? writev(fd, iov, nr) : readv(fd, iov, nr);
+// without waiting for the next vector.
+s64 guest_vector(int fd, u64 ptr, u64 count, bool writing, bool positional, u64 offset) {
+  GuestVector v;
+  int rc = vector_prepare(&v, ptr, count, writing);
+  if (rc)
+    return rc;
+  ssize_t result;
+  if (positional)
+    result = writing ? pwritev(fd, v.iov, v.nr, offset) : preadv(fd, v.iov, v.nr, offset);
+  else
+    result = writing ? writev(fd, v.iov, v.nr) : readv(fd, v.iov, v.nr);
   if (result < 0)
     return -errno;
-  if (!writing) {
-    size_t left = (size_t)result;
-    for (int i = 0; i < nr && left; i++) {
-      size_t n = iov[i].iov_len < left ? iov[i].iov_len : left;
-      if (!copyout(base[i], iov[i].iov_base, n))
-        return -EFAULT;
-      left -= n;
-    }
-  }
+  if (!writing && vector_return(&v, result))
+    return -EFAULT;
   return result;
 }

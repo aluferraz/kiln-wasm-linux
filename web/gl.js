@@ -1,0 +1,261 @@
+import { listenVideo } from './gl-video.js'
+import { listenVulkan } from './gl-vulkan.js'
+import { api } from './gl-api.js'
+
+const methods = Object.keys(api)
+const maxBytes = 8 * 1024 * 1024
+const encoder = new TextEncoder(),
+  decoder = new TextDecoder()
+const bytes = (view) => new Uint8Array(view.buffer, view.byteOffset, view.byteLength)
+const ints = (values) => bytes(Int32Array.from(values))
+const floats = (values) => bytes(Float32Array.from(values))
+const adapted = {
+  getFloat: 'getParameter',
+  getTexFloat: 'getTexParameter',
+  getUniformFloat: 'getUniform',
+  getVertexAttribFloat: 'getVertexAttrib',
+}
+function glsl(source, desktop) {
+  if (!desktop) return source
+  // Desktop core shaders using ES-compatible language features.
+  return source.replace(
+    /^\s*#version\s+(?:3[3-9]0|4[0-6]0)(?:\s+core)?[^\n]*/,
+    '#version 300 es\nprecision highp float;\nprecision highp int;',
+  )
+}
+
+function context(present) {
+  let gl,
+    desktop,
+    serial = 0,
+    error = 0
+  const objects = new Map(),
+    ids = new WeakMap()
+  const locations = new Map()
+  function register(obj) {
+    if (!obj) return 0
+    if (objects.size >= 8192) throw Error('Too many objects')
+    ids.set(obj, ++serial)
+    objects.set(serial, obj)
+    return serial
+  }
+  function argument(id) {
+    if (!id || id === 0xffffffff) return null
+    if (!objects.has(id)) throw Error('Invalid object')
+    return objects.get(id)
+  }
+  function run(header, data) {
+    const u = new Uint32Array(header.buffer, header.byteOffset),
+      f = new Float32Array(header.buffer, header.byteOffset)
+    const method = methods[u[1]]
+    if (!method) throw Error('Invalid operation')
+    const a = Array.from(api[method], (type, k) => {
+      const i = k + 2
+      switch (type) {
+        case 'o':
+          return argument(u[i])
+        case 'u':
+          return u[i]
+        case 'i':
+          return u[i] | 0
+        case 'f':
+          return f[i]
+        case 'S':
+          return decoder.decode(data)
+        case 'F':
+          return new Float32Array(data.buffer, data.byteOffset, data.byteLength / 4)
+        case 'U':
+          return new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4)
+        case 'I':
+          return new Int32Array(data.buffer, data.byteOffset, data.byteLength / 4)
+      }
+    })
+    if (method === 'initialize') {
+      const [width, height, mode] = a
+      if (gl || !width || !height || width > 1920 || height > 1080) return 0
+      desktop = mode
+      gl = new OffscreenCanvas(width, height).getContext('webgl2', {
+        preserveDrawingBuffer: true,
+        antialias: false,
+        stencil: true,
+        powerPreference: 'high-performance',
+      })
+      return gl ? 1 : 0
+    }
+    if (!gl) throw Error('Missing context')
+    if (method === 'swap') {
+      const width = gl.drawingBufferWidth,
+        height = gl.drawingBufferHeight
+      const rgba = new Uint8Array(width * height * 4)
+      const fb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)
+      const pbo = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null)
+      const alignment = gl.getParameter(gl.PACK_ALIGNMENT)
+      gl.pixelStorei(gl.PACK_ALIGNMENT, 4)
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
+      gl.pixelStorei(gl.PACK_ALIGNMENT, alignment)
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo)
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb)
+      const stride = width * 4,
+        line = new Uint8Array(stride)
+      for (let y = 0; y < Math.floor(height / 2); y++) {
+        const top = y * stride,
+          bottom = (height - y - 1) * stride
+        line.set(rgba.subarray(top, top + stride))
+        rgba.copyWithin(top, bottom, bottom + stride)
+        rgba.set(line, bottom)
+      }
+      present({ width, height, rgba, title: 'Linux OpenGL · WebGL 2' })
+      return 1
+    }
+    if (method === 'getError' && error) {
+      const e = error
+      error = 0
+      return e
+    }
+    if (method === 'getString') {
+      if (a[0] === gl.VERSION)
+        return encoder.encode(
+          desktop ? '3.3 Kiln (WebGL 2 subset)' : 'OpenGL ES 3.0 Kiln (WebGL 2 subset)',
+        )
+      if (a[0] === gl.SHADING_LANGUAGE_VERSION)
+        return encoder.encode(desktop ? '3.30 Kiln (ES compatible subset)' : 'OpenGL ES GLSL ES 3.00')
+      if (a[0] === 0x1f03) return new Uint8Array()
+      return encoder.encode(String(gl.getParameter(a[0]) ?? ''))
+    }
+    if (method === 'pixelStorei' && ![gl.PACK_ALIGNMENT, gl.UNPACK_ALIGNMENT].includes(a[0]))
+      throw Error('Unsupported pixel storage')
+    if (method === 'shaderSource') {
+      if (data.length > 1024 * 1024) throw Error('Shader too large')
+      a[1] = glsl(a[1], desktop)
+    }
+    if (method === 'getUniformLocation') {
+      const key = u[2] + '-' + a[1]
+      if (locations.has(key)) return locations.get(key)
+      const id = register(gl.getUniformLocation(...a)) || -1
+      if (id !== -1) locations.set(key, id)
+      return id
+    }
+    if (method === 'linkProgram' || method === 'deleteProgram') {
+      for (const [key, id] of locations)
+        if (key.startsWith(u[2] + '-')) {
+          locations.delete(key)
+          objects.delete(id)
+        }
+    }
+    if (method === 'getShaderParameter' || method === 'getProgramParameter') {
+      if (a[1] === 0x8b84)
+        return (
+          (method === 'getShaderParameter' ? gl.getShaderInfoLog(a[0]) : gl.getProgramInfoLog(a[0]))
+            ?.length + 1 || 0
+        )
+      if (a[1] === 0x8b88) return gl.getShaderSource(a[0])?.length + 1 || 0
+    }
+    if (method === 'bufferData') {
+      if (a[1] > maxBytes) throw Error('Buffer too large')
+      if (data.length) a[1] = data
+    }
+    if (method === 'bufferSubData') a.push(data)
+    if (method === 'readPixels') {
+      const size = a.pop()
+      if (size > maxBytes) throw Error('Read too large')
+      const out = new Uint8Array(size)
+      gl.readPixels(...a, out)
+      return out
+    }
+    if (method === 'texImage2D' || method === 'texSubImage2D') a.push(data.length ? data : null)
+    if (method === 'texStorage3D' && a[3] * a[4] * a[5] > 4194304) throw Error('Texture too large')
+    if (method === 'texStorage2D' && a[3] * a[4] > 4194304) throw Error('Texture too large')
+    if (
+      ['texImage2D', 'copyTexImage2D', 'renderbufferStorage', 'renderbufferStorageMultisample'].includes(
+        method,
+      )
+    ) {
+      const i = {
+        texImage2D: 3,
+        copyTexImage2D: 5,
+        renderbufferStorage: 2,
+        renderbufferStorageMultisample: 3,
+      }[method]
+      if (a[i] * a[i + 1] > 4194304) throw Error('Image too large')
+    }
+    const result = gl[adapted[method] || method](...a)
+    if (method.startsWith('create')) return register(result)
+    if (method.startsWith('delete')) objects.delete(u[2])
+    if (method === 'getShaderPrecisionFormat')
+      return ints([result.rangeMin, result.rangeMax, result.precision])
+    if (method === 'getAttachedShaders') return ints(result.map((s) => ids.get(s)))
+    if (method === 'getActiveUniform' || method === 'getActiveAttrib') {
+      if (!result) return new Uint8Array()
+      const name = encoder.encode(result.name),
+        info = new Uint8Array(8 + name.length)
+      info.set(ints([result.size, result.type]))
+      info.set(name, 8)
+      return info
+    }
+    if (typeof result === 'string') {
+      if (method === 'getShaderSource' || method.endsWith('InfoLog')) return encoder.encode(result)
+      throw Error('Expected numeric parameter')
+    }
+    if (ArrayBuffer.isView(result) || Array.isArray(result))
+      return (adapted[method] ? floats : ints)(result)
+    if (adapted[method]) return floats([ids.get(result) ?? result])
+    return Number(ids.get(result) ?? result) || 0
+  }
+  return {
+    execute(header, data) {
+      try {
+        return run(header, data)
+      } catch {
+        error ||= 0x0502
+        return 0
+      }
+    },
+    close() {
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    },
+  }
+}
+
+// One stream per context. Each little-endian request has a payload length,
+// method number and ten 32-bit argument slots. Replies contain a scalar
+// and the byte length of optional data. No pointers cross the boundary.
+export function listenGL(device, present) {
+  const clients = new Set()
+  const vk = listenVulkan(device)
+  const video = listenVideo(device)
+  const listener = device.listen(4281, async (stream) => {
+    if (clients.size >= 4) return stream.close()
+    clients.add(stream)
+    const session = context(present)
+    try {
+      for (;;) {
+        const header = await stream.readExactly(48)
+        if (header.length !== 48) return
+        const size = new DataView(header.buffer, header.byteOffset).getUint32(0, true)
+        if (size > maxBytes) return
+        const data = await stream.readExactly(size)
+        if (data.length !== size) return
+        const reply = session.execute(header, data)
+        const n = reply.byteLength || 0
+        if (n > maxBytes) return
+        const packet = new Uint8Array(8 + n)
+        new Uint32Array(packet.buffer, 0, 2).set([typeof reply === 'number' ? reply : 0, n])
+        if (n) packet.set(reply, 8)
+        await stream.write(packet)
+      }
+    } finally {
+      session.close()
+      clients.delete(stream)
+    }
+  })
+  return {
+    close() {
+      listener.close()
+      vk.close()
+      video.close()
+      for (const client of clients) client.close()
+    },
+  }
+}

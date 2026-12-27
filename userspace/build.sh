@@ -43,6 +43,7 @@ cd /tmp/root
 sed -i 's/><Q1.*//' etc/apk/world
 rm -f var/log/apk.log sbin/site-init sbin/install-lowland
 cp /userspace/init init
+cp /userspace/install-tool /tmp/root/etc/kiln-install-tool
 cp /userspace/mounts.sh etc/kiln-mounts.sh
 chmod 755 init
 mkdir -p home data

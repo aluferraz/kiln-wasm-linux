@@ -21,23 +21,18 @@ void cpu_raise_sync(CPU *c, u64 esr, u64 far) {
     exception_take(c, EXC_SYNC, esr, far, c->cur_insn_pc);
 }
 
-int arm64_run(CPU *c, u32 budget) {
-    int reason = ARM64_BUDGET;
-    c->esr[1] = UINT64_MAX;
-    while (budget--) {
-        if (cpu_step(c) == STEP_HALT) {
-            reason = ARM64_HALT;
-            break;
-        }
-        /* EL0 wait hints may return immediately on this cooperative CPU. */
-        c->halted = false;
-        if (c->esr[1] != UINT64_MAX) {
-            reason = (int)((c->esr[1] >> 26) & 63);
-            break;
-        }
+extern unsigned jit_execute(CPU *,unsigned);
+int arm64_run(CPU *c,u32 budget){
+    c->esr[1]=UINT64_MAX;
+    while(budget && !c->stop) {
+        const unsigned n=jit_execute(c,budget);
+        c->halted=false;
+        if(c->esr[1]!=UINT64_MAX || n==0)break;
+        budget-=n;
     }
     fpsr_sync(c);
-    return reason;
+    if(c->stop)return ARM64_HALT;
+    return c->esr[1]==UINT64_MAX ? ARM64_BUDGET : (int)((c->esr[1]>>26)&63);
 }
 
 /* ERET is illegal in EL0, so unpacking must never be reached. */
@@ -48,6 +43,6 @@ void cpu_unpack_spsr(CPU *c, u32 spsr) {
 
 u64 gt_count(CPU *c, bool virt) { (void)virt; return c->icount; }
 __attribute__((weak)) void tlb_flush_all(void) {}
-/* No simultaneous guest CPUs. CASP16 executes within a single cpu_step. */
+/* The execution lock covers each compiled CASP16 operation. */
 void casp16_mutex_lock(void) {}
 void casp16_mutex_unlock(void) {}

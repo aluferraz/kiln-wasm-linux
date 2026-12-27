@@ -91,7 +91,7 @@
       ],
       "status": "done",
       "accept": "Match signal nulls and default working directory in probes",
-      "scope": "legacy"
+      "scope": "prior milestone"
     },
     {
       "id": "R9-release",
@@ -101,7 +101,7 @@
       ],
       "status": "blocked",
       "accept": "Compare binary helpers against a release exporting both helpers",
-      "evidence": "evidence/linux/full-sdk.json"
+      "evidence": "evidence/jit/next-sdk.json"
     },
     {
       "id": "serve",
@@ -190,7 +190,8 @@
         "wasm-sdk",
         "wasm-compare",
         "gpu-verify",
-        "linux-tests"
+        "linux-tests",
+        "rollout"
       ],
       "status": "blocked",
       "accept": "Global compatibility, redistribution review, extended stability and isolated security validation complete"
@@ -248,7 +249,8 @@
         "wasm-sdk"
       ],
       "status": "done",
-      "accept": "Run comparisons and record all open discrepancies"
+      "accept": "Run comparisons and record all open discrepancies",
+      "scope": "prior milestone"
     },
     {
       "id": "kernel-mmu",
@@ -334,7 +336,160 @@
         "gpu-verify"
       ],
       "status": "done",
-      "accept": "Run latest local tests and record results"
+      "accept": "Run latest local tests and record results",
+      "scope": "prior milestone"
+    },
+    {
+      "id": "jit-only",
+      "owner": "root",
+      "depends": [
+        "a64"
+      ],
+      "status": "done",
+      "accept": "Compile every ARM64 block before execution with no interpreter fallback",
+      "evidence": "evidence/jit/opt-jit.json"
+    },
+    {
+      "id": "sv48",
+      "owner": "root",
+      "depends": [
+        "kernel-mmu"
+      ],
+      "status": "done",
+      "accept": "Verify four-level translation, Linux-backed shared pages and atomic coherence",
+      "evidence": "evidence/jit/opt-jit.json"
+    },
+    {
+      "id": "threads",
+      "owner": "root",
+      "depends": [
+        "sv48"
+      ],
+      "status": "done",
+      "accept": "ARM64 pthread creation, TLS, mutex, condition broadcasts and joins",
+      "evidence": "evidence/jit/opt-jit.json"
+    },
+    {
+      "id": "syscalls",
+      "owner": "syscalls2",
+      "depends": [
+        "threads"
+      ],
+      "status": "done",
+      "accept": "Verify signals, descriptor transfer, epoll, files and pidfd execution",
+      "evidence": "evidence/jit/opt-jit.json"
+    },
+    {
+      "id": "internet",
+      "owner": "network2",
+      "depends": [
+        "kernel-mmu"
+      ],
+      "status": "done",
+      "accept": "Guest DHCP, DNS, public host sockets, Wisp, 9P and forwarded services",
+      "evidence": "evidence/jit/release-end.log"
+    },
+    {
+      "id": "systemd",
+      "owner": "syscalls2",
+      "depends": [
+        "syscalls"
+      ],
+      "status": "done",
+      "accept": "Boot Ubuntu systemd as PID 1 and query active multi-user target",
+      "evidence": "evidence/jit/new-systemd.log"
+    },
+    {
+      "id": "graphics-jit",
+      "owner": "gl",
+      "depends": [
+        "graphics",
+        "jit-only"
+      ],
+      "status": "done",
+      "accept": "Verify GL, GLES and Vulkan guest output and VA-API decode",
+      "evidence": "evidence/jit/devices.log"
+    },
+    {
+      "id": "hardware",
+      "owner": "network2",
+      "depends": [
+        "graphics-jit"
+      ],
+      "status": "done",
+      "accept": "Exercise guest input, audio, camera, USB, serial and BLE with test devices",
+      "evidence": "evidence/jit/devices.log"
+    },
+    {
+      "id": "x11",
+      "owner": "syscalls2",
+      "depends": [
+        "graphics-jit"
+      ],
+      "status": "done",
+      "accept": "Launch real X11 clients, route keyboard and display to browser",
+      "evidence": "evidence/jit/x11.png"
+    },
+    {
+      "id": "sessions",
+      "owner": "root",
+      "depends": [
+        "wasm-sdk"
+      ],
+      "status": "done",
+      "accept": "Independent PTY, pipes, true signal status and process launch errors",
+      "evidence": "evidence/jit/suite.log"
+    },
+    {
+      "id": "rollout",
+      "owner": "root",
+      "depends": [
+        "systemd",
+        "graphics-jit",
+        "hardware",
+        "x11",
+        "sessions",
+        "internet"
+      ],
+      "status": "done",
+      "accept": "Deploy with authenticated relay, inspect and test private URL",
+      "evidence": "evidence/jit/release-end.log"
+    },
+    {
+      "id": "npm-runtime",
+      "owner": "runtime",
+      "depends": [
+        "rollout"
+      ],
+      "status": "open",
+      "accept": "Resolve npm timeout under full recompilation"
+    },
+    {
+      "id": "snapshots",
+      "owner": "runtime",
+      "depends": [
+        "rollout"
+      ],
+      "status": "open",
+      "accept": "Support live process snapshot and restoration"
+    },
+    {
+      "id": "graphics-extensions",
+      "owner": "runtime",
+      "depends": [
+        "rollout"
+      ],
+      "status": "open",
+      "accept": "Extend compute ICD to Vulkan graphics and presentation"
+    },
+    {
+      "id": "platform-parity",
+      "owner": "runtime",
+      "depends": [
+        "rollout"
+      ],
+      "status": "open",
+      "accept": "Verify additional browsers, Wayland, guest tailnet and x86 programs"
     }
   ]
 }

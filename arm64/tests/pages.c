@@ -50,6 +50,25 @@ static void boundaries(void) {
     }
 }
 
+static void discard(void) {
+    const u64 base = 0x800000;
+    u64 value;
+    assert(map_pages(base, PAGE, R|W|ANON_PAGE));
+    assert(map_pages(base+PAGE, PAGE, R|W));
+    assert(mem_write(&cpu, base, 4, 1));
+    assert(mem_write(&cpu, base+PAGE, 4, 2));
+    assert(advise_pages(base+1, PAGE, 4) == -EINVAL);
+    assert(advise_pages(base, PAGE*2, 4) == -EOPNOTSUPP);
+    assert(mem_read(&cpu, base, 4, &value) && value==1);
+    assert(mem_read(&cpu, base+PAGE, 4, &value) && value==2);
+    assert(protect_pages(base, PAGE, R|X));
+    assert(advise_pages(base, PAGE, 4)==0);
+    assert(mem_read(&cpu, base, 4, &value) && value==0);
+    assert(!mem_host_ptr(&cpu, base, 4, ACC_WRITE));
+    assert(mem_host_ptr(&cpu, base, 4, ACC_EXEC));
+    assert(unmap_pages(base, PAGE*2)==0);
+}
+
 static void permissions(void) {
     const u64 base = 0x400000;
     assert(map_pages(base, PAGE, R|W));
@@ -167,7 +186,7 @@ static void sparse(void) {
 }
 
 static void capacity(void) {
-    const u64 size=512ull*1024*1024;
+    const u64 size=2048ull*1024*1024;
     assert(map_pages(PAGE, size, 0));
     assert(!map_pages(size+PAGE, PAGE, R));
     assert(map_pages(PAGE, PAGE, R));
@@ -178,6 +197,7 @@ static void capacity(void) {
 
 int main(void) {
     boundaries();
+    discard();
     permissions();
     crossing();
     multipage();

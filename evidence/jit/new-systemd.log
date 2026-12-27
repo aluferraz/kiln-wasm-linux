@@ -1,0 +1,20 @@
+
+> kiln-linux@0.1.0 test:systemd
+> node --test userspace/test-systemd.mjs
+
+TAP version 13
+# Subtest: Ubuntu runs systemd as PID 1 and serves its local console
+ok 1 - Ubuntu runs systemd as PID 1 and serves its local console
+  ---
+  duration_ms: 241492.1345
+  type: 'test'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 1
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 243540.03875

@@ -1,17 +1,31 @@
-# AArch64 userspace on Linux Wasm
+# ARM64 dynamic compiler
 
-`bash arm64/build.sh` builds a separate **userspace executable** for the wasm32 Linux ABI. Kbuild does not link the ARM interpreter. Linux binfmt_misc recognizes little-endian AArch64 ELF, preserves argv[0] and launches this executable through /run/kiln-elf. Run `a64 /path/to/elf argument` explicitly or invoke the executable normally.
+Kiln launches AArch64 ELF programs through Linux binfmt_misc. Its userspace translation runtime is built for Linux wasm32. Every executed ARM64 block, including the first visit to cold code, is compiled to a WebAssembly function. JIT is mandatory. Neither an interpreter mode nor a single-step fallback is linked. A translation or validation failure cannot silently switch engines.
 
-- The loader checks program headers, maps PT_LOAD segments and resolves an optional PT_INTERP in the current guest root. It constructs the initial stack, auxiliary vector and process arguments.
-- The pinned [arm64emu-user](https://github.com/sylirre/arm64emu-user/tree/90fe88ca71794d29eecddc4b8925d68b79a2c342) instruction engine handles EL0 ARM64 instructions. The build omits its diagnostics and host JIT and supplies a local exception bridge and memory callbacks. See core/LICENSE and core/NOTICE. The original interpreter is Apache-2.0. The separately built Linux kernel communicates through system calls.
-- Sparse four-level software translation converts 48-bit addresses to 4 KiB backing slots. A maximum of 512 MiB per process is reserved in its Linux address space with a 16 MiB software table limit. A 256-frame second-chance cache keeps hot pages in user Wasm. Clean and dirty evictions, Linux page faults, discard and COW are exercised through [the private syscall](../kernel/tests/README.md). This separation is necessary because WebAssembly loads cannot directly follow Linux PTEs.
-- The process layer handles clone continuations, descriptor I/O, directory operations, exec, pipes, resource statistics, a subset of sockets and terminal control. Child creation flushes dirty frames before cloning the Wasm process. The guest's dynamic linker handles relocations. Errors that cannot be represented return a Linux errno.
-- The port has no ARM JIT, full signal frame ABI, arbitrary shared file mappings, or ARM64 multithreaded process support. Host FP exceptions are incomplete. The ABI adapter supports a subset of system calls. Unimplemented calls return ENOSYS. Do not use as a hostile-code sandbox.
+## Translation and execution
 
-## Checking the build
+- `loader.c` uses AT_EXECFD when supplied by Linux. It checks the ELF header, maps segments and the dynamic loader, and constructs the Linux process stack with ordered argument and environment strings. The auxiliary vector advertises implemented instruction capabilities.
+- `jit.c` collects at most 32 instructions on one executable page. It ends a block at a control transfer and isolates system-register reads. Per-page generation tags invalidate cached translations after executable writes, permission changes or remaps.
+- `web/recompiler.js` creates Wasm binaries at runtime. Common register arithmetic, flags and branches are emitted directly. Backedges can remain within a compiled loop up to the CPU scheduling budget. More complex operations call operation-specific Wasm intrinsics selected at translation time. These helpers handle operand fields, addressing, atomic operations, SIMD, floating point and architectural exceptions. They do not fetch the next guest instruction. The only memory imported by generated blocks belongs to the calling process.
+- `core/lower.py` extracts and specializes semantic primitives from [arm64emu-user](https://github.com/sylirre/arm64emu-user/tree/90fe88ca71794d29eecddc4b8925d68b79a2c342). The build excludes its native code generators, fetch loop and top-level instruction dispatcher. This is a derivative use of an independent Apache-2.0 CPU library. See core/LICENSE and core/NOTICE.
+- `threads.c` creates Linux pthreads with separate register files and TLS. A short execution lock serializes translated slices within one process to protect its page cache. Blocking guest calls release it. Parallel CPU throughput within a multithreaded process is limited. The kernel's SMP support runs separate processes on multiple CPUs.
+- `signals.c` converts Linux notifications to guest signal frames and restores state through rt_sigreturn. System calls translate ABI layouts and invoke Linux. Unsupported operations can return ENOSYS. Signal, restart, ptrace, futex and memory mapping coverage is incomplete.
 
-Run `sh arm64/tests/pages.sh` for the native translation harness. Set HOST_CFLAGS to `-fsanitize=address,undefined` to enable sanitizers. The CPU smoke test requires clang with a Wasm target, llvm-ar, wasm-ld and Node. Set WASM_CC, WASM_AR and WASM_LD if they are outside PATH. Run `sh arm64/tests/cpu.sh`.
+## Address spaces
 
-Inside Base or Dev run `/opt/arm64/mmcheck`. The ordinary static ARM64 program in tests/guest.c writes and rereads 1,536 different pages, protects and restores mappings, forks a child which changes every page, waits for its status and verifies parent data. Run `/opt/arm64/busybox cat /proc/self/maps` to inspect Linux's backing VMA. The stock dynamic and static binaries are from Alpine. The CLI distro profiles attach entire Alpine or Debian userspace images.
+Four 9-bit translation indices and a 12-bit offset address a 48-bit ARM64 space. `kernel/sv48.c` walks Sv48-format PTEs, backed by Linux VMAs. Logical PPNs refer to slots in the guest process backing arena. Linux handles demand allocation and copy-on-write. The kernel itself remains wasm32 with separate 4 KiB page tables. The architecture does not remap the JS engine's own linear addresses through hardware page tables.
 
-`webgpu.c` is a separate Wasm executable compiled with the same Linux musl toolchain. It runs inside all browser profiles. It communicates with the browser over AF_VSOCK and uses the ordinary Linux framebuffer for its fb command.
+The runtime reserves up to 2 GiB of virtual mappings and at most 512 MiB of resident backing per translated process. A 256-frame second-chance cache supports private-page writeback. MAP_SHARED uses Linux file or anonymous shared mappings. The guest copies shared data at the access boundary and checks atomic commits under the kernel walk lock. Shared executable mappings are rejected. Large file offsets, cross-process futex semantics and large sparse workloads have limits.
+
+## Verification
+
+Run `node tools/jit-verify.mjs` after setup. The check inspects the runtime for its required compiler import and missing legacy dispatcher symbols. Then it runs a deterministic 8-million-instruction workload, anonymous and file-backed shared-memory tests, process isolation, signal delivery and real ARM64 pthread code. Set `KILN_JIT_STATS=1` **inside the guest** to report compilation and retirement counters at exit.
+
+```sh
+KILN_JIT_STATS=1 /opt/arm64/hot
+/opt/arm64/mmcheck
+/opt/arm64/share
+/opt/arm64/threads
+```
+
+Those fixtures are available in Base and Dev. Run `sh arm64/tests/pages.sh` for the native page harness and `sh arm64/tests/cpu.sh` for compiled guest checks. ARM64 distro programs run automatically, for example `node cli.mjs --distro alpine --run 'uname -m'`. No ARM64 CPU is needed on the client.

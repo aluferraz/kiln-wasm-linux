@@ -1,23 +1,25 @@
-# Runtime architecture
+# Architecture
 
-## Kernel
+## Linux and memory
 
-The source build applies local architecture patches to tombl/linux. Clang targets wasm32, and wasm-ld links Linux into vmlinux.wasm. It includes a two-level software page table implementation, Linux MMU support, 4 KiB kernel pages, SMP, tmpfs, EROFS, ext4, OverlayFS, FUSE, virtio-fs, virtual sockets, DRM and virtio-gpu. The host grows a shared physical WebAssembly memory in 64 KiB units. Kernel page indices and Wasm growth units are distinct. CPU workers execute the kernel under Lowland and communicate with its device transports.
+Linux 7.1.5 is compiled to wasm32 with Clang and wasm-ld. The kernel's 4 KiB page tables and demand allocation run in WebAssembly. Lowland maps CPU workers and device queues to the host. Kernel patches add a private Linux-backed 512 MiB process arena, 4 KiB page growth accounting, boot argument handling and a bounded direct-map allocator for vmalloc. The kernel can grow physical WebAssembly memory in 64 KiB units.
 
-A Wasm process has its own linear memory. The kernel cannot alias arbitrary physical frames into that array. A private syscall reserves a separate 512 MiB anonymous user VMA per ARM64 process and copies bounded windows to and from Linux-managed pages. New pages fault on demand. The interpreter translates its 48-bit ARM64 addresses, checks access permissions and caches at most 256 backing frames. A clone flushes dirty frames before kernel fork. Linux then owns copy-on-write for the backing VMA. This is a hybrid MMU, not direct host page-table remapping. Kernel vmalloc is constrained to contiguous allocations. See [MMU ABI](kernel/tests/README.md).
+The guest ARM64 layer uses a second four-level translation scheme. Syscall 254 walks 512-entry Sv48-format tables in a separate COW mapping. Logical page numbers index Linux VMAs. The runtime checks page permissions, keeps a writeback cache for private pages and uses Linux shared mappings for shared transfers. Private dirty pages are flushed before fork. This is software translation within a wasm32 kernel. [ARM64 internals](arm64/README.md) and [kernel tests](kernel/tests/README.md) describe the split.
 
-## Programs
+## Instruction execution
 
-The boot initramfs contains Wasm BusyBox and additional Lowland programs. The init script sets up virtual filesystems, disks, optional shared directories and a controlling terminal. binfmt_misc recognizes ARM64 ELF. Its interpreter loads segments, constructs the auxiliary vector, runs instructions and forwards supported operations through Linux system calls. An EROFS distribution is mounted read-only with a writable OverlayFS upper directory. Chroot selects that filesystem for the shell. See [userspace](userspace/README.md) and [CPU implementation](arm64/README.md).
+The boot binary is a WebAssembly kernel. Native Wasm programs run directly. Linux binfmt_misc opens ELF64 AArch64 images through a Wasm loader which prepares the Linux ABI stack and interpreter specified by PT_INTERP. That ELF dynamic linker loads guest shared libraries. The CPU execution path is mandatory dynamic recompilation.
 
-The CLI loads the same local host library and kernel. The console transports bytes through hvc0. Structured execution uses an exclusive shell channel with random request markers and encoded input, stdout and stderr. Calls share the same guest filesystem and run serially. Shell status cannot distinguish an ordinary exit 137 from a fatal signal 9. The guest controls its own console and this protocol assumes trusted code.
+The host compiler emits a Wasm module for each new basic block. The direct integer paths and imported operation-specific helpers all execute in compiled Wasm. Each worker's module cache is local to its user memory. Memory faults, invalidations, branch targets and scheduler budgets end a block. The old interpreter fetch/decode loop is not linked. The JIT never receives kernel memory as a compiler import.
 
-## Persistence and networking
+## Storage and processes
 
-A writable 128 MiB ext4 image backs Linux mounts. The web application stores sparse pages in IndexedDB and uses a Web Lock for exclusive access. Node uses a raw image and a separate lock symlink. The two formats support export and import. ext4 journaling plus synchronous mounts improve crash recovery. In-flight writes are never guaranteed. Process memory and the terminal are volatile. No database migration is required.
+The Wasm initramfs sets up the console, selected disk, network, special filesystems and optional host shares. Read-only uncompressed EROFS distro images use OverlayFS upper layers. The writable 128 MiB ext4 image lives in IndexedDB or a Node file. A Web Lock or sidecar lock prevents concurrent writers. Recovery boots skip saved overlays. Signed Lowland packages supply Base and Dev utilities. Alpine, Debian and Ubuntu run upstream ARM64 packages.
 
-The Base and Dev browser profiles attach a virtual NIC for signed Lowland packages. A fetch adapter restricts the origin, path, methods, credentials and redirects. The CLI requires explicit opt-in. No general internet or host socket proxy is enabled. CLI shared directories are opt-in virtio-fs devices.
+Interactive tabs use separate HVC consoles. PTYs and independent command streams use a Linux [vsock service](sessions/README.md). The same virtual socket transport has separate ports for graphics and device protocols. The SDK supports runtime [9P mounts](network/9p.md) for memory shares and virtio-fs for CLI paths.
 
-## Graphics
+## Network and display
 
-Linux exposes a 2D DRM scanout through virtio-gpu with a contiguous fbdev shadow. On damage the driver copies affected rows to pinned GEM pages. The browser follows the virtio resource backing ranges and converts BGRX to RGBA for WebGPU presentation. Separately, AF_VSOCK carries a request protocol for real GPU compute and rendering. Guest data reaches fixed WGSL pipelines. No arbitrary shader upload or kernel device pass-through is exposed. See [graphics](web/GRAPHICS.md).
+Linux runs its own virtual Ethernet, IPv4, TCP and UDP stack. Explicit Internet mode uses Node sockets or a browser WebSocket relay. The relay restricts public destinations, connection counts, origins and Tailscale users. A separate Wisp v2 client supports trusted proxy endpoints. Offline is the default.
+
+Linux DRM supports a virtio-gpu scanout and framebuffer writes. EGL, GL and GLES guest libraries submit operations to WebGL 2. The Vulkan compute ICD translates guest SPIR-V via Naga to WebGPU. VA-API decoding uses browser WebCodecs. The X11 profile runs Xvfb, twm, xterm and xclock, with XDamage scanout to /dev/fb0 and input over vsock. [Device details](web/README.md) and [driver coverage](graphics/README.md) describe what is available.

@@ -9,6 +9,7 @@ cp arm64/a64.wasm "$root/usr/bin/a64"
 cp arm64/core/build/webgpu "$root/usr/bin/webgpu"
 chmod 755 "$root/usr/bin/webgpu"
 cp arm64/core/build/mmcheck "$root/opt/arm64/mmcheck"
+cp arm64/core/build/hot "$root/opt/arm64/hot"
 chmod 755 "$root/opt/arm64/mmcheck"
 cp arm64/core/LICENSE arm64/core/NOTICE arm64/musl.COPYRIGHT "$root/usr/share/licenses/a64/"
 image=alpine@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f

@@ -18,10 +18,15 @@
         <select id="profile" aria-label="Linux profile" disabled>
           <option value="base">Base</option>
           <option value="dev">Dev</option>
-          <option value="alpine">Alpine ARM64</option>
-          <option value="debian">Debian ARM64</option>
+          <option value="alpine">Alpine 3.24</option>
+          <option value="toolbox">Alpine + Node</option>
+          <option value="debian">Debian 13</option>
+          <option value="ubuntu">Ubuntu 26.10</option>
+          <option value="desktop">Debian X11</option>
         </select>
       </label>
+      <button id="apps" title="Applications (Ctrl+Shift+O)">Apps</button>
+      <button id="devices" title="Devices and boot settings">Devices</button>
       <button id="restart" disabled>
         <svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 1.6 7"/></svg>
         <span>Restart</span>
@@ -33,17 +38,17 @@
   <section aria-label="Virtual machine">
     <div class="bar">
       <svg viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
-      <b>hvc0</b>
+      <div id="console-tabs" role="tablist" aria-label="Linux consoles"></div>
       <span id="size"></span>
       <span id="gpuStatus">WebGPU</span>
       <span id="status" role="status">Booting</span>
       <time>00:00:00</time>
     </div>
     <div id="workspace">
-      <div id="terminal"></div>
+      <div id="terminal" class="console-screen" role="tabpanel" aria-labelledby="console-tab-0"></div>
       <aside id="preview" hidden>
-        <div><strong id="scene">WebGPU</strong><button id="hidePreview" aria-label="Hide graphics">×</button></div>
-        <canvas id="gpuOutput" width="960" height="600"></canvas>
+        <div><strong id="scene">WebGPU</strong><button id="expand" title="Fullscreen display" aria-label="Fullscreen display">⛶</button><button id="hidePreview" aria-label="Hide graphics">×</button></div>
+        <canvas tabindex="0" id="gpuOutput" width="960" height="600"></canvas>
       </aside>
     </div>
     <div class="tools">
@@ -84,9 +89,38 @@
         <option>5</option><option>6</option><option>7</option><option>8</option>
       </select>
     </label>
+    <label>Network
+      <select id="network" disabled>
+        <option value="offline">Offline</option>
+        <option value="packages">Packages (Base/Dev)</option>
+        <option value="internet">Internet</option>
+      </select>
+    </label>
     <span id="memory"></span>
-    <span>Persistent storage in /root, /home and /data</span>
+    <span>Alt + 1–9 switches shells</span>
   </footer>
+  <dialog id="launcher">
+    <form method="dialog"><strong>Applications</strong><button aria-label="Close applications">×</button></form>
+    <input id="findApp" type="search" placeholder="Search programs and commands" autocomplete="off">
+    <div id="appList"></div>
+    <p>Run commands at a shell prompt. Selecting a different profile restarts the machine.</p>
+  </dialog>
+  <dialog id="settings">
+    <form method="dialog"><strong>Devices &amp; startup</strong><button aria-label="Close settings">×</button></form>
+    <p>Your selected device can exchange data with guest programs until disconnected. Bluetooth grants read and write access to allowed GATT services. Connections close on shutdown.</p>
+    <div id="hardware">
+      <button id="audio" aria-pressed="false">Sound output</button>
+      <button id="mic" aria-pressed="false">Microphone</button>
+      <button id="camera" aria-pressed="false">Camera</button>
+      <button id="ble" aria-pressed="false">Bluetooth LE</button>
+      <button id="usb" aria-pressed="false">USB</button>
+      <button id="serial" aria-pressed="false">Serial port</button>
+    </div>
+    <div id="deviceLog" role="status"></div>
+    <label><input type="checkbox" id="safe"> Recovery boot without saved overlays</label>
+    <label><input type="checkbox" id="systemd"> Start Ubuntu with systemd</label>
+    <p>Startup options apply on the next restart. Systemd can take several minutes.</p>
+  </dialog>
 </main>
 <script type="module" src="./main.js"></script>
 </body>

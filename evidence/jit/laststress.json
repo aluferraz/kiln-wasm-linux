@@ -1,0 +1,1 @@
+{"workers":2,"elapsed":12.298419791,"count":67,"bytes":897600,"failuresInjected":2,"perSecond":5.447854369797223,"stats":{"bootMs":2087.1962500000004,"bytesIn":897738,"bytesOut":899667,"distro":"none","profile":"base","cpus":1,"mem":384,"network":false,"packages":false,"diskBytes":0,"memoryBytes":103284736}}

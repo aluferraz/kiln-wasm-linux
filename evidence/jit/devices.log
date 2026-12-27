@@ -1,0 +1,22 @@
+build/io-final.log:HVC duplex, simulated microphone, ALSA playback and mute passed { played: 4096, captured: 8192, peak: 0.4921875 }
+build/io-final.log:Linux evdev keyboard, mouse and touch records passed
+build/io-final.log:ft232r synthetic WebUSB, Linux VHCI driver, bidirectional serial traffic and detach passed
+build/new-gpu.log:WebGPU adapter {
+build/new-gpu.log:  vendor: 'apple',
+build/new-gpu.log:  architecture: 'metal-3',
+build/new-gpu.log:  isFallbackAdapter: false
+build/new-gpu.log:Mandelbrot GPU pixels {
+build/new-gpu.log:Canvas screenshot, RGBA8 upload and padded GPU readback passed
+build/new-gpu.log:{"vendor":"apple","architecture":"metal-3","device":"","description":"","isFallbackAdapter":false}
+build/new-gpu.log:Guest WebGPU compute, page eviction, fork and renderer passed 162702
+build/new-gpu.log:Linux virtio-gpu /dev/fb0 scanout to WebGPU passed 91165
+build/new-gpu.log:ARM64 distro guest WebGPU client passed
+build/new-gpu.log:    'GLES readback passed\r\n' +
+build/new-gpu.log:    'Desktop GL readback passed\r\n' +
+build/new-gpu.log:    'Vulkan compute on Kiln WebGPU apple metal-3\r\n' +
+build/new-gpu.log:    'SPIR-V verified 256 values, first 259 last 455689\r\n' +
+build/new-gpu.log:    'VP8 key YUV 70 100 190\r\n' +
+build/new-gpu.log:    'VP8 delta YUV 160 100 190\r\n' +
+build/new-gpu.log:    'VP9 key YUV 70 100 190\r\n' +
+build/new-gpu.log:    'VP9 delta YUV 160 100 190\r\n' +
+build/new-gpu.log:    'VP8 and VP9 decode verified\r\n' +

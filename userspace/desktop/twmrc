@@ -1,0 +1,33 @@
+NoGrabServer
+RandomPlacement
+DecorateTransients
+TitleFont "9x15bold"
+MenuFont "9x15"
+ResizeFont "9x15"
+IconFont "9x15"
+IconManagerFont "9x15"
+BorderWidth 2
+Color {
+  BorderColor "#74c7b8"
+  BorderTileBackground "#35536b"
+  BorderTileForeground "#35536b"
+  TitleBackground "#28465d"
+  TitleForeground "#f3ece0"
+  MenuBackground "#101c2a"
+  MenuForeground "#f3ece0"
+  MenuTitleBackground "#74c7b8"
+  MenuTitleForeground "#101c2a"
+}
+MoveDelta 3
+Function "move-or-raise" { f.move f.deltastop f.raise }
+Button1 = : title : f.function "move-or-raise"
+Button1 = : icon : f.iconify
+Button1 = : root : f.menu "desktop"
+Button3 = : root : f.menu "desktop"
+Menu "desktop" {
+  "Debian" f.title
+  "Terminal" f.exec "xterm -bg '#101c2a' -fg '#f3ece0' &"
+  "Clock" f.exec "xclock -norender &"
+  "Eyes" f.exec "xeyes &"
+  "Windows" f.menu "TwmWindows"
+}

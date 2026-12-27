@@ -6,7 +6,7 @@ trap 'rm -rf "$tmp"' EXIT
 if [ ! -f core/build/src/core/cpu.h ]; then
     # Fetch and build in isolation so the test never replaces a Wasm archive.
     mkdir -p "$tmp/core"
-    cp -R core/build.sh core/*.c core/*.h core/private "$tmp/core/"
+    cp -R core/build.sh core/lower.py core/*.c core/*.h core/private "$tmp/core/"
     CC="${HOST_CC:-cc}" CFLAGS=-O1 sh "$tmp/core/build.sh"
     headers="$tmp/core/build/src/core"
 else

@@ -1,3 +1,4 @@
+export { MemoryFs } from './network/9p-memory.mjs'
 export { createKernel } from './native.mjs'
 
 function absolute(path) {

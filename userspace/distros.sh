@@ -4,7 +4,13 @@ cd "$(dirname "$0")/.."
 mkdir -p build
 id=
 trap 'if [[ -n $id ]]; then docker rm "$id" >/dev/null; fi' EXIT
-for name in alpine debian; do
+for name in ${DISTROS:-alpine debian ubuntu toolbox}; do
+  if [ "$name" = ubuntu ]; then
+    docker build --platform linux/arm64 -t kiln-ubuntu:26.10 -f userspace/ubuntu.Dockerfile userspace
+  fi
+  if [ "$name" = toolbox ]; then
+    docker build --platform linux/arm64 -t kiln-tools:3.24 -f userspace/tools.Dockerfile userspace
+  fi
   ref=$(node --input-type=module -e "import {images} from './container/images.mjs';console.log(images.$name)")
   id=$(docker create --platform linux/arm64 "$ref")
   docker export "$id" | docker run --rm -i alpine:3.23 sh -ec '

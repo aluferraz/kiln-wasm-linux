@@ -16,3 +16,9 @@ The program imports the kernel's syscall function directly. It checks that the 3
 | 3 | Discard page-aligned ranges with MADV_DONTNEED. The next read returns zeroes. |
 
 The reservation uses Linux anonymous memory, so pages consume physical memory when written. Its size is an address-space limit. It does not guarantee that the guest has enough RAM to populate every page. The interpreter owns guest virtual addresses and permissions, and must flush dirty cache entries before clone. A syscall crossing multiple pages does not offer transactional writes on allocation failure.
+
+## ARM64 translation
+
+Syscall 254 manages separate Sv48-format tables in Linux anonymous pages. It reserves 64 MiB of sparse page-table storage. Four 9-bit indices select one 64-bit entry per level. Leaf PPNs address the 512 MiB backing reservation. Linux handles inherited PTE storage through fork, page faults and COW. The software cache retains the hot working set; shared pages use direct kernel reads and writes. An atomic compare/commit operation checks for conflicting updates and repeats the JIT operation on contention. Guest addresses above the 48-bit range are refused.
+
+Run `node tools/jit-verify.mjs` for actual AArch64 programs exercising those mappings, including shared file data, atomics across fork, condition variables and thread-local storage.

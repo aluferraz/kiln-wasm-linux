@@ -8,9 +8,10 @@
 
 typedef struct {
   u8 *data;
-  u32 slot;
+  u64 va;
+  u32 slot,version;
   u8 perm;
-  bool recent, dirty, pin;
+  bool recent, dirty, pin, shared, anonymous;
 } Page;
 typedef struct Table {
   unsigned used; // Nonempty child slots or mapped pages, including PROT_NONE.
@@ -21,10 +22,25 @@ typedef struct Table {
 } Table;
 
 static Table root;
-enum { VALID = 8, MAX_PAGES = 131072, TABLE_BYTES = 16 * 1024 * 1024 };
+#ifdef __wasm__
+extern void invalidate_code(void);
+#else
+static void invalidate_code(void){}
+#endif
+enum { VALID = 8, MAX_PAGES = 131072, MAX_VIRTUAL = 524288, TABLE_BYTES = 32 * 1024 * 1024 };
 static size_t mapped, tables = 1; // Include the static root.
 
+#include "sv48.inc"
 #include "cache.inc"
+
+// The execution lock serializes updates. A block fits entirely in one
+// guest page, so unrelated mmap/mprotect calls do not evict compiled code.
+static u32 generation;
+static void code_changed(Page *p){
+  invalidate_code();
+  if(++generation==0)abort();
+  p->version=generation;
+}
 
 static Table *find_leaf(u64 va, bool create) {
   if (va >= TOP)
@@ -51,6 +67,11 @@ static Page *find_page(u64 va) {
   return t ? &t->leaf[(va >> 12) & 511] : NULL;
 }
 
+u32 code_version(u64 addr){
+  Page *p=find_page(addr);
+  return p && (p->perm&X)?p->version:0;
+}
+
 // Reclaim an empty leaf and any now-empty ancestors. Also handles incomplete
 // paths left behind when allocating a new table fails.
 static void prune(Table *t, u64 va, unsigned shift) {
@@ -69,7 +90,7 @@ static void prune(Table *t, u64 va, unsigned shift) {
 
 static bool range(u64 addr, u64 n) {
   return addr >= PAGE && addr < TOP && !(addr % PAGE) && n && n <= TOP - addr &&
-         n <= MAX_PAGES * PAGE;
+         n <= MAX_VIRTUAL * PAGE;
 }
 
 // Never treat a PROT_NONE reservation as empty.
@@ -96,7 +117,7 @@ bool map_pages(u64 base, u64 n, unsigned prot) {
     Table *t = find_leaf(a, true);
     if (t && !t->leaf[(a >> 12) & 511].perm)
       pages++;
-    if (!t || mapped + pages > MAX_PAGES) {
+    if (!t || mapped + pages > MAX_VIRTUAL) {
       // No permissions have changed yet. Visit each 2 MiB leaf once.
       const u64 span = 512 * PAGE;
       for (u64 b = base & ~(span - 1); b <= a; b += span)
@@ -107,8 +128,12 @@ bool map_pages(u64 base, u64 n, unsigned prot) {
   for (u64 a = base; a < base + n; a += PAGE) {
     Table *t = find_leaf(a, false);
     Page *p = &t->leaf[(a >> 12) & 511];
+    if ((p->perm|prot)&X)code_changed(p);
     if (!p->perm)
       t->used++;
+    p->va=a;
+    p->anonymous = (prot & ANON_PAGE) != 0;
+    if (!writeback(p)||!update_access(p,prot))return false;
     p->perm = VALID | (prot & 7);
   }
   mapped += pages;
@@ -120,12 +145,53 @@ bool protect_pages(u64 base, u64 n, unsigned prot) {
     return false;
   for (u64 a = base; a < base + n; a += PAGE) {
     Page *p = find_page(a);
-    if (!p || !p->perm)
+    if (!p || !p->perm || (p->shared && (prot & X)))
       return false;
+  }
+  for (u64 a=base;a<base+n;a+=PAGE){
+    Page *p=find_page(a);
+    if ((p->perm^prot)&X)code_changed(p);
+    if(!writeback(p)||!update_access(p,prot))return false;
   }
   for (u64 a = base; a < base + n; a += PAGE)
     find_page(a)->perm = VALID | (prot & 7);
   return true;
+}
+
+// Called under the same execution lock as mmap, mprotect and munmap.
+// Only anonymous private mappings can be reconstructed from empty slots.
+// Check every page first to avoid partial discard across a file mapping.
+int advise_pages(u64 base, u64 len, int advice) {
+  if (base % PAGE)
+    return -EINVAL;
+  if (!len)
+    return 0;
+  if (!range(base, len))
+    return -ENOMEM;
+  // NORMAL, RANDOM, SEQUENTIAL and WILLNEED are advisory access hints.
+  bool discard = advice == 4 || advice == 8; // DONTNEED, FREE
+  if (!discard && (advice < 0 || advice > 3))
+    return -EINVAL;
+  for (u64 va = base; va < base + len; va += PAGE) {
+    Page *p = find_page(va);
+    if (!p || !p->perm)
+      return -ENOMEM;
+    if (discard && (!p->anonymous || p->shared))
+      return -EOPNOTSUPP;
+  }
+  if (!discard)
+    return 0;
+  for (u64 va = base; va < base + len; va += PAGE) {
+    Page *p = find_page(va);
+    if (p->slot || p->data) {
+      if (p->perm & X)
+        invalidate_code();
+      forget(p);
+      *p = (Page){.perm = p->perm, .va = va, .anonymous = true};
+      if(p->perm&X)code_changed(p);
+    }
+  }
+  return 0;
 }
 
 int unmap_pages(u64 base, u64 n) {
@@ -137,6 +203,7 @@ int unmap_pages(u64 base, u64 n) {
       continue;
     Page *p = &t->leaf[(a >> 12) & 511];
     if (p->perm) {
+      if(p->perm&X)code_changed(p);
       forget(p);
       *p = (Page){0};
       mapped--;
@@ -159,8 +226,10 @@ static u8 *lookup(CPU *cpu, u64 a, unsigned perm) {
   else {
     if (p->data || fault(p)) {
       p->recent = true;
-      if (perm == W)
+      if (perm == W) {
         p->dirty = true;
+        if(p->perm&X)code_changed(p);
+      }
       return p->data + (a % PAGE);
     }
     status = FSC_EXTERNAL;
@@ -199,10 +268,14 @@ static bool transfer(CPU *cpu, u64 a, void *buf, size_t len, unsigned perm) {
   for (;;) {
     if (n > len)
       n = len;
-    if (perm == W)
-      memcpy(ptr, buf, n);
-    else
-      memcpy(buf, ptr, n);
+    Page *current=find_page(a);
+    if (perm == W) {
+      memcpy(ptr,buf,n);
+      if(current->shared&&!refresh_shared(current,a,n,true))return false;
+    }else{
+      if(current->shared&&!refresh_shared(current,a,n,false))return false;
+      memcpy(buf,ptr,n);
+    }
     len -= n;
     if (!len)
       return true;
@@ -213,8 +286,19 @@ static bool transfer(CPU *cpu, u64 a, void *buf, size_t len, unsigned perm) {
   }
 }
 
-bool copyin(void *dst, u64 src, size_t n) { return transfer(NULL, src, dst, n, R); }
-bool copyout(u64 dst, const void *src, size_t n) { return transfer(NULL, dst, (void *)src, n, W); }
+#ifdef __wasm__
+extern void execution_lock(void),execution_unlock(void);
+#else
+static void execution_lock(void){}
+static void execution_unlock(void){}
+#endif
+bool copyin(void *dst,u64 src,size_t n) {
+  execution_lock();
+  bool ok=transfer(NULL,src,dst,n,R);
+  execution_unlock();
+  return ok;
+}
+bool copyout(u64 dst, const void *src, size_t n) { execution_lock(); bool ok=transfer(NULL,dst,(void *)src,n,W);execution_unlock();return ok; }
 char *readpath(char *dst, u64 src) {
   for (int i = 0; i < 4096; i++) {
     if (!copyin(dst + i, src + i, 1))
@@ -239,9 +323,83 @@ bool mem_ifetch(CPU *c, u64 a, u32 *v) {
   }
   return transfer(c, a, v, 4, X);
 }
-void *mem_host_ptr(CPU *c, u64 a, unsigned n, AccType type) {
-  (void)c;
-  if (!n || n > PAGE - a % PAGE)
-    return NULL;
-  return lookup(NULL, a, type == ACC_WRITE ? W : type == ACC_READ ? R : X);
+#ifdef __wasm__
+// Exclusive operations are compiled to direct Wasm memory primitives.
+// Shared mappings additionally require an atomic kernel commit, because
+// other processes have separate Wasm memories and may race with this one.
+static _Thread_local struct {
+  CPU before;
+  Page *page;
+  u32 offset, size;
+  u8 pair[32];
+} direct;
+
+void commit_direct(CPU *c) {
+  if(!direct.page)return;
+  Page *p=direct.page;
+  direct.page=NULL;
+  p->pin=false;
+  if(c->esr[1]!=UINT64_MAX)return;
+  memcpy(direct.pair+direct.size,p->data+direct.offset,direct.size);
+  if(sv48(8,p,(uintptr_t)direct.pair,direct.offset,direct.size)){
+    int err=errno;
+    *c=direct.before;
+    c->pc=c->cur_insn_pc;
+    if(err!=EAGAIN)cpu_raise_sync(c,esr_make(EC_DABORT_LOWER,FSC_EXTERNAL),p->va+direct.offset);
+  }
 }
+#endif
+
+void *mem_host_ptr(CPU *c,u64 a,unsigned n,AccType type){
+  if(!n||n>PAGE-a%PAGE)return NULL;
+  void *ptr=lookup(NULL,a,type==ACC_WRITE?W:type==ACC_READ?R:X);
+#ifdef __wasm__
+  Page *page=find_page(a);
+  if(ptr&&c&&page->shared){
+    if(n>16||!refresh_shared(page,a,n,false))return NULL;
+    if(type==ACC_WRITE){
+      if(direct.page)return NULL;
+      direct.before=*c;
+      direct.page=page;
+      direct.offset=a%PAGE;
+      direct.size=n;
+      page->pin=true;
+      memcpy(direct.pair,ptr,n);
+    }
+  }
+#endif
+  return ptr;
+}
+
+#ifdef __wasm__
+int shared_pages(u64 address,u64 length,unsigned prot,int fd,u64 offset){
+  // Reserve a contiguous run for a Linux file mapping. The VMA is inherited
+  // by clone; uncached transfers use the shared Linux page cache.
+  if(prot&X)return -ENOTSUP;
+  if(!range(address,length)||offset>UINT32_MAX)return -EINVAL;
+  unsigned count=UP(length)/PAGE,run=0,start=0;
+  for(unsigned i=0;i<MAX_PAGES;i++){
+    if(allocated[i/32]&(1u<<(i%32))){run=0;continue;}
+    if(++run==count){start=i+1-count;break;}
+  }
+  if(run!=count)return -ENOMEM;
+  if(syscall(254,6,start,count,fd,(u32)(offset/PAGE),prot&3)<0)return -errno;
+  if(!map_pages(address,length,prot)){
+    syscall(254,7,start,count,0,0,0);
+    return -ENOMEM;
+  }
+  for(unsigned j=0;j<count;j++){
+    unsigned slot=start+j;
+    Page *p=find_page(address+j*PAGE);
+    p->slot=slot+1;
+    p->shared=true;
+    allocated[slot/32]|=1u<<(slot%32);
+    if(!bind_slot(p)){
+      unmap_pages(address,length);
+      syscall(254,7,start,count,0,0,0);
+      return -ENOMEM;
+    }
+  }
+  return 0;
+}
+#endif

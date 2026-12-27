@@ -1,6 +1,8 @@
 // ELF64 Linux process entry in a 48-bit, little-endian AArch64 address space.
 #include "pages.h"
 #include <elf.h>
+#include <sys/auxv.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -12,6 +14,9 @@
 
 extern char **environ;
 extern s64 dispatch(CPU *);
+extern void jit_start(void),jit_report(void),deliver_signals(CPU *);
+extern void execution_lock(void),execution_unlock(void);
+#include <sys/syscall.h>
 int run_guest(CPU *cpu);
 u64 initial_brk, program_brk;
 bool trace;
@@ -39,7 +44,9 @@ static void exact(int fd, void *buf, size_t n, off_t off) {
 }
 
 static u64 load_elf(const char *path, u64 bias, u64 *phdr, int *count, char *interp) {
-  int fd = open(path, O_RDONLY | O_CLOEXEC);
+  errno=0;
+  int fd=phdr?(int)getauxval(AT_EXECFD):-1;
+  if(fd<0||errno)fd=open(path,O_RDONLY|O_CLOEXEC);
   if (fd < 0)
     fail(path);
   struct stat st;
@@ -128,22 +135,28 @@ int main(int argc, char **argv) {
   // binfmt_misc P passes the original argv[0] after the executable path.
   int first = !strcmp(argv[0], "/run/kiln-elf") && argc > 2 ? 2 : 1;
   u64 execfn = push(executable, strlen(executable) + 1);
+  // Linux packs argv and environ strings contiguously, with increasing
+  // addresses. Programs that update the process title rely on this order.
   words[i++] = argc - first;
-  for (int j = first; j < argc; j++)
-    words[i++] = push(argv[j], strlen(argv[j]) + 1);
-  words[i++] = 0;
-  for (int j = 0; j < envc; j++)
-    words[i++] = push(environ[j], strlen(environ[j]) + 1);
-  words[i++] = 0;
+  int args_at = i, env_at = args_at + argc - first + 1;
+  for (int j = envc - 1; j >= 0; --j)
+    words[env_at + j] = push(environ[j], strlen(environ[j]) + 1);
+  for (int j = argc - 1; j >= first; --j)
+    words[args_at + j - first] = push(argv[j], strlen(argv[j]) + 1);
+  // calloc left the two vector terminators zeroed.
+  i = env_at + envc + 1;
   unsigned char seed[16];
   if (getrandom(seed, sizeof seed, 0) != sizeof seed)
     fail("getrandom");
+  // HWCAP from the supported EL0 instruction classes.
+  const unsigned hwcap = 3u | (0x3fu<<3) | (1u<<13) | (1u<<15) | (1u<<17) |
+                          (1u<<20) | (1u<<21) | (1u<<26);
   u64 aux[] = {AT_PHDR,   phdr,      AT_PHENT,  sizeof(Elf64_Phdr),
                AT_PHNUM,  phnum,     AT_PAGESZ, PAGE,
                AT_BASE,   base,      AT_ENTRY,  entry,
                AT_CLKTCK, 100,       AT_UID,    getuid(),
                AT_EUID,   geteuid(), AT_GID,    getgid(),
-               AT_EGID,   getegid(), AT_HWCAP,  3,
+               AT_EGID,   getegid(), AT_HWCAP, hwcap,
                AT_SECURE, 0,         AT_RANDOM, push(seed, sizeof seed),
                AT_EXECFN, execfn,    AT_NULL,   0};
   memcpy(words + i, aux, sizeof aux);
@@ -155,15 +168,23 @@ int main(int argc, char **argv) {
     fail("Linux MMU writeback failed");
   CPU cpu = {0};
   arm64_reset(&cpu, pc, sp);
+  jit_start();
   return run_guest(&cpu);
 }
 
 int run_guest(CPU *cpu) {
   for (;;) {
-    int ec = arm64_run(cpu, 100000);
-    if (ec == ARM64_BUDGET)
+    execution_lock();
+    int ec = arm64_run(cpu, 16384);
+    execution_unlock();
+    if (ec == ARM64_BUDGET) {
+      syscall(SYS_gettid);
+      deliver_signals(cpu);
       continue;
+    }
     if (ec != EC_SVC64) {
+      extern bool signal_fault(CPU *,int,int,u64);
+      if(signal_fault(cpu,(ec==EC_IABORT_LOWER||ec==EC_DABORT_LOWER)?11:4,1,cpu->far[1]))continue;
       fprintf(stderr, "a64: fault ec=%d pc=%llx address=%llx\n", ec, cpu->pc, cpu->far[1]);
       return ec == EC_DABORT_LOWER || ec == EC_IABORT_LOWER ? 139 : 132;
     }

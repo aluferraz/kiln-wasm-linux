@@ -1,3 +1,9 @@
+import {listenBLE} from './ble.js'
+import {usbBridge} from './usb.js'
+import {terminalTabs} from './tabs.js'
+import {browserIO} from './io.js'
+import {cameraDevice} from './camera.js'
+import {desktopInput} from './xinput.js'
 import {gpuChannel} from './accelerator.js'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
@@ -19,29 +25,75 @@ terminal.open(el('#terminal'))
 let machine
 let graphics
 const preview=el('#preview')
-el('#hidePreview').onclick=()=>{preview.hidden=true; terminal.focus()}
+el('#expand').onclick=async()=>{
+  if(document.fullscreenElement)await document.exitFullscreen()
+  else if(preview.requestFullscreen)await preview.requestFullscreen()
+  else preview.classList.toggle('expanded')
+  el('#gpuOutput').focus()
+}
+el('#hidePreview').onclick=()=>{preview.hidden=true; tabs.focus()}
 function graphicsStatus(info){
   const status=el('#gpuStatus')
   status.textContent=info ? ['WebGPU',info.vendor,info.architecture,info.isFallbackAdapter?'Software':''].filter(Boolean).join(' · ') : 'WebGPU unavailable'
   status.title=info?.description||''
 }
 function showGraphics(title){
-  el('#scene').textContent=title
+  el('#scene').textContent=profile==='desktop'&&title==='Linux framebuffer'?'Debian · X11':title
   preview.hidden=false
 }
 let busy = false
 let started
-let profile = 'base'
-let cpus = 1
+const params=new URL(location.href).searchParams
+let profile = [...el('#profile').options].some(x=>x.value===params.get('distro'))?params.get('distro'):'base'
+el('#profile').value=profile
+let cpus = /^[1-8]$/.test(params.get('cpus'))?Number(params.get('cpus')):1
+el('#cpus').value=String(cpus)
+el('#safe').checked=params.get('safe')==='1'
+el('#systemd').checked=params.get('systemd')==='1'
+const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrimary:(cols,rows)=>machine?.resize(cols,rows),ready:()=>!!machine&&!busy})
+let io,camera,ble,usb,closeDesktop
+function pressed(id,on){el('#'+id).setAttribute('aria-pressed',String(on))}
+function release(){
+  closeDesktop?.();closeDesktop=null
+  io?.close();camera?.close();ble?.close();void usb?.close();graphics?.close()
+  for(const id of ['mic','camera','audio','serial','ble','usb'])pressed(id,false)
+}
+el('#devices').onclick=()=>el('#settings').showModal()
+for(const id of ['audio','mic','serial','camera','ble','usb']){
+  const button=el('#'+id)
+  button.onclick=async()=>{
+    const enabled=button.getAttribute('aria-pressed')!=='true'
+    const actions={
+      audio:[()=>io.disableAudio(),()=>io.enableAudio()],
+      mic:[()=>io.disableMicrophone(),()=>io.enableMicrophone()],
+      serial:[()=>io.disconnectSerial(),()=>io.connectSerial({baudRate:115200})],
+      ble:[()=>ble.disconnect(),()=>ble.connect()],
+      usb:[()=>usb.disconnect(),()=>usb.connect()],
+      camera:[()=>camera.disable(),()=>camera.enable()]
+    }
+    button.disabled=true
+    el('#deviceLog').textContent=''
+    try{
+      await actions[id][Number(enabled)]()
+      pressed(id,enabled)
+      el('#deviceLog').textContent=button.textContent+(enabled?' enabled':' disabled')
+    }catch(err){el('#deviceLog').textContent=err.message}
+    finally{button.disabled=!machine}
+  }
+}
+let network = 'offline'
+const wisp = new URL(location.href).searchParams.get('wisp')
+if (wisp) {
+  el('#network').add(new Option('Wisp', 'wisp'))
+  if (confirm('Route guest traffic and DNS through ' + wisp + '? Only accept a Wisp server you trust.')) {
+    network = 'wisp'
+    el('#network').value = network
+  }
+}
 const tools = document.querySelectorAll('.tools button')
 const diskLabel = el('#disk-status')
+if(params.get('data')==='0')diskLabel.textContent='Temporary session'
 const diskDefault = diskLabel.textContent
-new ResizeObserver(() => {
-  fit.fit()
-  machine?.resize(terminal.cols, terminal.rows)
-  el('#size').textContent = terminal.cols + ' × ' + terminal.rows
-}).observe(el('#terminal'))
-
 function status(text) {
   el('#status').textContent = text
   el('#status').className = text.toLowerCase()
@@ -51,6 +103,10 @@ function controls() {
   el('#stop').disabled = busy || !machine
   el('#restart span').textContent = machine ? 'Restart' : 'Start'
   tools.forEach(button => button.disabled = busy || !machine)
+  for(const button of document.querySelectorAll('#hardware button'))button.disabled=busy||!machine
+  if(params.get('data')==='0')for(const id of ['export','import','reset'])el('#'+id).disabled=true
+  el('#apps').disabled=busy||!machine
+  tabs.controls()
 }
 setInterval(() => {
   if (!machine) return
@@ -68,13 +124,13 @@ async function run(action) {
   controls()
   try { await action() }
   catch (error) {
-    if (!machine) { graphics?.close(); status('Failed') }
+    if (!machine) { release(); status('Failed') }
     terminal.writeln('\r\n' + error.message)
   } finally {
     busy = false
     controls()
     diskLabel.textContent = diskDefault
-    terminal.focus()
+    tabs.focus()
   }
 }
 async function stop() {
@@ -84,19 +140,29 @@ async function stop() {
 }
 async function boot() {
   status('Booting')
-  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.22',debian:'Debian 12'})[profile]
+  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
-  terminal.writeln(profile === 'dev' ? 'Booting Linux with Python and Git…' : 'Booting Linux in WebAssembly…')
+  const hint={dev:'Loading Python and Git…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
+  terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
   el('#gpuStatus').textContent=navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
-  graphics?.close()
+  release()
+  io=browserIO({target:el('#gpuOutput'),onSerialChange:connected=>pressed('serial',connected)})
+  camera=cameraDevice({onChange:enabled=>pressed('camera',enabled)})
   graphics=gpuChannel({canvas:el('#gpuOutput'),onStatus:graphicsStatus,onRender:showGraphics})
+  ble=listenBLE(graphics.device,{onChange:on=>pressed('ble',on)})
+  usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
+  if(profile==='desktop')closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
+  const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
-    plugins:[graphics.device,graphics.display],
-    storage: 'persistent', profile, cpus, network: true,
+    plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
+    args:['kiln.tabs=9','kiln.hardware=1'],vsock:graphics.device,safe:el('#safe').checked,systemd,
+    memoryMiB:params.has('mem')?Number(params.get('mem')):undefined,
+    storage:params.get('data')==='0'?false:'persistent', profile, cpus,
+    network: network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
     onOutput: data => terminal.write(data),
   })
   terminal.write('\x1b[0m')
@@ -104,17 +170,18 @@ async function boot() {
   vm.exited.then(({code, message}) => {
     if (vm !== machine) return
     machine = null
-    graphics?.close()
+    release()
     status(code ? 'Failed' : 'Stopped')
     terminal.writeln(code ? '\r\nMachine failed. ' + (message || '') : '\r\nMachine stopped.')
     controls()
   })
   started = performance.now()
-  vm.resize(terminal.cols, terminal.rows)
-  await vm.write('uname -srmo; id\r')
+  tabs.resize()
+  if(systemd)terminal.writeln('Ubuntu systemd is starting. The local shell will appear when ready.')
+  if(!systemd)await vm.write('uname -srmo; id\r')
   status('Running')
 }
-terminal.onData(data => { if (!busy) machine?.write(data) })
+
 function confirmStop(prompt) {
   return !machine || confirm(prompt + ' Running processes will stop. Files on the local disk will remain.')
 }
@@ -135,6 +202,20 @@ el('#profile').onchange = event => {
     await boot()
   })
 }
+el('#network').onchange = event => {
+  const next = event.target.value
+  if (!confirmStop(next === 'wisp' ? 'Route guest traffic and DNS through ' + wisp + '?' : next === 'internet'
+    ? 'Allow public internet TCP, UDP and DNS through this server and restart?'
+    : 'Change networking and restart?')) {
+    el('#network').value = network
+    return
+  }
+  run(async () => {
+    await stop()
+    network = next
+    await boot()
+  })
+}
 el('#cpus').onchange = event => {
   const next = Number(event.target.value)
   if (!confirmStop('Change the CPU count and restart?')) {
@@ -149,8 +230,8 @@ el('#cpus').onchange = event => {
 }
 for (const button of tools) {
   button.onclick = () => {
-    machine?.write(button.id === 'interrupt' ? '\x03' : button.id === 'clear' ? '\x0c' : button.textContent+'\r')
-    terminal.focus()
+    tabs.write(button.id === 'interrupt' ? '\x03' : button.id === 'clear' ? '\x0c' : button.textContent+'\r')
+    tabs.focus()
   }
 }
 el('#export').onclick = () => run(async () => {
@@ -185,4 +266,54 @@ el('#image').onchange = event => {
   event.target.value = ''
   if (file) replaceDisk(file)
 }
+function launcher(){
+  if(!machine||busy||el('#settings').open)return
+  const dialog=el('#launcher'), search=el('#findApp')
+  const suffix=({base:'',dev:'',alpine:'-arm64',toolbox:'-arm64'})[profile]??'-gnu'
+  const programs=[
+    ['Graphics adapter','webgpu info'],['GPU fractal','webgpu demo'],
+    ['OpenGL ES','gl-demo'+suffix],['Desktop OpenGL','gl-demo'+suffix+' --desktop'],
+    ['Vulkan compute','vk-demo'+suffix+' 37'],['Video decoding','va-demo'+suffix],
+    ['Framebuffer','webgpu fb'],['Kernel release','uname -a'],['Disk space','df -h']
+  ]
+  if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
+  if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
+  if(profile==='desktop')programs.unshift(['New X terminal','xterm &'],['X clock','xclock &'],['Calculator','xcalc &'])
+  if(profile==='base'||profile==='dev')programs.unshift(['JIT and memory self-test','/opt/arm64/mmcheck'],['Lua','lua'])
+  if(profile==='ubuntu')programs.unshift(['Service status','systemctl is-system-running'])
+  for(const option of el('#profile').options)if(option.value!==profile)
+    programs.push([option.textContent,'Switch profile',option.value])
+  function filter(){
+    const items=el('#appList')
+    items.replaceChildren()
+    for(const [title,cmd,distro] of programs){
+      if(!(title+' '+cmd).toLowerCase().includes(search.value.toLowerCase()))continue
+      const button=document.createElement('button')
+      const label=document.createElement('span'),detail=document.createElement('code')
+      label.textContent=title;detail.textContent=cmd
+      button.append(label,detail)
+      button.onclick=()=>{
+        dialog.close()
+        if(distro){
+          el('#profile').value=distro
+          el('#profile').dispatchEvent(new Event('change'))
+        }else{tabs.write(cmd+'\r');tabs.focus()}
+      }
+      items.append(button)
+    }
+    if(!items.childElementCount)items.textContent='No matching programs'
+  }
+  search.value=''
+  search.oninput=filter
+  search.onkeydown=e=>{if(e.key==='Enter')el('#appList button')?.click()}
+  filter();dialog.showModal();search.focus()
+}
+el('#apps').onclick=launcher
+document.addEventListener('keydown',event=>{
+  if((event.metaKey&&event.code==='KeyK')||(event.ctrlKey&&event.shiftKey&&event.code==='KeyO')){
+    event.preventDefault();event.stopPropagation()
+    if(el('#launcher').open)el('#launcher').close()
+    else launcher()
+  }
+},true)
 run(boot)

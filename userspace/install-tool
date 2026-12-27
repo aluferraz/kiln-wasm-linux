@@ -1,0 +1,20 @@
+#!/run/busybox sh
+# Only explicit invocations of known commands trigger a signed Alpine install.
+set -eu
+app=${0##*/}
+case "$app" in
+  htop|jq|nano|vim|python3|git|openssl|make|npm|tree) package=$app ;;
+  npx) package=npm ;;
+  node) package=nodejs ;;
+  *) exit 127 ;;
+esac
+export PATH=/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+if ! command -v "$app" >/dev/null; then
+  if [ ! -d /sys/class/net/eth0 ]; then
+    echo "$app is missing. Enable Internet or use the Alpine + Node profile." >&2
+    exit 127
+  fi
+  echo "Installing $package from Alpine repositories..." >&2
+  /sbin/apk --no-cache add "$package"
+fi
+exec "$app" "$@"

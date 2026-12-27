@@ -1,17 +1,26 @@
+import {processAPI} from './process.js'
 import {distributions, distroDevice} from './distro.js'
-import {packageNetwork} from './network.js'
-import {bootMachine, bootConsole, blockDevice, consoleDevice, entropyDevice} from './.lowland/machine/index.ts'
+import {internetNetwork, packageNetwork, guestServices} from './network.js'
+import {browserHost} from '../network/browser.mjs'
+import {vsockDevice,bootMachine, bootConsole, blockDevice, consoleDevice, entropyDevice} from './.lowland/machine/index.ts'
 
 import {openDisk} from './storage.js'
 export {exportDisk, importDisk, resetDisk, diskSize} from './storage.js'
 
-export async function createKernel({ onOutput, timeout = 45000, storage = false, plugins = [], args = [], profile = 'base', network = false, cpus = 1 } = {}) {
+export async function createKernel({ onOutput, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
   if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
     throw Error('Shared memory is unavailable. Use localhost or HTTPS with COOP and COEP headers.')
   }
   const distro = distributions.includes(profile)
   if (!distro && !['base','dev'].includes(profile)) throw RangeError('Invalid profile')
   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 8) throw RangeError('Expected 1–8 CPUs')
+  if (safe) args=[...args,'kiln.safe=1']
+  if (systemd && profile !== 'ubuntu') throw Error('systemd requires Ubuntu')
+  if (systemd) args=[...args,'kiln.systemd=1']
+  if (memoryMiB!==undefined && (!Number.isInteger(memoryMiB)||memoryMiB<128||memoryMiB>4095))throw RangeError('Expected 128–4095 MiB')
+  const sessions=vsock || plugins.find(p=>typeof p.listen==='function' && typeof p.connect==='function') || vsockDevice()
+  if(!plugins.includes(sessions))plugins=[...plugins,sessions]
+  args=[...args,'kiln.sessions=1']
   const started = performance.now()
   const response = await fetch(new URL(profile === 'dev' ? './guest/dev.cpio' : './guest/init.cpio', document.baseURI))
   if (!response.ok) throw Error('Cannot load init.cpio (HTTP ' + response.status + ')')
@@ -42,7 +51,7 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
       if ((distro || storage) && tail.includes('KILN_DISK_FAILED')) {
         ready.reject(Error('Could not mount the data disk'))
       }
-      if (tail.includes('kiln# ')) {
+      if (tail.includes(systemd?'KILN_READY':'kiln# ')) {
         booting = false
         if ((storage || distro) && !mounted) ready.reject(Error('Data disk mount was not confirmed by init'))
         else ready.resolve()
@@ -54,12 +63,18 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
     new ReadableStream({ start(controller) { input = controller } }),
     new WritableStream({write}),
   )
+  if (![false, true, 'packages'].includes(network) && typeof network?.wisp !== 'string') throw Error('Invalid network mode')
   const disk = storage ? await openDisk(storage) : null
-  const net = network && !distro ? packageNetwork() : null
-  let vm
+  let vm, net
   try {
+    if (network?.wisp !== undefined) {
+      const { wispHost } = await import('./wisp.js')
+      net = internetNetwork(await wispHost(network.wisp))
+    } else if (network === true) net = internetNetwork(await browserHost())
+    else if (network === 'packages' && !distro) net = packageNetwork()
     vm = await bootMachine({
       cpus,
+      maxPages:memoryMiB===undefined?undefined:memoryMiB*16,
       initcpio,
       args,
       plugins: [
@@ -96,6 +111,8 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
     if (closed) throw Error('Machine is stopped')
   }
   return {
+    ...guestServices(net),
+    vsock:sessions,...processAPI(sessions),
     onOutput(fn) {
       assertRunning()
       listeners.add(fn)
@@ -124,7 +141,7 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
       return disk.export()
     },
     stats() {
-      return {elapsedMs: performance.now() - started, bytesIn, bytesOut, storage, diskBytes: disk?.capacity ?? 0, memoryBytes: vm.memory.buffer.byteLength, closed}
+      return {elapsedMs: performance.now() - started, bytesIn, bytesOut, storage, network: net ? network : false, diskBytes: disk?.capacity ?? 0, memoryBytes: vm.memory.buffer.byteLength, closed}
     },
     async stop() {
       closed = true

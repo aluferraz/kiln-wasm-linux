@@ -1,0 +1,549 @@
+// Linux client for the browser's WebGL 2 context. One current context and
+// pbuffer per process. All wire words are little endian on wasm32 and AArch64.
+#define EGL_NO_PLATFORM_SPECIFIC_TYPES
+#include "protocol.h"
+#include <EGL/egl.h>
+#include <GLES3/gl3.h>
+#include <errno.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+#define LIMIT (8u * 1024 * 1024)
+#define ARGS(...) ((uint32_t[10]){__VA_ARGS__})
+static int fd = -1, current, surface, context, initialized;
+static GLenum error;
+static EGLint last = EGL_SUCCESS, width, height, api = EGL_OPENGL_ES_API;
+static int pack = 4, unpack = 4;
+static uint32_t bits(float f) {
+  uint32_t u;
+  memcpy(&u, &f, 4);
+  return u;
+}
+
+static int transfer(void *buf, size_t n, int sending) {
+  uint8_t *p = buf;
+  while (n) {
+    ssize_t count = sending ? send(fd, p, n, MSG_NOSIGNAL) : read(fd, p, n);
+    if (count < 0 && errno == EINTR)
+      continue;
+    if (count <= 0)
+      return 0;
+    n -= count;
+    p += count;
+  }
+  return 1;
+}
+static uint32_t rpc(uint32_t method, const uint32_t *args, const void *data, size_t n, void *output,
+                    size_t cap, size_t *received) {
+  if (received)
+    *received = 0;
+  if (fd < 0 || !current) {
+    error = GL_INVALID_OPERATION;
+    return 0;
+  }
+  if (n > LIMIT || (n && !data)) {
+    error = GL_INVALID_VALUE;
+    return 0;
+  }
+  uint32_t request[12] = {n, method}, reply[2];
+  memcpy(request + 2, args, 40);
+  if (!transfer(request, sizeof request, 1) || !transfer((void *)data, n, 1) ||
+      !transfer(reply, sizeof reply, 0) || reply[1] > LIMIT)
+    goto lost;
+  size_t take = reply[1] > cap ? cap : reply[1];
+  if (!transfer(output, take, 0))
+    goto lost;
+  for (size_t left = reply[1] - take; left;) {
+    char scratch[512];
+    size_t chunk = left > sizeof scratch ? sizeof scratch : left;
+    if (!transfer(scratch, chunk, 0))
+      goto lost;
+    left -= chunk;
+  }
+  if (received)
+    *received = take;
+  return reply[0];
+lost:
+  close(fd);
+  fd = -1;
+  error = GL_INVALID_OPERATION;
+  return 0;
+}
+static uint32_t call(uint32_t op, const uint32_t *a, const void *data, size_t n) {
+  return rpc(op, a, data, n, NULL, 0, NULL);
+}
+static void generate(GLsizei n, GLuint *o, uint32_t op) {
+  if (n < 0)
+    error = GL_INVALID_VALUE;
+  for (int i = 0; i < n; i++)
+    o[i] = call(op, ARGS(), NULL, 0);
+}
+static void remove_names(GLsizei n, const GLuint *o, uint32_t op) {
+  if (n < 0)
+    error = GL_INVALID_VALUE;
+  for (int i = 0; i < n; i++)
+    if (o[i])
+      call(op, ARGS(o[i]), NULL, 0);
+}
+#include "stubs.h"
+GLenum glGetError(void) {
+  if (error) {
+    GLenum e = error;
+    error = 0;
+    return e;
+  }
+  return call(M_getError, ARGS(), NULL, 0);
+}
+void glBufferData(GLenum target, GLsizeiptr size, const void *p, GLenum usage) {
+  if ((size_t)size > LIMIT) {
+    error = GL_INVALID_VALUE;
+    return;
+  }
+  call(M_bufferData, ARGS(target, size, usage), p, p ? size : 0);
+}
+void glBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, const void *p) {
+  call(M_bufferSubData, ARGS(target, offset), p, size);
+}
+void glShaderSource(GLuint shader, GLsizei count, const GLchar *const *s, const GLint *len) {
+  if (count < 0) {
+    error = GL_INVALID_VALUE;
+    return;
+  }
+  size_t n = 0;
+  for (int i = 0; i < count; i++) {
+    size_t k = len && len[i] >= 0 ? (size_t)len[i] : strlen(s[i]);
+    if (k > LIMIT - n) {
+      error = GL_INVALID_VALUE;
+      return;
+    }
+    n += k;
+  }
+  char *text = malloc(n + 1);
+  if (!text) {
+    error = GL_OUT_OF_MEMORY;
+    return;
+  }
+  n = 0;
+  for (int i = 0; i < count; i++) {
+    size_t k = len && len[i] >= 0 ? (size_t)len[i] : strlen(s[i]);
+    memcpy(text + n, s[i], k);
+    n += k;
+  }
+  call(M_shaderSource, ARGS(shader), text, n);
+  free(text);
+}
+static void get_text(int op, GLuint id, GLsizei cap, GLsizei *len, char *p) {
+  size_t n;
+  rpc(op, ARGS(id), NULL, 0, p, cap > 0 ? cap - 1 : 0, &n);
+  if (len)
+    *len = n;
+  if (cap > 0)
+    p[n] = 0;
+}
+void glGetShaderInfoLog(GLuint id, GLsizei cap, GLsizei *n, char *p) {
+  get_text(M_getShaderInfoLog, id, cap, n, p);
+}
+void glGetProgramInfoLog(GLuint id, GLsizei cap, GLsizei *n, char *p) {
+  get_text(M_getProgramInfoLog, id, cap, n, p);
+}
+void glGetShaderSource(GLuint id, GLsizei cap, GLsizei *n, char *p) {
+  get_text(M_getShaderSource, id, cap, n, p);
+}
+const GLubyte *glGetString(GLenum name) {
+  static char strings[5][512];
+  int i = name == GL_SHADING_LANGUAGE_VERSION ? 4 : (int)(name - GL_VENDOR);
+  if (i < 0 || i >= 5) {
+    error = GL_INVALID_ENUM;
+    return NULL;
+  }
+  get_text(M_getString, name, 512, NULL, strings[i]);
+  return (const GLubyte *)strings[i];
+}
+static size_t query(int op, const uint32_t *a, void *out) {
+  size_t n;
+  uint32_t x = rpc(op, a, NULL, 0, out, 16 * 4, &n);
+  if (!n) {
+    memcpy(out, &x, 4);
+    return 1;
+  }
+  return n / 4;
+}
+void glGetIntegerv(GLenum p, GLint *v) { query(M_getParameter, ARGS(p), v); }
+void glGetFloatv(GLenum p, GLfloat *v) { query(M_getFloat, ARGS(p), v); }
+void glGetBooleanv(GLenum p, GLboolean *v) {
+  int t[16];
+  size_t n = query(M_getParameter, ARGS(p), t);
+  for (size_t i = 0; i < n; i++)
+    v[i] = !!t[i];
+}
+void glGetShaderiv(GLuint id, GLenum p, GLint *v) { query(M_getShaderParameter, ARGS(id, p), v); }
+void glGetProgramiv(GLuint id, GLenum p, GLint *v) { query(M_getProgramParameter, ARGS(id, p), v); }
+void glGetBufferParameteriv(GLenum t, GLenum p, GLint *v) {
+  query(M_getBufferParameter, ARGS(t, p), v);
+}
+void glGetFramebufferAttachmentParameteriv(GLenum t, GLenum a, GLenum p, GLint *v) {
+  query(M_getFramebufferAttachmentParameter, ARGS(t, a, p), v);
+}
+void glGetRenderbufferParameteriv(GLenum t, GLenum p, GLint *v) {
+  query(M_getRenderbufferParameter, ARGS(t, p), v);
+}
+void glGetTexParameteriv(GLenum t, GLenum p, GLint *v) { query(M_getTexParameter, ARGS(t, p), v); }
+void glGetTexParameterfv(GLenum t, GLenum p, GLfloat *v) { query(M_getTexFloat, ARGS(t, p), v); }
+void glGetUniformiv(GLuint id, GLint p, GLint *v) { query(M_getUniform, ARGS(id, p), v); }
+void glGetUniformfv(GLuint id, GLint p, GLfloat *v) { query(M_getUniformFloat, ARGS(id, p), v); }
+void glGetVertexAttribiv(GLuint id, GLenum p, GLint *v) {
+  query(M_getVertexAttrib, ARGS(id, p), v);
+}
+void glGetVertexAttribfv(GLuint id, GLenum p, GLfloat *v) {
+  query(M_getVertexAttribFloat, ARGS(id, p), v);
+}
+void glGetVertexAttribPointerv(GLuint i, GLenum p, void **v) {
+  *v = (void *)(uintptr_t)call(M_getVertexAttribOffset, ARGS(i, p), NULL, 0);
+}
+void glGetShaderPrecisionFormat(GLenum kind, GLenum fmt, GLint *range, GLint *precision) {
+  GLint vals[3] = {0};
+  rpc(M_getShaderPrecisionFormat, ARGS(kind, fmt), NULL, 0, vals, sizeof vals, NULL);
+  range[0] = vals[0];
+  range[1] = vals[1];
+  *precision = vals[2];
+}
+void glGetAttachedShaders(GLuint id, GLsizei cap, GLsizei *count, GLuint *shaders) {
+  size_t n;
+  rpc(M_getAttachedShaders, ARGS(id), NULL, 0, shaders, cap > 0 ? (size_t)cap * 4 : 0, &n);
+  if (count)
+    *count = n / 4;
+}
+static void active(int op, GLuint id, GLuint i, GLsizei cap, GLsizei *length, GLint *size,
+                   GLenum *type, char *name) {
+  uint32_t data[1026];
+  size_t n;
+  rpc(op, ARGS(id, i), NULL, 0, data, sizeof data, &n);
+  if (n < 8)
+    return;
+  *size = data[0];
+  *type = data[1];
+  n -= 8;
+  if (cap > 0) {
+    if (n >= (size_t)cap)
+      n = cap - 1;
+    memcpy(name, data + 2, n);
+    name[n] = 0;
+  } else
+    n = 0;
+  if (length)
+    *length = n;
+}
+void glGetActiveAttrib(GLuint id, GLuint i, GLsizei cap, GLsizei *n, GLint *s, GLenum *t, char *p) {
+  active(M_getActiveAttrib, id, i, cap, n, s, t, p);
+}
+void glGetActiveUniform(GLuint id, GLuint i, GLsizei cap, GLsizei *n, GLint *s, GLenum *t,
+                        char *p) {
+  active(M_getActiveUniform, id, i, cap, n, s, t, p);
+}
+void glPixelStorei(GLenum p, GLint value) {
+  if (p != GL_PACK_ALIGNMENT && p != GL_UNPACK_ALIGNMENT) {
+    error = GL_INVALID_ENUM;
+    return;
+  }
+  if (value != 1 && value != 2 && value != 4 && value != 8) {
+    error = GL_INVALID_VALUE;
+    return;
+  }
+  if (p == GL_PACK_ALIGNMENT)
+    pack = value;
+  else
+    unpack = value;
+  call(M_pixelStorei, ARGS(p, value), NULL, 0);
+}
+static size_t image_size(int w, int h, GLenum format, GLenum type, int align) {
+  int channels = format == GL_RGBA                                                  ? 4
+                 : format == GL_RGB                                                 ? 3
+                 : format == GL_RG || format == GL_LUMINANCE_ALPHA                  ? 2
+                 : format == GL_RED || format == GL_ALPHA || format == GL_LUMINANCE ? 1
+                                                                                    : 0;
+  if (w < 0 || h < 0 || w > 4096 || h > 4096 || !channels || type != GL_UNSIGNED_BYTE) {
+    error = GL_INVALID_VALUE;
+    return LIMIT + 1;
+  }
+  size_t row = w * channels;
+  return h ? ((row + align - 1) & ~(align - 1)) * (h - 1) + row : 0;
+}
+void glTexImage2D(GLenum t, GLint level, GLint internal, GLsizei w, GLsizei h, GLint border,
+                  GLenum fmt, GLenum type, const void *p) {
+  call(M_texImage2D, ARGS(t, level, internal, w, h, border, fmt, type), p,
+       p ? image_size(w, h, fmt, type, unpack) : 0);
+}
+void glTexSubImage2D(GLenum t, GLint level, GLint x, GLint y, GLsizei w, GLsizei h, GLenum fmt,
+                     GLenum type, const void *p) {
+  call(M_texSubImage2D, ARGS(t, level, x, y, w, h, fmt, type), p,
+       image_size(w, h, fmt, type, unpack));
+}
+void glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum fmt, GLenum type, void *p) {
+  size_t n = image_size(w, h, fmt, type, pack);
+  if (n > LIMIT) {
+    error = GL_INVALID_VALUE;
+    return;
+  }
+  rpc(M_readPixels, ARGS(x, y, w, h, fmt, type, n), NULL, 0, p, n, NULL);
+}
+void glTexParameteriv(GLenum t, GLenum p, const GLint *v) { glTexParameteri(t, p, *v); }
+void glTexParameterfv(GLenum t, GLenum p, const GLfloat *v) { glTexParameterf(t, p, *v); }
+void glReleaseShaderCompiler(void) {}
+void glShaderBinary(GLsizei n, const GLuint *s, GLenum format, const void *binary, GLsizei len) {
+  error = GL_INVALID_ENUM;
+}
+void glClearDepth(double d) { glClearDepthf(d); }
+void glDepthRange(double n, double f) { glDepthRangef(n, f); }
+
+#define DISPLAY ((EGLDisplay) & initialized)
+#define CONFIG ((EGLConfig) & api)
+#define SURFACE ((EGLSurface) & surface)
+#define CONTEXT ((EGLContext) & context)
+static EGLBoolean fail(EGLint e) {
+  last = e;
+  return EGL_FALSE;
+}
+static EGLint attr(const EGLint *list, EGLint key, EGLint fallback) {
+  if (list)
+    for (; list[0] != EGL_NONE; list += 2)
+      if (list[0] == key)
+        return list[1];
+  return fallback;
+}
+EGLint eglGetError(void) {
+  EGLint e = last;
+  last = EGL_SUCCESS;
+  return e;
+}
+EGLDisplay eglGetDisplay(EGLNativeDisplayType native) { return DISPLAY; }
+EGLBoolean eglInitialize(EGLDisplay d, EGLint *major, EGLint *minor) {
+  if (d != DISPLAY)
+    return fail(EGL_BAD_DISPLAY);
+  initialized = 1;
+  if (major)
+    *major = 1;
+  if (minor)
+    *minor = 4;
+  return EGL_TRUE;
+}
+const char *eglQueryString(EGLDisplay d, EGLint name) {
+  switch (name) {
+  case EGL_VENDOR:
+    return "Kiln";
+  case EGL_VERSION:
+    return "1.4 Kiln pbuffer subset";
+  case EGL_EXTENSIONS:
+    return "";
+  case EGL_CLIENT_APIS:
+    return "OpenGL_ES OpenGL";
+  default:
+    fail(EGL_BAD_PARAMETER);
+    return NULL;
+  }
+}
+EGLBoolean eglBindAPI(EGLenum value) {
+  if (value != EGL_OPENGL_ES_API && value != EGL_OPENGL_API)
+    return fail(EGL_BAD_PARAMETER);
+  api = value;
+  return EGL_TRUE;
+}
+EGLenum eglQueryAPI(void) { return api; }
+EGLBoolean eglGetConfigAttrib(EGLDisplay d, EGLConfig c, EGLint key, EGLint *v) {
+  if (d != DISPLAY || !initialized)
+    return fail(EGL_NOT_INITIALIZED);
+  if (c != CONFIG)
+    return fail(EGL_BAD_CONFIG);
+  switch (key) {
+  case EGL_CONFIG_ID:
+    *v = 1;
+    break;
+  case EGL_RED_SIZE:
+  case EGL_GREEN_SIZE:
+  case EGL_BLUE_SIZE:
+  case EGL_ALPHA_SIZE:
+  case EGL_STENCIL_SIZE:
+    *v = 8;
+    break;
+  case EGL_BUFFER_SIZE:
+    *v = 32;
+    break;
+  case EGL_DEPTH_SIZE:
+    *v = 24;
+    break;
+  case EGL_SAMPLE_BUFFERS:
+  case EGL_SAMPLES:
+    *v = 0;
+    break;
+  case EGL_MAX_PBUFFER_WIDTH:
+    *v = 1920;
+    break;
+  case EGL_MAX_PBUFFER_HEIGHT:
+    *v = 1080;
+    break;
+  case EGL_MAX_PBUFFER_PIXELS:
+    *v = 1920 * 1080;
+    break;
+  case EGL_SURFACE_TYPE:
+    *v = EGL_PBUFFER_BIT;
+    break;
+  case EGL_RENDERABLE_TYPE:
+    *v = EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT | EGL_OPENGL_BIT;
+    break;
+  default:
+    return fail(EGL_BAD_ATTRIBUTE);
+  }
+  return EGL_TRUE;
+}
+EGLBoolean eglChooseConfig(EGLDisplay d, const EGLint *a, EGLConfig *out, EGLint n, EGLint *count) {
+  if (d != DISPLAY || !initialized)
+    return fail(EGL_NOT_INITIALIZED);
+  if (!count || n < 0)
+    return fail(EGL_BAD_PARAMETER);
+  *count = 0;
+  if (a)
+    for (; *a != EGL_NONE; a += 2) {
+      EGLint got;
+      if (a[1] == EGL_DONT_CARE)
+        continue;
+      if (!eglGetConfigAttrib(d, CONFIG, *a, &got))
+        return EGL_FALSE;
+      if (*a == EGL_RENDERABLE_TYPE || *a == EGL_SURFACE_TYPE) {
+        if ((a[1] & got) != a[1])
+          return EGL_TRUE;
+      } else if (a[1] > got)
+        return EGL_TRUE;
+    }
+  if (!out || n > 0) {
+    *count = 1;
+    if (out)
+      *out = CONFIG;
+  }
+  return EGL_TRUE;
+}
+EGLBoolean eglGetConfigs(EGLDisplay d, EGLConfig *out, EGLint n, EGLint *count) {
+  return eglChooseConfig(d, NULL, out, n, count);
+}
+EGLSurface eglCreatePbufferSurface(EGLDisplay d, EGLConfig c, const EGLint *a) {
+  if (d != DISPLAY || c != CONFIG || !initialized) {
+    fail(EGL_BAD_CONFIG);
+    return NULL;
+  }
+  if (surface) {
+    fail(EGL_BAD_ALLOC);
+    return NULL;
+  }
+  width = attr(a, EGL_WIDTH, 1);
+  height = attr(a, EGL_HEIGHT, 1);
+  if (width < 1 || height < 1 || width > 1920 || height > 1080) {
+    fail(EGL_BAD_ATTRIBUTE);
+    return NULL;
+  }
+  surface = 1;
+  return SURFACE;
+}
+EGLBoolean eglQuerySurface(EGLDisplay d, EGLSurface s, EGLint key, EGLint *v) {
+  if (d != DISPLAY || s != SURFACE || !surface)
+    return fail(EGL_BAD_SURFACE);
+  if (key == EGL_WIDTH)
+    *v = width;
+  else if (key == EGL_HEIGHT)
+    *v = height;
+  else
+    return fail(EGL_BAD_ATTRIBUTE);
+  return EGL_TRUE;
+}
+EGLContext eglCreateContext(EGLDisplay d, EGLConfig c, EGLContext share, const EGLint *a) {
+  if (d != DISPLAY || c != CONFIG || !initialized) {
+    fail(EGL_BAD_CONFIG);
+    return NULL;
+  }
+  if (context || share) {
+    fail(EGL_BAD_MATCH);
+    return NULL;
+  }
+  int version = attr(a, EGL_CONTEXT_CLIENT_VERSION, 2);
+  if (version != 2 && version != 3) {
+    fail(EGL_BAD_ATTRIBUTE);
+    return NULL;
+  }
+  context = version;
+  return CONTEXT;
+}
+EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLContext ctx) {
+  if (d != DISPLAY || !initialized)
+    return fail(EGL_NOT_INITIALIZED);
+  if (!ctx && !draw && !read) {
+    current = 0;
+    return EGL_TRUE;
+  }
+  if (!context || ctx != CONTEXT || !surface || draw != SURFACE || read != SURFACE)
+    return fail(EGL_BAD_MATCH);
+  if (fd >= 0) {
+    current = 1;
+    return EGL_TRUE;
+  }
+  struct {
+    uint16_t family, reserved;
+    uint32_t port, cid, pad;
+  } addr = {AF_VSOCK, 0, 4281, 2, 0};
+  fd = socket(AF_VSOCK, SOCK_STREAM | SOCK_CLOEXEC, 0);
+  if (fd < 0)
+    return fail(EGL_BAD_ACCESS);
+  current = 1;
+  if (connect(fd, (struct sockaddr *)&addr, sizeof addr) ||
+      !call(M_initialize, ARGS(width, height, api == EGL_OPENGL_API), NULL, 0)) {
+    if (fd >= 0)
+      close(fd);
+    fd = -1;
+    current = 0;
+    return fail(EGL_BAD_ACCESS);
+  }
+  pack = unpack = 4;
+  error = 0;
+  return EGL_TRUE;
+}
+EGLContext eglGetCurrentContext(void) { return current ? CONTEXT : NULL; }
+EGLDisplay eglGetCurrentDisplay(void) { return current ? DISPLAY : NULL; }
+EGLSurface eglGetCurrentSurface(EGLint which) { return current ? SURFACE : NULL; }
+EGLBoolean eglSwapBuffers(EGLDisplay d, EGLSurface s) {
+  if (!current || d != DISPLAY || s != SURFACE)
+    return fail(EGL_BAD_SURFACE);
+  return call(M_swap, ARGS(), NULL, 0) ? EGL_TRUE : fail(EGL_CONTEXT_LOST);
+}
+EGLBoolean eglDestroyContext(EGLDisplay d, EGLContext c) {
+  if (d != DISPLAY || c != CONTEXT || !context)
+    return fail(EGL_BAD_CONTEXT);
+  if (fd >= 0)
+    close(fd);
+  fd = -1;
+  context = current = 0;
+  return EGL_TRUE;
+}
+EGLBoolean eglDestroySurface(EGLDisplay d, EGLSurface s) {
+  if (d != DISPLAY || s != SURFACE || !surface)
+    return fail(EGL_BAD_SURFACE);
+  surface = current = 0;
+  return EGL_TRUE;
+}
+EGLBoolean eglTerminate(EGLDisplay d) {
+  if (d != DISPLAY)
+    return fail(EGL_BAD_DISPLAY);
+  if (context)
+    eglDestroyContext(d, CONTEXT);
+  initialized = surface = 0;
+  return EGL_TRUE;
+}
+EGLBoolean eglReleaseThread(void) {
+  current = 0;
+  return EGL_TRUE;
+}
+__eglMustCastToProperFunctionPointerType eglGetProcAddress(const char *name) {
+#define PROC(fn)                                                                                   \
+  if (!strcmp(name, #fn))                                                                          \
+    return (__eglMustCastToProperFunctionPointerType)fn;
+#include "procs.h"
+  return NULL;
+}

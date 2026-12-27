@@ -1,10 +1,14 @@
 #!/bin/busybox sh
-export PATH=/bin:/sbin:/usr/bin:/usr/sbin HOME=/root TERM=xterm-256color
+export PATH=/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin HOME=/root TERM=xterm-256color
 export PS1='kiln# '
 mount -t devtmpfs devtmpfs /dev
 exec </dev/console >/dev/console 2>&1
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
+mkdir -p /sys/fs/cgroup
+mount -t cgroup2 cgroup2 /sys/fs/cgroup
+mkdir -p /dev/mqueue
+mount -t mqueue mqueue /dev/mqueue
 mkdir -p /dev/pts /dev/shm
 mount -t devpts devpts /dev/pts
 mount -t tmpfs tmpfs /dev/shm
@@ -23,15 +27,26 @@ disk_failed() {
 }
 . /etc/kiln-mounts.sh
 distro=none
+tabs=1
+sessions=0
+hardware=0
 persistent=0
+safe=0
+systemd=0
 for opt in $(cat /proc/cmdline); do
   case "$opt" in
-    kiln.distro=alpine|kiln.distro=debian) distro=${opt#*=} ;;
+    kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=desktop|kiln.distro=toolbox) distro=${opt#*=} ;;
+    kiln.sessions=1) sessions=1 ;;
+    kiln.hardware=1) hardware=1 ;;
+    kiln.tabs=9) tabs=9 ;;
+    kiln.safe=1) safe=1 ;;
+    kiln.systemd=1) systemd=1 ;;
     kiln.persistent=1) persistent=1 ;;
   esac
 done
 if [ "$distro" = none ] && [ -b /dev/vda ]; then
   mount -t ext4 -o sync,noatime /dev/vda /data || disk_failed
+  if [ "$safe" = 0 ]; then
   mkdir -p /data/root /data/home || disk_failed
   chmod 700 /data/root || disk_failed
   mount -o bind /data/root /root || disk_failed
@@ -40,17 +55,45 @@ if [ "$distro" = none ] && [ -b /dev/vda ]; then
     mkdir -p /data/upper/$d /data/work/$d || disk_failed
     mount -t overlay -o "lowerdir=/$d,upperdir=/data/upper/$d,workdir=/data/work/$d" overlay /$d || disk_failed
   done
+  else
+    echo "Recovery mode. Saved files are mounted under /data."
+  fi
   echo KILN_DISK_READY
 fi
 if [ -x /usr/bin/a64 ] && [ -d /proc/sys/fs/binfmt_misc ]; then
   ln -sf /usr/bin/a64 /run/kiln-elf
   mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc &&
-    echo ':aarch64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff:/run/kiln-elf:P' > /proc/sys/fs/binfmt_misc/register
+    echo ':aarch64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff:/run/kiln-elf:PO' > /proc/sys/fs/binfmt_misc/register
 fi
+start_tabs() {
+  [ "$tabs" = 9 ] || return 0
+  for n in 1 2 3 4 5 6 7 8; do
+    tty=/dev/hvc$n
+    [ -c "$tty" ] || continue
+    (
+      printf '\r'
+      while read -r line; do
+        if [ "$distro" = none ]; then
+          setsid -c /bin/sh -i
+        else
+          setsid -c chroot /system /bin/sh -c 'cd /root; exec /bin/sh -i'
+        fi
+        echo 'Press Enter to start another shell.'
+      done
+    ) <"$tty" >"$tty" 2>&1 &
+  done
+}
 hostname kiln
+if [ "$hardware" = 1 ]; then
+  if [ -x /usr/bin/ble-host ]; then /usr/bin/ble-host </dev/null >/run/ble.log 2>&1 & fi
+  if [ -x /usr/bin/kiln-usb ]; then /usr/bin/kiln-usb </dev/null >/run/usb.log 2>&1 & fi
+fi
 if [ "$distro" = none ]; then
+  export SSL_CERT_FILE=/etc/ssl/cert.pem
   kiln_mounts '' || disk_failed
   cd /root
+  if [ "$sessions" = 1 ]; then /usr/bin/sessiond </dev/null >/run/session.log 2>&1 & fi
+  start_tabs
   echo KILN_READY
   setsid cttyhack sh -i
 else
@@ -62,23 +105,111 @@ else
     mount -t tmpfs tmpfs /data || disk_failed
   fi
   upper=/data/$distro
+  if [ "$safe" = 1 ]; then
+    upper=/tmp/recovery
+    mkdir -p /tmp/recovery
+  fi
   mkdir -p /lower /system "$upper/upper" "$upper/work" || disk_failed
   mount -t erofs -o ro "$device" /lower || disk_failed
   mount -t overlay -o "lowerdir=/lower,upperdir=$upper/upper,workdir=$upper/work" overlay /system || disk_failed
   for f in dev sys proc usr/bin/a64 etc/resolv.conf etc/hosts; do
     mount -o bind "/$f" "/system/$f" || disk_failed
   done
+  mount -o bind /sys/fs/cgroup /system/sys/fs/cgroup || disk_failed
+  mount -o bind /dev/shm /system/dev/shm || disk_failed
+  if [ "$safe" = 1 ]; then
+    mkdir -p /system/data
+    mount -o bind /data /system/data || disk_failed
+  fi
   mount -o bind /dev/pts /system/dev/pts || disk_failed
+  if [ "$systemd" = 1 ]; then
+    mount -t tmpfs tmpfs /system/run || disk_failed
+    touch /system/run/busybox
+    export SYSTEMD_PROC_CMDLINE="$(cat /proc/cmdline)"
+  fi
   ln -sf /usr/bin/a64 /system/run/kiln-elf || disk_failed
   for cmd in ps free; do
     [ -x /system/usr/bin/$cmd ] || [ -x /system/bin/$cmd ] || ln -sf /run/busybox /system/usr/bin/$cmd
   done
   mount -o bind /bin/busybox /system/run/busybox || disk_failed
+  if [ -x /usr/bin/ble-test ]; then
+    touch /system/usr/bin/ble-test && mount -o bind /usr/bin/ble-test /system/usr/bin/ble-test || disk_failed
+  fi
   touch /system/usr/bin/webgpu || disk_failed
   mount -o bind /usr/bin/webgpu /system/usr/bin/webgpu || disk_failed
+  mkdir -p /system/usr/local/bin /system/run
+  for pair in /bin/curl:curl /etc/ssl/cert.pem:cert.pem; do
+    target=/system/run/${pair#*:}
+    touch "$target" && mount -o bind "${pair%:*}" "$target" || disk_failed
+  done
+  export SSL_CERT_FILE=/run/cert.pem
+  if [ ! -x /system/usr/bin/curl ] && [ ! -x /system/bin/curl ]; then
+    ln -sf /run/curl /system/usr/local/bin/curl
+  fi
+  if [ -d /opt/arm64/gl ]; then
+    mkdir -p /system/opt/kiln-gl || disk_failed
+    mount -o bind /opt/arm64/gl /system/opt/kiln-gl || disk_failed
+    export PATH=/opt/kiln-gl/bin:$PATH
+    export C_INCLUDE_PATH=/opt/kiln-gl/include LIBRARY_PATH=/opt/kiln-gl/lib
+    export LD_LIBRARY_PATH=/opt/kiln-gl/lib
+    export LIBVA_DRIVER_NAME=kiln LIBVA_DRIVERS_PATH=/opt/kiln-gl/lib/dri
+    export VK_DRIVER_FILES=/opt/kiln-gl/share/vulkan/icd.d/kiln.json
+    export VK_ICD_FILENAMES=$VK_DRIVER_FILES
+  fi
+  if [ "$distro" = alpine ]; then
+    mkdir -p /system/run/commands
+    cp /etc/kiln-install-tool /system/run/install-tool
+    chmod 755 /system/run/install-tool
+    for app in htop jq nano vim python3 git openssl make npm npx node tree; do
+      ln -sf ../install-tool "/system/run/commands/$app"
+    done
+    export PATH=$PATH:/run/commands
+  fi
   kiln_mounts /system || disk_failed
+  if [ "$distro" = desktop ]; then
+    # Persistent upper layers must not retain X11 locks and Unix sockets.
+    mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /system/tmp || disk_failed
+    export DISPLAY=:0
+    chroot /system /usr/local/bin/desktop </dev/null >/system/run/desktop.log 2>&1 &
+  fi
+  if [ "$sessions" = 1 ]; then
+    touch /system/run/sessiond || disk_failed
+    mount -o bind /usr/bin/sessiond /system/run/sessiond || disk_failed
+    chroot /system /run/sessiond </dev/null >/system/run/session.log 2>&1 &
+  fi
   echo KILN_DISK_READY
+  start_tabs
   echo KILN_READY
+  if [ "$systemd" = 1 ]; then
+    export container=kiln
+    # A transient service owns the same local serial console as the other
+    # profiles. Never install this passwordless shell on the persistent disk.
+    units=/system/run/systemd/system
+    mkdir -p "$units/multi-user.target.wants" || disk_failed
+    ln -sf /dev/null "$units/console-getty.service" || disk_failed
+    cat >"$units/kiln-console.service" <<'UNIT'
+[Unit]
+Description=Kiln local console
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+[Service]
+Type=simple
+ExecStart=/bin/sh -i
+WorkingDirectory=/root
+Environment="PS1=kiln# " TERM=xterm-256color HOME=/root
+StandardInput=tty-force
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/hvc0
+TTYReset=yes
+TTYVHangup=yes
+Restart=always
+RestartSec=2s
+UNIT
+    ln -sf ../kiln-console.service "$units/multi-user.target.wants/kiln-console.service" || disk_failed
+    exec chroot /system /lib/systemd/systemd --system --unit=multi-user.target --log-target=console --show-status=yes
+  fi
   setsid cttyhack chroot /system /bin/sh -c 'cd /root; exec /bin/sh -i'
 fi
 sync

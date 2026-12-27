@@ -16,12 +16,12 @@ static bool kernel_io(unsigned operation, void *buffer, u32 offset) {
   return syscall(KILN_PAGES, operation, buffer, offset, 4096) == 0;
 }
 bool start_paging(void) {
-  paging = syscall(KILN_PAGES, 0, 0, 0, 0) == 0;
+  paging = syscall(KILN_PAGES, 0, 0, 0, 0) == 0 && syscall(254,0,0,0,0,0,0)==0;
   return paging;
 }
 static bool writeback(Page *p) {
-  if (p->dirty) {
-    if (!kernel_io(2, p->data, (p->slot - 1) * 4096))
+  if (p->dirty && !p->shared) {
+    if (sv48(3,p,(uintptr_t)p->data,0,PAGE))
       return false;
     p->dirty = false;
   }
@@ -41,7 +41,8 @@ static void forget(Page *p) {
   if (p->slot) {
     unsigned slot = p->slot - 1;
     // If the kernel cannot drop the page, never issue this slot again.
-    if (kernel_io(3, NULL, slot * 4096))
+    if (!sv48(4,p,0,0,0) && (p->shared ?
+        !syscall(254,7,slot,1,0,0,0) : kernel_io(3, NULL, slot * 4096)))
       allocated[slot / 32] &= ~(1u << (slot % 32));
   }
 }
@@ -60,8 +61,16 @@ static unsigned reserve(void) {
 static bool fault(Page *p) {
   if (!paging)
     return false;
-  if (!p->slot && !(p->slot = reserve()))
-    return false;
+  if(!p->slot){
+    p->slot=reserve();
+    if(!p->slot)return false;
+    if(!bind_slot(p)){
+      unsigned i=p->slot-1;
+      allocated[i/32]&=~(1u<<(i%32));
+      p->slot=0;
+      return false;
+    }
+  }
   for (unsigned n = 0; n < CACHE_PAGES * 2; n++) {
     unsigned i = hand++ % CACHE_PAGES;
     Page *old = owner[i];
@@ -77,7 +86,7 @@ static bool fault(Page *p) {
       old->data = NULL;
       owner[i] = NULL;
     }
-    if (!kernel_io(1, frame[i], (p->slot - 1) * 4096))
+    if (sv48(2,p,(uintptr_t)frame[i],0,PAGE))
       return false;
     owner[i] = p;
     p->data = frame[i];
@@ -89,6 +98,7 @@ static bool fault(Page *p) {
 // Host-only sanitizer tests have no Wasm Linux syscall bridge.
 bool start_paging(void) { return true; }
 bool flush_pages(void) { return true; }
+static bool writeback(Page *p){return true;}
 static void forget(Page *p) { free(p->data); }
 static bool fault(Page *p) { return (p->data = calloc(1, PAGE)) != NULL; }
 #endif

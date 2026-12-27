@@ -4,7 +4,7 @@ Linux runs directly as a WebAssembly module. Lowland provides shared memory, CPU
 
 ## Build and run
 
-Use Node 22.22.3+, npm and recent Chrome. The initial build also needs Docker, Git, curl and shasum. Run the repository setup from the project root to compile the kernel and prepare all four profiles, the blank disk and the Lowland sources.
+Use Node 22.22.3+, npm and recent Chrome. The initial build also needs Docker, Git, curl and shasum. Run the repository setup from the project root to compile the kernel and prepare all seven profiles, the blank disk and the Lowland sources.
 
 ```sh
 npm run setup
@@ -13,7 +13,7 @@ npm run serve
 
 Open the loopback URL printed by the server. Try `uname -m`, `cat /proc/version`, `df -h /data` or `echo hi > /root/note`. Scroll up for early kernel messages. To change CPU count or switch profiles, use the selectors. The change restarts the guest after confirmation. Base includes BusyBox, make, Lua and jq. Dev loads a larger archive (about 54 MiB) with Python and Git. Allow at least 1 GiB of guest memory for Dev.
 
-For development, run `npm run dev` from `web/` after setup. File watching is disabled. Restart the development server after changing code. The build and dev scripts copy `vmlinux.wasm`, `init.cpio`, `dev.cpio` `data.img.gz`, `alpine.erofs` and `debian.erofs` from the repository's `build/` directory into `web/public/guest/`.
+For development, run `npm run dev` from `web/` after setup. File watching is disabled. Restart the development server after changing code. The build and dev scripts copy `vmlinux.wasm`, `init.cpio`, `dev.cpio`, `data.img.gz` and the read-only EROFS distribution images from the repository's `build/` directory into `web/public/guest/`.
 
 For static hosting serve all of `web/dist/` over HTTPS or loopback. Serve Wasm as `application/wasm`. The disk template can be served as a raw gzip file or with gzip content encoding. Send both isolation headers:
 
@@ -22,11 +22,21 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-The UI enables a guest package network. The adapter allows HTTPS GET and HEAD requests to the Lowland Wasm package index and APKs at `assets.low.land`, without credentials or redirects. The server's CSP and repository CORS policy must permit these requests. Preinstalled programs run locally. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
+The UI starts offline. Select Internet to use the authenticated server relay, or Packages to enable the Lowland package network. The adapter allows HTTPS GET and HEAD requests to the Lowland Wasm package index and APKs at `assets.low.land`, without credentials or redirects. The server's CSP and repository CORS policy must permit these requests. Preinstalled programs run locally. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
 
 ## Distribution and graphics support
 
 Alpine and Debian use ARM64 ELF programs, translated in userspace on the same directly compiled kernel. Each read-only EROFS image downloads when selected. Only Base and Dev can install packages from Lowland. The UI attaches the browser graphics bridge and virtio-gpu scanout. Try `webgpu info`, `webgpu demo` and `webgpu fb`. See [WebGPU commands](GRAPHICS.md).
+
+## Running programs and connecting devices
+
+Open **Apps** to launch GL, Vulkan, WebGPU and video checks at a guest shell prompt. Use Alt+1 through Alt+9 for separate terminals. Debian X11 opens a graphical screen with xterm, a window manager and a clock. Click the screen to direct keyboard and pointer input to X11. In Ubuntu, turn on systemd under Devices and restart to boot PID 1 with a local administrative console. Allow several minutes.
+
+**Devices** controls output audio, microphone, camera, Web Serial, Web Bluetooth and WebUSB. All hardware connections require an explicit action. Only grant access to a trusted guest. Sound uses ALSA and /dev/dsp. The graphics canvas sends keyboard, mouse and touch records to evdev. Web Serial appears on /dev/hvc9 and uses 115200 baud. Bluetooth LE exposes allowed GATT services, including writes, to the guest. Only one browser-selected device is connected at a time per adapter. Stop the guest to release devices.
+
+[Graphics and video](../graphics/README.md) · [V4L2 camera](../kernel/camera.md) · [USB bridge](../usb/README.md) · [Network](../network/README.md) · [Process API](../sessions/README.md)
+
+The page accepts `?distro=desktop`, `?distro=ubuntu&systemd=1`, `?cpus=2`, `?mem=1024`, `?data=0`, `?safe=1` and `?wisp=wss://server/path/`. ARM64 compilation is always enabled. There is no interpreter switch.
 
 ## Storage
 

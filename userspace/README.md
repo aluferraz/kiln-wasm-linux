@@ -73,9 +73,9 @@ images in `container/images.mjs` as `build/alpine.erofs` and
 `build/debian.erofs`. The builder uses a fixed timestamp and UUID and
 uncompressed data blocks. Two local builds of each image matched byte for byte.
 Docker supplies the filesystem at build time. Guest commands run through
-the Linux Wasm kernel and the ARM64 interpreter in the initramfs.
+the Linux Wasm kernel and the ARM64 JIT runtime in the initramfs.
 
-Stage the interpreter at `build/extra/usr/bin/a64` before building the
+Stage the runtime at `build/extra/usr/bin/a64` before building the
 initramfs. Set `kiln.distro=alpine` or `kiln.distro=debian` in the guest
 kernel arguments and attach the matching read-only EROFS disk as vda.
 For persistence, set `kiln.persistent=1`, attach writable ext4 as vda and
@@ -93,3 +93,9 @@ Run `node --test userspace/test-distros.mjs` after provisioning the host,
 kernel, initramfs, data disk template and both images. The tests boot
 each distribution, check its release and architecture, and reboot with
 a private in-memory copy of the data disk to confirm writes survive.
+
+## Additional images
+
+The default build creates Alpine 3.24, Debian 13, Ubuntu 26.10 with systemd, and a separate Alpine toolbox with Node and Python. The [X11 build](desktop/README.md) creates an additional Debian image. The kernel receives kiln.distro plus kiln.persistent. Ubuntu can launch systemd with kiln.systemd=1. Browsers request nine HVC shells and device helpers. The guest also starts an isolated command service over AF_VSOCK for SDK callers.
+
+Alpine has a final PATH directory with installers for a small allowlist of missing tools. Invoking htop, jq, nano, vim, python3, git, openssl, make, npm, npx, node or tree can trigger apk installation when a NIC is enabled. Normal installed commands take precedence. The signed mirrors can be slow. The offline toolbox avoids fetching the large runtimes at first use.

@@ -368,3 +368,11 @@
  	struct vm_struct *area;
  	void *ret;
  	kasan_vmalloc_flags_t kasan_flags = KASAN_VMALLOC_NONE;
+--- a/mm/Kconfig
++++ b/mm/Kconfig
+@@ -1020,4 +1020,4 @@
+ config NEED_PER_CPU_KM
+-	depends on !SMP || !MMU
++	depends on !SMP || !MMU || WASM
+ 	bool
+ 	default y

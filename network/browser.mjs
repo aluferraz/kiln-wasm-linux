@@ -1,0 +1,67 @@
+export async function browserHost() {
+  const url = new URL('/kiln/network', location.href)
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+  const sockets = new Set()
+
+  function open(request, signal) {
+    signal?.throwIfAborted()
+    if (sockets.size >= 64) throw Error('Too many connections')
+    const ws = new WebSocket(url)
+    sockets.add(ws)
+    ws.binaryType = 'arraybuffer'
+    const hello = Promise.withResolvers()
+    let read, write
+    const close = () => ws.close()
+    const timer = setTimeout(close, 15000)
+    signal?.addEventListener('abort', close, { once: true })
+    ws.onopen = () => ws.send(JSON.stringify(request))
+    ws.onclose = () => {
+      sockets.delete(ws)
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', close)
+      const error = Error('Kiln network relay unavailable or connection refused')
+      hello.reject(error)
+      read?.reject(error)
+      write?.reject(error)
+    }
+    function send(data) {
+      if (ws.readyState !== WebSocket.OPEN) throw Error('Connection closed')
+      ws.send(data)
+    }
+    ws.onmessage = ({ data }) => {
+      clearTimeout(timer)
+      if (request.op !== 'tcp' && request.op !== 'udp') {
+        try { hello.resolve(JSON.parse(data)) } catch (error) { hello.reject(error) }
+        close()
+      } else if (data === 'ready') {
+        hello.resolve({
+          read() {
+            send('read')
+            read = Promise.withResolvers()
+            return read.promise
+          },
+          write(bytes) {
+            send(bytes || 'fin')
+            write = Promise.withResolvers()
+            return write.promise
+          },
+          close,
+        })
+      } else if (write && data === 'ack') {
+        write.resolve()
+        write = null
+      } else if (read && (data === 'fin' || data instanceof ArrayBuffer)) {
+        read.resolve(data === 'fin' ? { done: true } : { value: new Uint8Array(data) })
+        read = null
+      } else close()
+    }
+    return hello.promise
+  }
+  await open({ op: 'probe' })
+  return {
+    resolveDns: name => open({ op: 'dns', name }),
+    connectUdp: target => open({ op: 'udp', ...target }),
+    connect: (target, signal) => open({ op: 'tcp', ...target }, signal),
+    close() { for (const ws of sockets) ws.close() },
+  }
+}

@@ -20,7 +20,7 @@ try {
   }
   await page.goto(process.env.KILN_URL||'http://127.0.0.1:4173/')
   await wait('uid=0(root)')
-  if(process.env.LIVE_APK)await command('apk update && apk add patch && patch --version','GNU patch')
+  if(process.env.LIVE_APK){await page.selectOption('#network','packages');await page.locator('#stop:enabled').waitFor();await wait('uid=0(root)');await command('apk update && apk add patch && patch --version','GNU patch')}
   for(const [profile,text] of [['alpine','ID=alpine'],['debian','ID=debian'],['dev','Python 3.']]){
     const start=performance.now()
     await page.selectOption('#profile',profile)

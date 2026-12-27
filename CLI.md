@@ -42,7 +42,7 @@ is one CPU. Node SDK options include `profile`, `cpus`, `mem`, `packages` and
 node cli.mjs --distro none --packages --run 'apk update'
 ```
 
-The guest is offline by default. The optional adapter permits GET and HEAD
+The guest is offline by default. See [Internet, Wisp and port forwarding](network/README.md) for --net, --net-wisp and --forward. The --packages adapter permits GET and HEAD
 requests to the Lowland wasm32 package index and APK files. The host uses
 HTTPS for those requests. Combining `--no-net` with `--packages` is an error.
 
@@ -104,3 +104,12 @@ node cli.mjs --distro debian --run 'id; ls /usr/bin | wc -l'
 ```
 
 The WebGPU device is provided by the browser UI, not the Node command line. See [graphics](web/GRAPHICS.md).
+
+## Additional systems and features
+
+- `--distro ubuntu` boots Ubuntu 26.10. Add `--systemd` for a real PID 1 service manager and a local tty. This mode has a long startup and cannot be combined with --run.
+- `--distro desktop` boots Debian X11. For interactive graphics, use the browser.
+- `--distro toolbox` boots Alpine 3.24 with packaged ARM64 Node, Python, OpenSSL and other tools. Cold compilation is expensive. npm remains unverified.
+- `--safe` skips saved overlays and makes the disk available for repair. Keep a backup before modifying it.
+- Timed input accepts a delay in braces. Example in Bash or Zsh: `node cli.mjs --input '{2}uname -a\n{1}exit\n'`.
+- The SDK also supports [runtime 9P mounts](network/9p.md) and [independent pipes and PTYs](sessions/README.md). The CLI does not offer a switch to disable JIT.

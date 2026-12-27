@@ -1,0 +1,65 @@
+--- a/arch/wasm/drivers/virtio_wasm.c
++++ b/arch/wasm/drivers/virtio_wasm.c
+@@ -14,6 +14,7 @@
+ #include <linux/virtio_config.h>
+ #include <linux/virtio_ring.h>
+ #include <linux/virtio.h>
++#include <linux/virtio_ids.h>
+ 
+ #define to_virtio_wasm_device(_plat_dev) \
+ 	container_of(_plat_dev, struct virtio_wasm_device, vdev)
+@@ -51,6 +52,33 @@
+ 	memcpy(buf, vw_dev->config + offset, len);
+ }
+ 
++/*
++ * virtio,wasm exposes a byte array as device configuration. virtio-input
++ * uses a synchronous selector window, so keep the immutable capability
++ * records in the tail of that array. Each record is encoded as
++ * [select, subsel, size, ...size bytes]. No extra host calls are needed.
++ */
++static void vw_input_select(struct virtio_wasm_device *dev)
++{
++	u8 *cfg = dev->config;
++	u32 pos = 136;
++
++	cfg[2] = 0;
++	memset(cfg + 8, 0, 128);
++	while (pos + 3 <= dev->config_len) {
++		u8 size = cfg[pos + 2];
++
++		if (!size || size > 128 || pos + 3 + size > dev->config_len)
++			break;
++		if (cfg[pos] == cfg[0] && cfg[pos + 1] == cfg[1]) {
++			cfg[2] = size;
++			memcpy(cfg + 8, cfg + pos + 3, size);
++			break;
++		}
++		pos += size + 3;
++	}
++}
++
+ static void vw_set(struct virtio_device *vdev, unsigned offset, const void *buf,
+ 		   unsigned len)
+ {
+@@ -63,6 +91,9 @@
+ 	}
+ 
+ 	memcpy(vw_dev->config + offset, buf, len);
++	if (vdev->id.device == VIRTIO_ID_INPUT && offset < 2 &&
++	    vw_dev->config_len > 136)
++		vw_input_select(vw_dev);
+ }
+ 
+ static void _notify(void *arg)
+--- a/drivers/tty/hvc/hvc_console.h
++++ b/drivers/tty/hvc/hvc_console.h
+@@ -30,7 +30,7 @@
+  * for the tty device.  Since this driver supports hotplug of vty adapters we
+  * need to make sure we have enough allocated.
+  */
+-#define HVC_ALLOC_TTY_ADAPTERS	8
++#define HVC_ALLOC_TTY_ADAPTERS	16
+ 
+ struct hvc_struct {
+ 	struct tty_port port;

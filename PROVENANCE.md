@@ -1,3 +1,13 @@
+# JIT-only build · 2026-12-27
+
+The kernel remains based on the independent Linux Wasm port pinned below. Additional local source files add process ABI changes, four-level guest translation, kernel shared mappings, input configuration, V4L2 capture and Linux USB/IP and Bluetooth integration. The kernel served at verification was 8,423,740 bytes, SHA-256 0de76e92521d57c6d323d48a5cc9d9fa48637a9d7ed43a81fa4068d594259478. The runtime now builds operation-specific Wasm intrinsics from the pinned Apache-2.0 ARM64 source. The JavaScript block emitter, guest thread bridge, loader changes and page cache integration are original local work. The upstream execution loop is excluded. See arm64/core/NOTICE and arm64/core/LICENSE.
+
+Other additions include ws (MIT), @mercuryworkshop/wisp-js (LGPL-3.0-or-later) and naga-wasm (MIT option), pinned by web/package-lock.json. The build copies notices for the browser libraries. The graphics build uses Khronos headers, Debian's Vulkan loader, libva, libdrm and libvpx build tools. See graphics/README.md, its build scripts and guest-installed notices. Root filesystem contents and application licenses vary by distro. Base image digests are in container/images.mjs and the distro Dockerfiles. Some package installations resolve current signed packages at build time, so byte-identical future rebuilds are not guaranteed.
+
+The public behavior descriptions supplied by the user were used as acceptance criteria. Agent sessions worked on syscall compatibility, guest graphics and devices, and networking and filesystems. The coordinator integrated the runtime, memory model, JIT, process bridge, UI and private deployment. The isolated published reference package was used only for black-box comparisons. The previously documented shared host limitations remain. No claim of clean-room certification or complete redistribution clearance is made. The browser endpoint is private. The public Internet relay is opt-in and accepts the configured Tailscale identity only for remote access.
+
+## Historical provenance
+
 # MMU, ARM64 and WebGPU build · 2026-12-27
 
 Linux 7.1.5-kiln was built from the tombl/linux source pin below with local GPL-2.0 kernel changes in kernel/mmu.patch, kernel/guest-mm.c, kernel/guest-mm.patch and kernel/display.patch. The final kernel is 5,837,372 bytes with SHA-256 f60d8ba878911dbf5650dcf3b9a87459b27f75f9b148f3e5b8fbde8123045dd0. Verified against the static site using Tailscale. The kernel config and tests are in evidence/linux. The Wasm port and machine host are independent upstream dependencies. These are substantial existing components.

@@ -1,0 +1,10 @@
+
+> kiln-linux@0.1.0 test:mmu
+> bash kernel/tests/guest-mm.sh
+
+KILN_READY
+kiln# /check-mm; exit
+guest-mm-test start
+30000000-50000000 rw-p 00000000 00:00 0
+bffff000-c0000000 rwxp 00000000 00:00 0
+guest-mm-test PASS

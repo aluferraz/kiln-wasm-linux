@@ -1,0 +1,35 @@
+#!/run/busybox sh
+# Keep X11 local to the guest. Do not inherit optional EGL overrides for Xvfb.
+set -eu
+export DISPLAY=:0
+unset LD_LIBRARY_PATH
+run=/run/kiln-x11
+/run/busybox mkdir -p "$run"
+if [ -S /tmp/.X11-unix/X0 ]; then
+  echo "An X server is already listening on :0" >&2
+  exit 1
+fi
+Xvfb :0 -screen 0 800x600x24 -nolisten tcp -noreset -extension GLX -extension MIT-SHM >"$run/server.log" 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || :' EXIT
+for i in $(/run/busybox seq 1 120); do
+  if [ -S /tmp/.X11-unix/X0 ]; then break; fi
+  if ! kill -0 "$server" 2>/dev/null; then
+    /run/busybox cat "$run/server.log" >&2
+    exit 1
+  fi
+  /run/busybox sleep 1
+done
+kiln-x11 ready
+xsetroot -solid '#15344b' >"$run/root.log" 2>&1 &
+LC_ALL=C twm -f /etc/kiln-twmrc >"$run/manager.log" 2>&1 &
+kiln-x11 input >"$run/input.log" 2>&1 &
+xclock -norender -name Clock -geometry 194x194+568+36 -bg '#f3ece0' -fg '#163a51' -hands '#b4472b' -update 1 >"$run/clock.log" 2>&1 &
+xterm -fn 9x15 -geometry 53x28+30+36 -bg '#101c2a' -fg '#f3ece0' -title 'Kiln - Debian' >"$run/xterm.log" 2>&1 &
+if [ -e /dev/fb0 ]; then
+  kiln-x11 relay >"$run/display.log" 2>&1 &
+else
+  echo "No framebuffer. Use DISPLAY=:0 kiln-x11 capture /tmp/frame.bgrx"
+fi
+trap - EXIT
+echo "X11 started on DISPLAY=:0."

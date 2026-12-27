@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: memory tree isolates byte storage and rejects invalid paths and cycles
+ok 1 - memory tree isolates byte storage and rejects invalid paths and cycles
+  ---
+  duration_ms: 1.992333
+  type: 'test'
+  ...
+# Subtest: boot 9P mappings preserve interactive hvc0 and support independent SDK commands
+ok 2 - boot 9P mappings preserve interactive hvc0 and support independent SDK commands
+  ---
+  duration_ms: 3388.952375
+  type: 'test'
+  ...
+# Subtest: runtime mount, read-only server enforcement, channel reuse and path checks
+ok 3 - runtime mount, read-only server enforcement, channel reuse and path checks
+  ---
+  duration_ms: 3479.976375
+  type: 'test'
+  ...
+# Subtest: wasm guest launches both static and dynamically linked ARM64 BusyBox
+ok 4 - wasm guest launches both static and dynamically linked ARM64 BusyBox
+  ---
+  duration_ms: 3506.651541
+  type: 'test'
+  ...
+# Subtest: alpine runs its ARM64 programs on the Wasm kernel
+ok 5 - alpine runs its ARM64 programs on the Wasm kernel
+  ---
+  duration_ms: 5393.2705
+  type: 'test'
+  ...
+# Subtest: debian runs its ARM64 programs on the Wasm kernel
+ok 6 - debian runs its ARM64 programs on the Wasm kernel
+  ---
+  duration_ms: 6169.871208
+  type: 'test'
+  ...
+# Subtest: ARM64 working set exceeds the page cache and survives fork
+ok 7 - ARM64 working set exceeds the page cache and survives fork
+  ---
+  duration_ms: 2737.084125
+  type: 'test'
+  ...
+# Subtest: virtio-gpu presents writes to the Linux framebuffer across page boundaries
+ok 8 - virtio-gpu presents writes to the Linux framebuffer across page boundaries
+  ---
+  duration_ms: 2907.305875
+  type: 'test'
+  ...
+# Subtest: Wasm guest binary file helpers preserve permissions and literal paths
+ok 9 - Wasm guest binary file helpers preserve permissions and literal paths
+  ---
+  duration_ms: 3543.428833
+  type: 'test'
+  ...
+# Subtest: runtime requires a block compiler, with no fallback entry point
+ok 10 - runtime requires a block compiler, with no fallback entry point
+  ---
+  duration_ms: 3.75075
+  type: 'test'
+  ...
+# Subtest: register arithmetic and backward branches compile without helpers
+ok 11 - register arithmetic and backward branches compile without helpers
+  ---
+  duration_ms: 1.618666
+  type: 'test'
+  ...
+# Subtest: guest compiles cold code, hot loops, pthreads and shared pages
+ok 12 - guest compiles cold code, hot loops, pthreads and shared pages
+  ---
+  duration_ms: 3035.216792
+  type: 'test'
+  ...
+# Subtest: generated add/sub flags match signed and unsigned arithmetic on boundaries
+ok 13 - generated add/sub flags match signed and unsigned arithmetic on boundaries
+  ---
+  duration_ms: 1.094542
+  type: 'test'
+  ...
+# Subtest: virtiofs read/write, host-side read-only enforcement and containment
+ok 14 - virtiofs read/write, host-side read-only enforcement and containment
+  ---
+  duration_ms: 3007.193667
+  type: 'test'
+  ...
+# Subtest: invalid, overlapping and reserved shares fail before boot
+ok 15 - invalid, overlapping and reserved shares fail before boot
+  ---
+  duration_ms: 3.975292
+  type: 'test'
+  ...
+# Subtest: profile and CPU limits fail before boot
+ok 16 - profile and CPU limits fail before boot
+  ---
+  duration_ms: 0.713542
+  type: 'test'
+  ...
+# Subtest: two online CPUs and optional package adapter
+ok 17 - two online CPUs and optional package adapter
+  ---
+  duration_ms: 2551.10525
+  type: 'test'
+  ...
+# Subtest: developer image includes Python
+ok 18 - developer image includes Python
+  ---
+  duration_ms: 2637.193166
+  type: 'test'
+  ...
+# Subtest: raw ext4 disk survives reopening and rejects conflicting access
+ok 19 - raw ext4 disk survives reopening and rejects conflicting access
+  ---
+  duration_ms: 8951.593833
+  type: 'test'
+  ...
+# Subtest: process sessions preserve PTYs, binary streams, environment and signals
+ok 20 - process sessions preserve PTYs, binary streams, environment and signals
+  ---
+  duration_ms: 2839.061916
+  type: 'test'
+  ...
+# Subtest: offline Wasm CLI separates binary streams, status and cwd
+ok 21 - offline Wasm CLI separates binary streams, status and cwd
+  ---
+  duration_ms: 2420.196958
+  type: 'test'
+  ...
+# Subtest: interactive delayed input and Ctrl-] shutdown
+ok 22 - interactive delayed input and Ctrl-] shutdown
+  ---
+  duration_ms: 5486.772916
+  type: 'test'
+  ...
+# Subtest: deadline, failure to launch and signal statuses
+ok 23 - deadline, failure to launch and signal statuses
+  ---
+  duration_ms: 7415.094458
+  type: 'test'
+  ...
+# Subtest: commands share one guest, preserve bytes and keep argv literal
+ok 24 - commands share one guest, preserve bytes and keep argv literal
+  ---
+  duration_ms: 2474.547
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 40720.899625

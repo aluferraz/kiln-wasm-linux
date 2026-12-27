@@ -1,75 +1,80 @@
 # Kiln · Linux on WebAssembly
 
-Kiln boots Linux 7.1.5-kiln compiled for wasm32. The browser downloads a Wasm kernel and runs it on the client. Linux handles scheduling, virtual memory, filesystems, system calls and virtio devices. The default CLI uses the same kernel. Docker supplies build tools and distribution filesystems only.
+Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the browser and in the Node SDK. The ARM64 runtime **JIT-compiles every executed block**, including cold code. There is no ARM64 interpreter fallback. Linux handles scheduling, file systems, virtual memory and networking. See [execution details](arm64/README.md).
 
-| Profile | Programs | How to start in the CLI |
+| Profile | Userspace | CLI |
 |---|---|---|
-| Base | Linux Wasm BusyBox, Lua, jq, make, curl and apk | `npm start` |
-| Dev | Base with Python 3, Git, OpenSSL and ncurses | `node cli.mjs --profile dev` |
-| Alpine ARM64 | Alpine 3.22 ARM64 filesystem, musl and ash | `node cli.mjs --distro alpine` |
-| Debian ARM64 | Debian 12 slim ARM64 filesystem, glibc and dash | `node cli.mjs --distro debian` |
+| Base | Wasm BusyBox, Lua, jq, make, curl, apk | `npm start` |
+| Dev | Wasm Python, Git, OpenSSL and ncurses | `node cli.mjs --profile dev` |
+| Alpine 3.24 | Alpine ARM64, musl and ash | `node cli.mjs --distro alpine` |
+| Alpine + Node | ARM64 Node, Python, OpenSSL, Git and htop | `node cli.mjs --distro toolbox` |
+| Debian 13 | ARM64 glibc and dash | `node cli.mjs --distro debian` |
+| Ubuntu 26.10 | ARM64 Ubuntu with optional systemd | `node cli.mjs --distro ubuntu --systemd` |
+| Debian X11 | Xvfb, twm, xterm and xclock | Select Debian X11 in the browser |
 
-The kernel runs directly as Wasm in every profile. The ARM64 profiles interpret userspace instructions and translate Linux ABI structures. They run real ELF binaries with a subset of the ARM64 Linux ABI. Some Linux applications require unsupported syscalls, signal handling, threads, shared mappings or graphics APIs. Use trusted workloads.
+## Run
 
-## Build and run
+With a prepared workspace, run `npm run serve` and open http://127.0.0.1:4173/. On a fresh checkout run `npm run setup` first. Building requires macOS or Linux, Git, curl, shasum, Node 22.22.3+, npm and Docker capable of running linux/arm64 images. The kernel, CPU runtime, graphics libraries and disk images are built locally. Docker is not involved in running the built VM. Allow several GB for images and build caches.
 
-Use macOS or Linux with Git, curl, shasum, Node 22.22.3+, npm and Docker capable of running linux/arm64 images. The build was run on Apple silicon. ARM64 execution on x86 requires a configured builder. Initial setup needs network access, several GB of temporary disk and a working C compiler for native tests.
+The page starts offline. Select **Internet** after enabling the relay with `KILN_NETWORK=1 npm run serve`, or supply a trusted Wisp v2 server. The relay opens public IPv4 connections only. Localhost and private ranges are excluded. The browser needs HTTPS away from loopback and cross-origin isolation. See [network configuration](network/README.md).
 
-```sh
-npm run setup
-npm run serve
-```
+Switch between nine Linux shells with Alt+1 through Alt+9. Open **Apps** with ⌘K or Ctrl+Shift+O. Programs run in the active shell, so return to a prompt before using it. The browser uses a local 128 MiB ext4 image with writable overlays. Export backups. To recover, select **Devices → Recovery boot** and restart. In recovery the saved disk is available at /data. Changing profile, restarting or leaving the page stops running processes.
 
-Open http://127.0.0.1:4173/ with a recent Chrome browser. Select a profile and CPU count in the console. The browser uses a local 128 MiB ext4 disk in IndexedDB. Export important files before changing browser profiles, clearing site storage or importing another image. The Base and Dev profiles share writable system overlays. Alpine and Debian have separate writable layers. Stop terminates processes and releases the disk lock. The server shuts down with Ctrl-C.
-
-## Try it in the browser
+## Try these guest commands
 
 ```sh
 uname -a
 cat /proc/version
 webgpu info
-webgpu matmul
 webgpu demo
 webgpu fb
 ```
 
-The WebGPU client exchanges bounded compute and rendering requests over a Linux virtual socket. The fb command instead writes a pattern through Linux DRM and /dev/fb0. The browser presents that framebuffer through WebGPU. Hardware availability depends on the client. See the [graphics protocol and examples](web/GRAPHICS.md).
-
-Try `/opt/arm64/mmcheck` in Base to exercise 6 MiB of ARM64 allocations, eviction, memory protection and fork isolation. Try `python3 --version` in Dev. The Alpine and Debian shells report aarch64. Base and Dev report wasm. Base and Dev support the signed Lowland package repository in the web UI. External network access is restricted.
+In Base or Dev try `gl-demo`, `vk-demo 37` and `va-demo`. On Alpine append `-arm64` to the program name, on Debian or Ubuntu append `-gnu`. See [GPU APIs](graphics/README.md), [graphics commands](web/GRAPHICS.md), [the X11 desktop](userspace/desktop/README.md) and [browser devices](web/README.md).
 
 ## CLI and SDK
 
 ```sh
-node cli.mjs --distro debian --run 'cat /etc/os-release; uname -m'
+node cli.mjs --distro ubuntu --run 'cat /etc/os-release'
 node cli.mjs --data ./work.img --cpus 2 --run 'echo hello > /root/note'
 node cli.mjs --data ./work.img --run 'cat /root/note'
+node cli.mjs --distro alpine --net --run '/run/curl -fsS https://example.com/'
 node cli.mjs --profile dev --run 'python3 -c "print(sum(range(100)))"'
 ```
 
 ```js
-import {createKernel, readGuestFile, writeGuestFile} from './index.mjs'
-const vm = await createKernel({tty:false})
+import {createKernel, MemoryFs} from './index.mjs'
+const files = new MemoryFs()
+const vm = await createKernel({mounts:{'/mnt/result':files}})
 try {
-  await writeGuestFile(vm, '/tmp/value', '41')
-  console.log(await vm.exec('sh', ['-c', 'expr "$(cat /tmp/value)" + 1']))
-  console.log(await readGuestFile(vm, '/tmp/value'))
+  await vm.exec('sh', ['-c','echo hello > /mnt/result/note'])
+  console.log(files.readText('/note'))
+  const child = await vm.spawn('cat', [], {pty:false})
+  const output = new Response(child.stdout).text()
+  const errors = new Response(child.stderr).text()
+  await new Response('from Linux').body.pipeTo(child.stdin)
+  console.log(await output, await errors, await child.ended)
 } finally {
   await vm.stop()
 }
 ```
 
-Node supplies a Wasm host for CLI use. No Docker daemon is needed to run the built system. For the browser the HTTP server only sends static assets. Remote access requires HTTPS and cross-origin isolation. See [CLI options](CLI.md), [browser integration](web/README.md) and [ARM64 details](arm64/README.md).
+See [CLI options](CLI.md), [9P memory shares](network/9p.md), [process sessions](sessions/README.md) and [browser API](web/README.md). Treat guests and mounted directories as trusted. Large programs can start slowly. API subsets and compatibility gaps are detailed in [BLOCKERS.md](BLOCKERS.md).
 
-## Verification
+## Verify
 
 ```sh
 npm test
 npm run test:mmu
 npm run test:network
+npm run test:systemd
+npm run test:desktop
+npm run test:io
 REQUIRE_HARDWARE=1 npm run test:gpu
+node tools/jit-verify.mjs
 npm run bench
 ```
 
-The browser tests use Chrome on macOS or Chromium installed via `cd web && npx playwright install chromium`. The network test reaches the signed package index. The MMU test uses the local kernel builder to compile an independent guest test. With the server running, `node tools/browser-smoke.mjs` checks the actual downloaded kernel and `node tools/live-profiles.mjs` exercises profile switching and persistent reboot. Set KILN_URL to test a private deployment. Test browser contexts have private disposable storage.
+Use recent Chrome on macOS or install Chromium with `cd web && npx playwright install chromium`. Hardware tests use synthetic peripheral fixtures. The GPU test uses an actual adapter and can reject software fallback. Systemd and large desktop workloads may take minutes. Set KILN_URL for the deployed browser smoke and network checks.
 
-[Architecture](ARCHITECTURE.md) · [Performance](BENCHMARK_RESULTS.md) · [Compatibility](COMPATIBILITY_MATRIX.md) · [Provenance](PROVENANCE.md) · [Open issues](BLOCKERS.md)
+[Architecture](ARCHITECTURE.md) · [Performance](BENCHMARK_RESULTS.md) · [Compatibility](COMPATIBILITY_MATRIX.md) · [Provenance](PROVENANCE.md)

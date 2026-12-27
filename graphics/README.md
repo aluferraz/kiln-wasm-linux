@@ -1,0 +1,110 @@
+# Linux OpenGL over virtio-vsock
+
+Run `bash graphics/build.sh` after building the ARM64 toolchain, before
+packaging userspace. The build extracts the Khronos EGL, GL and GLES headers
+from Debian's libglvnd development packages and generates C entry points
+from those prototypes and `web/gl-api.js`. The guest receives a copy of
+the source example under `share/kiln-gl/demo.c`.
+
+The browser must provide WebGL 2 for rendering and WebGPU for the viewer.
+Run `gl-demo` in the base or dev guest, `gl-demo-arm64` on Alpine or
+`gl-demo-gnu` on Debian. Add `--desktop` to request the desktop API and
+supply GLSL 330 core shaders. Each program checks shader compilation, linking,
+VBO upload, uniform dispatch, a triangle draw and two independently read
+pixels. `eglSwapBuffers` presents the pbuffer to Kiln's display.
+
+Applications can include `EGL/egl.h` and `GLES3/gl3.h` and link with
+`-lEGL -lGLESv2` or use the desktop subset via `-lEGL -lGL`. Wasm uses
+static archives in `/usr/lib`. ARM64 uses a shared driver with the standard
+soname aliases, built without a dependency on a particular libc loader.
+
+## Scope
+
+This experimental driver supports one current EGL pbuffer per process,
+up to 1920×1080. It implements the programmable subset of GL exposed by
+WebGL 2, including shader logs, uniforms, textures, framebuffer attachments,
+vertex/index buffers and instanced draws. Desktop GLSL support is limited
+to ES-compatible syntax with a version and precision preamble conversion.
+Use buffer offsets for vertex data and indices. Client-side arrays, arbitrary
+pixel formats, compressed uploads, shared contexts, GLX, fixed-function GL,
+window-system integration and full standards conformance are outside this
+subset. Texture upload and readback currently use unsigned bytes.
+
+The browser accepts up to four independent connections on port 4281.
+Requests use a fixed method table, connection-local object IDs and at most
+8 MiB of payload. The protocol is synchronous. Guest shaders run through
+the browser's WebGL implementation. Use trusted guest workloads, since
+expensive shaders or repeated resource allocations can exhaust GPU time or
+memory. Hardware acceleration depends on browser and adapter settings.
+
+After preparing web assets, run `node web/gl.test.js` from the repository
+root. Set `GL_PROFILE=alpine` or `GL_PROFILE=debian` to exercise dynamic
+ARM64 linking and `GL_INIT=build/init.cpio` to test a freshly built image.
+
+## Vulkan compute
+
+The build also installs `libvulkan.a` for Linux Wasm and an ARM64 compute
+ICD, `libkiln_vk.so`, with an ICD manifest, standard C headers and source
+examples. The base and dev examples use `vk-demo 37`. Run
+`vk-demo-arm64 37` on Alpine or `vk-demo-gnu 37` on Debian. The argument
+changes the input values. The program compiles against the ordinary Vulkan
+API. The build uses glslangValidator to turn `vector.comp` into SPIR-V.
+The guest records a dispatch, submits it, waits for completion, and checks
+every output element against a CPU expression.
+
+The Wasm archive and Alpine shared library expose Vulkan entry points
+directly. The glibc demo uses the upstream Debian bookworm ARM64 Vulkan
+loader 1.3.239.0-1 packaged in `/opt/kiln-gl/lib/gnu`. The loader finds
+the driver through `VK_DRIVER_FILES`. The test includes a negative control
+that hides this manifest for one process. The loader's license and the
+Khronos headers' license are installed in `share/licenses/kiln-gl`.
+
+Port 4282 handles WebGPU adapter discovery and synchronous compute jobs.
+The browser translates guest SPIR-V with naga-wasm and creates a WebGPU
+compute pipeline. The shader must use entry point `main` and fit the WGSL
+feature set. Each dispatch supports up to 65,536 workgroups in total,
+1 MiB of SPIR-V, and eight 4-byte-aligned uniform or storage buffer
+bindings in set 0 totaling up to 8 MiB. Buffers must have independent,
+non-overlapping ranges. Avoid write-only storage declarations because
+WebGPU requires readable storage buffers. The implementation copies data
+at queue submission and completion, with a single coherent memory type.
+Pipeline compilation errors may surface at submission.
+
+This Vulkan 1.0 subset supports primary command buffers, compute pipelines,
+host-visible allocations, descriptor sets and synchronous completion.
+It lacks graphics pipelines, images, presentation, semaphores, asynchronous
+queue execution, push constants, specialization constants, extensions,
+and a conformance claim. It cannot run applications requiring the complete
+Vulkan API. The WebGL and Vulkan tests share `web/gl.test.js`.
+
+## VA-API decoding through WebCodecs
+
+Run `va-demo` in Base or Dev, `va-demo-arm64` on Alpine, or `va-demo-gnu`
+on Debian or Ubuntu. These applications open `/dev/dri/card0` and use
+libva API calls to submit a keyframe followed by a dependent frame for
+both VP8 and VP9 Profile 0. They compare all three decoded I420 planes
+against the original synthetic patterns and verify a directly mapped
+surface. The build-time encoder uses Debian libvpx to create the packets.
+No external video is required.
+
+The glibc executable uses Debian's upstream libva and libva-drm 2.17
+loaders in `/opt/kiln-gl/lib/gnu`. They select `kiln_drv_video.so`
+through `LIBVA_DRIVER_NAME=kiln` and
+`LIBVA_DRIVERS_PATH=/opt/kiln-gl/lib/dri`. The Alpine client links
+directly to the same driver. The Wasm build supplies static archives.
+C clients can include `va/va.h` and `va/va_drm.h` and link with
+`-lva-drm -lva`.
+
+Each display supports one active VLD context. Submit complete coded frame
+packets, including the uncompressed frame header, in
+`VASliceDataBufferType` buffers. The backend concatenates these and
+decodes them synchronously using the browser's VideoDecoder over port
+4283. WebCodecs owns the reference frames. The driver accepts even
+dimensions up to 1920×1080 and compressed packets up to 4 MiB, with
+one visible frame per submission. The browser may use a software decoder.
+`vaGetImage` downloads the full decoded surface, while `vaDeriveImage`
+maps its storage directly. Applications that provide only stripped slices
+or require display presentation, other image formats, encoders, video
+filters, DMA-BUF export, or explicit reference management need additional
+implementation. `web/gl.test.js` exercises the decoder along with the
+graphics and compute drivers.

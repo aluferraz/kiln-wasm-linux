@@ -37,7 +37,7 @@ const server = createServer(async (req, res) => {
     if (extname(file) === '.html')
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://assets.low.land; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://assets.low.land wss:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       )
     const info = await stat(file)
     if (!info.isFile()) return res.writeHead(404).end()
@@ -53,8 +53,15 @@ const server = createServer(async (req, res) => {
     else res.destroy()
   }
 })
+let closeRelay
+if (process.env.KILN_NETWORK === '1') {
+  if (address !== '127.0.0.1') throw Error('The network relay requires loopback binding')
+  const users = new Set((process.env.KILN_USERS || '').split(',').map(user => user.trim()).filter(Boolean))
+  const { installRelay } = await import('./network/relay.mjs')
+  closeRelay = installRelay(server, { port, hostname: process.env.KILN_HOST, users })
+}
 server.listen(port, address, () =>
   console.log('Kiln listening on http://' + address + ':' + port),
 )
 for (const signal of ['SIGINT', 'SIGTERM'])
-  process.on(signal, () => server.close())
+  process.on(signal, () => { closeRelay?.(); server.close() })

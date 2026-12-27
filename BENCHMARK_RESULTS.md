@@ -1,16 +1,19 @@
-# Linux Wasm, MMU and WebGPU measurements
+# JIT-only Linux measurements · 2026-12-27
 
-Tested on Apple silicon macOS with Node 22.22.3 and Chrome, 2026-12-27. The same Mac hosted the site and ran the isolated browser contexts. The live client requested the original HTTP address, followed its HTTPS redirect and booted a real kernel. Network time from other machines can differ.
+Apple silicon Mac, Node 22.22.3 and Chrome. The hosting Mac was also the browser client for the private HTTPS measurements. Other workloads were running. Results include host overhead.
 
-| Workload | Samples | Median | Slowest |
+| Workload | Samples | Median | Tail |
 |---|---:|---:|---:|
-| Browser Base navigation to root identity | 5 | 1,371 ms | 1,383 ms |
-| CLI lifecycle including invocation and disposal | 5 plus discarded warmup | 2,217 ms | 2,397 ms |
+| Browser Base navigation to guest root identity over Tailscale | 3 | 2,369 ms | 2,425 ms maximum |
+| Fresh Base CLI invocation through shutdown | 5 plus warmup | 2,506 ms | 3,219 ms maximum |
+| Command over vsock in a running Base guest | 50 plus warmup | 125 ms | 183 ms p95 |
 
-The CLI completed 0.445 fresh invocations per second. The browser and CLI both missed the one-second median target. Single profile switches on the live site reached a shell in 1,151 ms for Alpine, 2,327 ms for Debian and 2,103 ms for Dev. Each profile retained a test file across reboot. These individual timings are illustrative.
+A deterministic ARM64 integer loop ran through six compiled basic blocks, retiring 8,000,074 instructions. The guest invocation took 122 ms including process creation and I/O. Its 64-bit output was 748b1260ef498e34. The build has no interpreter mode for a same-version A/B comparison. See [JIT test results](evidence/jit/opt-jit.json).
 
-Chrome reported Apple Metal 3 with isFallbackAdapter false. GPU vector addition and rectangular matrix multiplication matched CPU calculations. Readback of a 313×209 Mandelbrot render gave 1,472 colors. A second test exercised the guest AF_VSOCK client, AArch64 memory test, Linux DRM output and WebGPU canvas. These are functional GPU checks. No GPU speedup claim is made.
+An independent boot test confirmed that systemd was PID 1 and that multi-user.target was active. That test took 241.5 seconds. This does not certify every service. Cold execution of large applications is expensive because all code is compiled before first use. An npm version query exceeded the 350-second retest deadline. The subsecond cold boot and 30 commands per second goals remain unmet.
 
-See [current evidence](evidence/linux/) for samples and logs. Earlier evidence directories reflect different builds. Reproduce using npm run bench, npm run warm, npm run test:gpu and RUNS=5 node tools/browser-smoke.mjs.
+The browser GPU test reported Apple Metal 3 with isFallbackAdapter false. Compute results matched CPU calculations. Framebuffer, EGL, GLES and GL readback, Vulkan SPIR-V compute, and VP8 and VP9 frame checks were functional tests. No relative GPU performance claim is made.
 
-Fifty repeated commands on one guest measured 392 ms median and 411 ms p95. In a separate 26.18-second run, two submitters completed 43 verified payloads totaling 364,308 bytes, including recovery after two child deaths. The command channel serialized the requests. This yielded 1.64 payloads per second. Neither the 30/s goal nor a long-duration soak is satisfied.
+See [measurements](evidence/jit/), [hardware and CPU runtime tests](evidence/wasm/arm64-runtimes.log), and [open issues](BLOCKERS.md). The measurements span validation builds in the same run, including the final cache optimization. Reproduce with npm run bench, npm run warm, node tools/jit-verify.mjs and RUNS=3 node tools/browser-smoke.mjs.
+
+The last bounded stress run used two submitters for 12.3 seconds, verified 67 binary transfers totaling 897,600 bytes and recovered from two child process kills. This is 5.45 transfers/second. The Node exec queue orders calls, while spawn supports independent sessions.

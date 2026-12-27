@@ -23,3 +23,11 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 
 - R12 requires direct Wasm kernel execution with Linux MMU mappings, real unmodified ARM64 ELF execution, and verified isolation across fork. Test kernel page faults and copy-on-write separately from the interpreter's page cache.
 - R13 requires WebGPU compute and render commands from the guest, hardware-adapter identification, known arithmetic results, and verification that a Linux framebuffer write reaches the browser. Broader 3D API compatibility remains tracked under R11.
+
+## JIT and application acceptance
+
+- R14 requires first-use compilation for all ARM64 execution. Reject a disabled JIT. Verify the required compiler import, absence of the old fetch loop and interpreter symbols, and results from cold and hot programs.
+- R15 requires separate Node and browser network checks with DHCP, DNS, public TCP/UDP, Wisp and a private authenticated deployment. Reject access to local and reserved destinations via the public relay.
+- R16 requires Ubuntu 26.10 running systemd as PID 1 with an active multi-user.target. Check the service manager directly.
+- R17 requires independent PTYs and pipes, nine web terminals, real X11 clients, evdev, sound, capture, serial and explicitly authorized peripheral adapters. Record simulated-device coverage separately.
+- R18 requires guest GL and GLES programs with shader execution and pixel readback, a Vulkan loader and SPIR-V compute, and VA-API decoding on WebCodecs. Record any API subsets.

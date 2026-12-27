@@ -6,12 +6,13 @@ const source = '../build/wasm-distro/packages/lowland'
 await mkdir(dir, {recursive:true})
 
 await copyFile(source + '/LICENSE', dir + 'lowland.LICENSE')
+await copyFile('node_modules/@mercuryworkshop/wisp-js/LICENSE', dir + 'wisp-js.LICENSE')
 for (const pkg of ['xterm', 'addon-fit']) {
   await copyFile('node_modules/@xterm/' + pkg + '/LICENSE', dir + pkg + '.LICENSE')
 }
 
 // Avoid rewriting TypeScript modules while a CLI guest is loading them.
-const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:1'
+const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:2'
 if (await readFile('.lowland/.version', 'utf8').catch(() => '') !== stamp) {
 await cp(source + '/src', '.lowland', {recursive:true, filter: file => !file.endsWith('.test.ts')})
 // Use Vite's TS pipeline instead of invoking the upstream Nix/TypeScript build.
@@ -32,12 +33,17 @@ await patch('machine/boot.ts', 'new URL("../../vmlinux.wasm", import.meta.url)',
 await patch('machine/boot.ts', '  cpus: number;', '  cpus: number;\n  maxPages?: number;')
 await patch('machine/boot.ts', '      KERNEL_MEMORY_MAXIMUM_PAGES,', '      options.maxPages ?? KERNEL_MEMORY_MAXIMUM_PAGES,')
 
+await patch('machine/wasm.ts', 'const supported_user_module_imports = new Set([', 'const supported_user_module_imports = new Set([\n  "kiln\\0run\\0function",')
+await patch('machine/wasm.ts', 'return new Map([', 'return new Map([\n    ["kiln\\0run", "i32,i32,i32,i32,i32->i32"],')
+await patch('machine/worker.ts', 'import { platform }', 'import { compiler } from "../../recompiler.js"\nimport { platform }')
+await patch('machine/worker.ts', 'env: { memory: context.memory },', 'env: { memory: context.memory },\n      kiln: { run: compiler(context.memory, () => created) },')
 await writeFile('.lowland/.version',stamp)
 }
 if (!process.argv.includes('--host')) {
   for (const file of ['LICENSE','NOTICE']) await copyFile('../arm64/core/'+file,dir+'a64.'+file)
+  await copyFile('node_modules/naga-wasm/LICENSE-MIT', dir+'naga.LICENSE')
   await copyFile('../arm64/musl.COPYRIGHT',dir+'musl.COPYRIGHT')
-  for (const file of ['vmlinux.wasm','init.cpio','dev.cpio','data.img.gz','alpine.erofs','debian.erofs']) {
+  for (const file of ['vmlinux.wasm','init.cpio','dev.cpio','data.img.gz','alpine.erofs','debian.erofs','ubuntu.erofs','desktop.erofs','toolbox.erofs']) {
     await copyFile('../build/' + file, dir + file)
   }
 }

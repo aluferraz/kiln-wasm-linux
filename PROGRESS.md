@@ -1,3 +1,14 @@
+# JIT-only runtime · 2026-12-27
+
+1. Replaced the initial hot-block prototype with mandatory first-use translation. Removed the ARM64 instruction interpreter loop, verified the compiled runtime and rejected an explicit JIT opt-out. Fixed counter timing, worker cache release and shared-page atomic stores.
+2. Added kernel Sv48-format translation, file and anonymous shared mappings, guest pthreads, futex waits/requeue, signal frames and expanded file, process, event and network support. Earlier PID 1 failures exposed per-CPU aliasing, hidden runtime paths and an early AT_EXECFD capture. Corrected these and verified Ubuntu multi-user.target.
+3. Built upstream ARM64 Alpine 3.24, Debian 13, Ubuntu 26.10, Debian X11 and Alpine tools images. Validated ordinary ARM64 programs, including stock Node, Python and OpenSSL. Corrected argv storage ordering after a fault in npm. A later test still exceeded the time limit.
+4. Deployed authenticated Internet mode, added Wisp v2, 9P shares, guest PTY and pipe supervision, and verified a CLI startup timeout fix. Added recovery boot and a browser application launcher.
+5. Added GL, Vulkan compute and VA-API bridges, X11 relay, nine terminals, sound, input, camera and selected-device integrations. Tests did not claim physical peripherals. The final URL served the expected kernel and passed guest WebGPU, GL, Vulkan and network checks.
+6. Updated evidence, requirements, limitations and the task graph. Earlier results below are historical. Current measurements are in evidence/jit.
+
+## Superseded milestones
+
 # Linux MMU and GPU release · 2026-12-27
 
 - Compiled a 4 KiB page Wasm Linux with real page tables and demand paging. The first MMU boot failed when the tty driver tried to access noncontiguous vmalloc memory. Added a bounded contiguous allocation path. Fixed an anonymous reservation failure using MAP_NORESERVE. Replaced LZ4 EROFS images with uncompressed EROFS after kernel decompression encountered an unsupported alias.

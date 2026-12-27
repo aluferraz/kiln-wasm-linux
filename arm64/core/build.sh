@@ -21,18 +21,20 @@ else
 fi
 tar -xzf "$archive" -C build --strip-components=1 "arm64emu-user-$rev/src/core"
 src=build/src/core
-# Keep upstream license, reset, conditions and fetch/execute loop. Drop
+# Keep upstream license, reset and condition utilities. Drop the fetch loop,
 # file-based profiling and per-instruction diagnostics from the Wasm build.
 {
     echo '/* Modified for Wasm: removed diagnostic and profiling code. */'
-    sed -n '1,26p;120,154p;195,225p' "$src/cpu.c" | sed '/step_debug/d; /stdlib.h/d'
+    sed -n '1,26p;120,154p' "$src/cpu.c" | sed '/step_debug/d; /stdlib.h/d'
 } > build/cpu.c
+python3 lower.py
 if [ -z "${AR:-}" ]; then
     if command -v llvm-ar >/dev/null; then AR=llvm-ar; else AR=ar; fi
 fi
-for unit in build/cpu.c "$src/decode.c" "$src/sysreg.c" "$src/exec_fpsimd.c" bridge.c multiply.c; do
+for unit in build/cpu.c build/integer.c "$src/sysreg.c" build/vector.c bridge.c multiply.c; do
     obj=build/$(basename "$unit" .c).o
     ${CC:-clang} -Iprivate -I. -I"$src" ${CFLAGS:-} -U__SIZEOF_INT128__ \
         -DA64_FMA_DERIVE_FORCE -fno-math-errno -c "$unit" -o "$obj"
 done
-$AR rcs build/libarm64.a build/cpu.o build/decode.o build/sysreg.o build/exec_fpsimd.o build/bridge.o build/multiply.o
+rm -f build/libarm64.a
+$AR rcs build/libarm64.a build/cpu.o build/integer.o build/sysreg.o build/vector.o build/bridge.o build/multiply.o

@@ -1,0 +1,47 @@
+{
+  "bootMs": 2396,
+  "absent": [
+    "cpu_step",
+    "exec_a64",
+    "exec_fpsimd",
+    "kiln_step"
+  ],
+  "observations": [
+    {
+      "file": "hot",
+      "ms": 122,
+      "output": "748b1260ef498e34",
+      "counters": [
+        "kiln jit blocks=6 retired=8000074"
+      ]
+    },
+    {
+      "file": "share",
+      "ms": 325,
+      "output": "shared anonymous and file mappings passed",
+      "counters": [
+        "kiln jit blocks=260 retired=3954",
+        "kiln jit blocks=357 retired=4696"
+      ]
+    },
+    {
+      "file": "mmcheck",
+      "ms": 393,
+      "output": "AArch64 signals, files, events, socket messages and pidfd exec passed\nAArch64 demand paging, eviction and fork isolation passed",
+      "counters": [
+        "kiln jit blocks=127 retired=49709",
+        "kiln jit blocks=137 retired=63586"
+      ]
+    },
+    {
+      "file": "threads",
+      "ms": 266,
+      "output": "threads: total=4000 mutex=4000 tls=99,21,24",
+      "counters": [
+        "kiln jit blocks=150 retired=112506",
+        "kiln jit blocks=162 retired=112592",
+        "kiln jit blocks=478 retired=6271"
+      ]
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import {listenGL} from './gl.js'
 import {displayDevice} from './display.js'
 import {vsockDevice} from './.lowland/machine/index.ts'
 import {createGPU} from './gpu.js'
@@ -71,7 +72,7 @@ export function gpuChannel({canvas, onStatus, onRender}) {
         latest=null
         try{
           await gpu.execute({...frame,op:'frame'})
-          if(!closed)onRender('Linux framebuffer')
+          if(!closed)onRender(frame.title || 'Linux framebuffer')
         }catch(err){
           if(err.message!=='WebGPU is busy')throw err
           latest??=frame
@@ -82,6 +83,9 @@ export function gpuChannel({canvas, onStatus, onRender}) {
       if(!closed)onStatus(null)
     }finally{ rendering=false }
   }
+  const gl=listenGL(device,frame=>{
+    if(!closed){latest={...frame,title:'OpenGL'};void drain()}
+  })
   const display=displayDevice(frame=>{
     if(closed)return
     if(first){
@@ -97,6 +101,7 @@ export function gpuChannel({canvas, onStatus, onRender}) {
     close() {
       if(closed)return
       closed=true
+      gl.close()
       listener.close()
       pending?.then(gpu=>gpu.close()).catch(()=>{})
     }
