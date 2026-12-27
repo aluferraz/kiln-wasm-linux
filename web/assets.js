@@ -47,3 +47,4 @@ if (!process.argv.includes('--host')) {
     await copyFile('../build/' + file, dir + file)
   }
 }
+if (!process.argv.includes('--host')) await copyFile('../build/chiaki.erofs',dir+'chiaki.erofs').catch(e=>{if(e.code!=='ENOENT')throw e})

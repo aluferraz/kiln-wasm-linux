@@ -43,6 +43,28 @@ static int futex_guest(u64 *x){
   unsigned cmd=x[1]&127;
   u32 mask=cmd==9||cmd==10?(u32)x[5]:UINT_MAX;
   if(!mask||x[0]%4)return -EINVAL;
+  if (cmd == 5) {
+    // FUTEX_WAKE_OP compares the pre-update signed word. Keep the update
+    // and both wake decisions indivisible to translated threads.
+    if (x[4]%4 || (int)x[2]<0 || (int)x[3]<0) return -EINVAL;
+    u32 code=x[5], op=(code>>28)&7, cmp=(code>>24)&15;
+    if(op>4 || cmp>5) return -ENOSYS;
+    u32 arg=(int)(code<<8)>>20;
+    if(code>>31) arg=1u<<(arg&31);
+    int ref=(int)(code<<20)>>20;
+    execution_lock();
+    u32 old;
+    if(!copyin(&old,x[4],4)){execution_unlock();return -EFAULT;}
+    u32 value=op==0?arg:op==1?old+arg:op==2?old|arg:op==3?old&~arg:old^arg;
+    if(!copyout(x[4],&value,4)){execution_unlock();return -EFAULT;}
+    int v=(int)old;
+    bool second=cmp==0?v==ref:cmp==1?v!=ref:cmp==2?v<ref:
+                cmp==3?v<=ref:cmp==4?v>ref:v>=ref;
+    int n=wake(x[0],x[2],UINT_MAX);
+    if(second)n+=wake(x[4],x[3],UINT_MAX);
+    execution_unlock();
+    return n;
+  }
   if (cmd == 3 || cmd == 4) {
     // musl's condition variable broadcast transfers waiters from the
     // barrier to the associated mutex. Their Wasm wait address is local

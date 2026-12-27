@@ -38,7 +38,7 @@ function graphicsStatus(info){
   status.title=info?.description||''
 }
 function showGraphics(title){
-  el('#scene').textContent=profile==='desktop'&&title==='Linux framebuffer'?'Debian · X11':title
+  el('#scene').textContent=['desktop','chiaki'].includes(profile)&&title==='Linux framebuffer'?'Debian · X11':title
   preview.hidden=false
 }
 let busy = false
@@ -81,7 +81,8 @@ for(const id of ['audio','mic','serial','camera','ble','usb']){
     finally{button.disabled=!machine}
   }
 }
-let network = 'offline'
+let network = profile==='chiaki'?'internet':'offline'
+el('#network').value=network
 const wisp = new URL(location.href).searchParams.get('wisp')
 if (wisp) {
   el('#network').add(new Option('Wisp', 'wisp'))
@@ -140,11 +141,11 @@ async function stop() {
 }
 async function boot() {
   status('Booting')
-  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',desktop:'Debian X11'})[profile]
+  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',chiaki:'Chiaki-ng · Debian X11',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
-  const hint={dev:'Loading Python and Git…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
+  const hint={dev:'Loading Python and Git…',chiaki:'Loading Chiaki-ng on Debian X11 (851 MiB)…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
   terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
@@ -155,12 +156,12 @@ async function boot() {
   graphics=gpuChannel({canvas:el('#gpuOutput'),onStatus:graphicsStatus,onRender:showGraphics})
   ble=listenBLE(graphics.device,{onChange:on=>pressed('ble',on)})
   usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
-  if(profile==='desktop')closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
+  if(['desktop','chiaki'].includes(profile))closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
     args:['kiln.tabs=9','kiln.hardware=1'],vsock:graphics.device,safe:el('#safe').checked,systemd,
-    memoryMiB:params.has('mem')?Number(params.get('mem')):undefined,
+    memoryMiB:params.has('mem')?Number(params.get('mem')):profile==='chiaki'?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     network: network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
     onOutput: data => terminal.write(data),
@@ -278,7 +279,8 @@ function launcher(){
   ]
   if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
   if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
-  if(profile==='desktop')programs.unshift(['New X terminal','xterm &'],['X clock','xclock &'],['Calculator','xcalc &'])
+  if(profile==='chiaki')programs.unshift(['Chiaki-ng','chiaki-ng --opengl &'],['Chiaki log','tail /run/kiln-x11/chiaki.log'])
+  if(['desktop','chiaki'].includes(profile))programs.unshift(['New X terminal','xterm &'],['X clock','xclock &'],['Calculator','xcalc &'])
   if(profile==='base'||profile==='dev')programs.unshift(['JIT and memory self-test','/opt/arm64/mmcheck'],['Lua','lua'])
   if(profile==='ubuntu')programs.unshift(['Service status','systemctl is-system-running'])
   for(const option of el('#profile').options)if(option.value!==profile)

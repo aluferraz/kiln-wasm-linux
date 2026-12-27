@@ -9,7 +9,7 @@ extern int linux_syscall(int,int,int,int,int,int,int);
 #define check(c) do { if(!(c)){msg("FAILED at line " STR(__LINE__) ": " #c "\n"); sc(93,1,0,0); __builtin_trap();} }while(0)
 static unsigned char data[4096], checkdata[4096];
 static char maps[4096];
-static const unsigned last=0x20000000-4096;
+static const unsigned last=0x40000000-4096;
 static void child(int arg) {
   check(arg==42);
   check(mm(1,checkdata,0,4096)==0);

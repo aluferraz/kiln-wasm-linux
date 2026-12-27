@@ -40,3 +40,9 @@ Final local run passed all 24 Node test assertions/subtests reported by the test
 ## 2026-12-27 • Remote Play
 
 Built a static ARM64 Chiaki-ng client, deployed /chiaki.html and verified real PS5 standby discovery in Chrome. Twelve network and protocol checks passed plus an isolated Chrome media test. The initial color check used an unspecified video matrix. Specifying SMPTE 170M metadata on the generated clip produced the expected red pixel and the Opus clip scheduled 960 samples. Offline guest tests exercised failed registration and stream shutdown. Real pairing and gameplay remain open.
+
+## Original Chiaki-ng Linux application
+
+Built and deployed the chiaki profile from the checksum-verified upstream ARM64 AppImage. Enabled Xvfb GLX and Mesa software rendering, enlarged the private backing reservation, and implemented and tested FUTEX_WAKE_OP. Precomputed DejaVu and QML caches in an offline ARM64 container and reduced retained Wasm instances in browser workers. A local instrumented Chrome run rendered the original client in Kiln. The release is experimental. See BENCHMARK_RESULTS.md for the difference between shell readiness, window decorations and application content.
+
+The separate Debian xterm and xclock input regression passed in 93.68 seconds. It covers the input bridge only. The diagnostic Chiaki-ng window later went black. The final deployed service responded ready over HTTPS. Kept the GUI marked partial.

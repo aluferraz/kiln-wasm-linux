@@ -27,7 +27,7 @@ extern void invalidate_code(void);
 #else
 static void invalidate_code(void){}
 #endif
-enum { VALID = 8, MAX_PAGES = 131072, MAX_VIRTUAL = 524288, TABLE_BYTES = 32 * 1024 * 1024 };
+enum { VALID = 8, MAX_PAGES = 262144, MAX_VIRTUAL = 524288, TABLE_BYTES = 32 * 1024 * 1024 };
 static size_t mapped, tables = 1; // Include the static root.
 
 #include "sv48.inc"

@@ -12,6 +12,13 @@ static void handler(int sig, const int *info, void *context) {
   }
 }
 static void syscall_tests(void) {
+  // FUTEX_WAKE_OP_PRIVATE, ADD -1 followed by OR (1 << 5).
+  unsigned gate=0, counter=4;
+  check(call(98,(word)&gate,133,1,1,(word)&counter,0x10fff004)==0);
+  check(counter==3);
+  check(call(98,(word)&gate,133,1,1,(word)&counter,0xa0005003)==0);
+  check(counter==35);
+  check(call(98,(word)&gate,133,1,1,(word)&counter+1,0)==-22);
   word act[4] = {(word)handler, 4, 0, 0};
   check(call(134, 10, (word)act, 0, 8, 0, 0) == 0);
   check(sc(129, sc(172, 0, 0, 0), 10, 0) == 0);

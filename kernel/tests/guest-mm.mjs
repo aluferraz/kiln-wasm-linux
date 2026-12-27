@@ -38,7 +38,7 @@ const vm = await bootMachine({
 try {
   await vm.closed
   assert.ok(selected, 'Requested kernel was not selected')
-  assert.match(output, /^30000000-50000000 rw-p /m, output)
+  assert.match(output, /^30000000-70000000 rw-p /m, output)
   assert.match(output, /^guest-mm-test PASS$/m, output)
   assert.doesNotMatch(output, /FAILED|Kernel panic|WARNING:|BUG:/, output)
   console.log(output.trim())

@@ -152,9 +152,12 @@ export function emitBlock(words,address,lower) {
 }
 
 export function compiler(memory,instance){
-  const blocks=new Array(32768)
+  // Each worker retains Wasm instances for its own hot blocks. Bound
+  // aggregate browser memory when Qt starts many guest threads.
+  const browserWorker=typeof WorkerGlobalScope!=='undefined'
+  const blocks=new Array(browserWorker?8192:32768)
   const versions=new Int32Array(blocks.length)
-  const tags=new Array(16384)
+  const tags=new Array(blocks.length/2)
   let insertion=0
   // A mapping change invalidates the in-process PC cache. Reuse a compiled
   // module only when the complete block and its location match byte for byte.

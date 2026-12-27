@@ -2,7 +2,7 @@
 
 ## Linux and memory
 
-Linux 7.1.5 is compiled to wasm32 with Clang and wasm-ld. The kernel's 4 KiB page tables and demand allocation run in WebAssembly. Lowland maps CPU workers and device queues to the host. Kernel patches add a private Linux-backed 512 MiB process arena, 4 KiB page growth accounting, boot argument handling and a bounded direct-map allocator for vmalloc. The kernel can grow physical WebAssembly memory in 64 KiB units.
+Linux 7.1.5 is compiled to wasm32 with Clang and wasm-ld. The kernel's 4 KiB page tables and demand allocation run in WebAssembly. Lowland maps CPU workers and device queues to the host. Kernel patches add a private Linux-backed 1 GiB process arena, 4 KiB page growth accounting, boot argument handling and a bounded direct-map allocator for vmalloc. The kernel can grow physical WebAssembly memory in 64 KiB units.
 
 The guest ARM64 layer uses a second four-level translation scheme. Syscall 254 walks 512-entry Sv48-format tables in a separate COW mapping. Logical page numbers index Linux VMAs. The runtime checks page permissions, keeps a writeback cache for private pages and uses Linux shared mappings for shared transfers. Private dirty pages are flushed before fork. This is software translation within a wasm32 kernel. [ARM64 internals](arm64/README.md) and [kernel tests](kernel/tests/README.md) describe the split.
 
@@ -27,3 +27,5 @@ Linux DRM supports a virtio-gpu scanout and framebuffer writes. EGL, GL and GLES
 ## Remote Play
 
 The [browser client](userspace/chiaki/README.md) runs the direct LAN transport of libchiaki in a disposable ARM64 guest process. Its stdin carries pairing data or controller input. Framed stdout delivers session state, keys and compressed media for WebCodecs. Pairings live in a tab-local map. The Tailscale relay has optional per-user, address-specific discovery grants. The host does not run a native streaming client.
+
+The chiaki profile has its own Debian overlay. An Xvfb display with GLX and guest Mesa softpipe runs the Linux executable from the official ARM64 AppImage. The X11 bridge feeds the browser framebuffer and forwards input. The guest does not use the separate library client. See [the build instructions](userspace/chiaki-gui/README.md).

@@ -20,3 +20,5 @@ The latest SDK comparison matched 12 of 14 observations. Base reports wasm inste
 See [evidence](evidence/jit/) and [limits](BLOCKERS.md).
 
 R19 is partial. Chrome to Kiln to PS5 standby discovery passed. Synthetic H.264 and Opus playback passed. PS4 hardware, successful pairing, live video, audio and controller round trips remain unverified.
+
+R20 is partial. Chrome rendered [the upstream Qt screen](evidence/chiaki/linux-gui.png) on the Kiln Debian desktop in a local diagnostic run. Input inside Chiaki-ng, pairing and gameplay remain unverified. The X11 display clips part of the window. The app uses software OpenGL.

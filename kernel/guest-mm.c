@@ -12,7 +12,7 @@
 #include <linux/uaccess.h>
 
 #define GUEST_BASE 0x30000000UL
-#define GUEST_SIZE SZ_512M
+#define GUEST_SIZE SZ_1G
 
 enum guest_op { GUEST_MAP, GUEST_LOAD, GUEST_STORE, GUEST_DISCARD };
 

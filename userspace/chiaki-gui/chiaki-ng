@@ -1,0 +1,8 @@
+#!/bin/sh
+export FONTCONFIG_FILE=/etc/fonts/chiaki.conf
+export LANG=C.UTF-8 DISPLAY=:0 XDG_RUNTIME_DIR=/tmp/chiaki-runtime
+mkdir -pm700 "$XDG_RUNTIME_DIR"
+unset VK_DRIVER_FILES VK_ICD_FILENAMES LD_LIBRARY_PATH LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
+export QT_X11_NO_MITSHM=1 QML_DISK_CACHE_PATH=/opt/chiaki-cache LP_NUM_THREADS=1 SDL_AUDIODRIVER=alsa
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe
+exec /opt/chiaki/usr/bin/chiaki "$@"

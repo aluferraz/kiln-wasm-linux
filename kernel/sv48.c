@@ -16,7 +16,7 @@
 #define TABLE_AREA 0x20000000UL
 #define TABLE_BYTES (64UL << 20)
 #define PHYSICAL 0x30000000UL
-#define RAM_BYTES (512UL << 20)
+#define RAM_BYTES (1024UL << 20)
 #define VALID_BIT 1ULL
 #define READ_BIT 2ULL
 #define WRITE_BIT 4ULL

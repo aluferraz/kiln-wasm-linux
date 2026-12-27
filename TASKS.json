@@ -523,6 +523,15 @@
       ],
       "status": "partial",
       "accept": "Launch guest, decode media, forward controls, test actual console"
+    },
+    {
+      "id": "chiaki-desktop",
+      "owner": "root",
+      "status": "partial",
+      "depends": [
+        "chiaki-relay"
+      ],
+      "accept": "R20 Original Linux Qt desktop renders and accepts input, then verify playback"
     }
   ]
 }

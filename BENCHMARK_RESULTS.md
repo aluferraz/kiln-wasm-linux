@@ -21,3 +21,7 @@ The last bounded stress run used two submitters for 12.3 seconds, verified 67 bi
 ## R19 • 2026-12-27
 
 Two Chrome status checks over the authenticated HTTPS tailnet deployment took 1,955 ms and 2,171 ms from clicking Check status to guest shutdown and UI reactivation. The second used UDP push and checked the discovery reply. Both included booting the 384 MiB, two-CPU Wasm Linux guest and running ARM64 libchiaki. These measurements do not measure gameplay latency or sustained frame rate.
+
+The original application test is distinct from R19. The first browser build loaded an 850 MiB guest image and launched /opt/chiaki/usr/bin/chiaki. A two-CPU trial showed only the X11 background for over six minutes. Kernel checks passed with a 1 GiB backing range in a 384 MiB guest. The reservation is sparse.
+
+After generating the font and QML caches, Chrome showed Chiaki-ng content after about 8.5 minutes in a local diagnostic run (two guest CPUs, 2048 MiB, temporary overlay, 8192 translated blocks and 4096 tags per worker). The screenshot is in evidence/chiaki/linux-gui.png. Observed the empty title bar several minutes before the first populated screen. The tailnet run reached Linux in 13.57 seconds and produced a blank framed window after 353.7 seconds. A screenshot size threshold incorrectly counted the title as app content. The test now excludes window edges. The final deployment uses the diagnostic cache sizes without instrumentation. These measurements give no evidence of interactive frame rate.

@@ -2,7 +2,7 @@
 
 Run `bash kernel/tests/guest-mm.sh` after building the kernel, initramfs and Lowland host. To test a different image, pass a path as the first argument. The script uses the local `kiln-kbuild:llvm19` image with networking disabled to build a freestanding Wasm program. It appends a new cpio archive in memory and selects the requested image for this Node process. The browser bundle and default initramfs stay unchanged.
 
-The program imports the kernel's syscall function directly. It checks that the 384 MiB guest can reserve a private 512 MiB range without preallocating every page. It verifies zero initialization, first and last pages, unaligned transfers across page boundaries, malformed requests, discard and parent/child copy-on-write. The Node harness also checks the Linux VMA reported by `/proc/self/maps`.
+The program imports the kernel's syscall function directly. It checks that the 384 MiB guest can reserve a private 1 GiB range without preallocating every page. It verifies zero initialization, first and last pages, unaligned transfers across page boundaries, malformed requests, discard and parent/child copy-on-write. The Node harness also checks the Linux VMA reported by `/proc/self/maps`.
 
 ## Private wasm32 ABI
 
@@ -19,6 +19,6 @@ The reservation uses Linux anonymous memory, so pages consume physical memory wh
 
 ## ARM64 translation
 
-Syscall 254 manages separate Sv48-format tables in Linux anonymous pages. It reserves 64 MiB of sparse page-table storage. Four 9-bit indices select one 64-bit entry per level. Leaf PPNs address the 512 MiB backing reservation. Linux handles inherited PTE storage through fork, page faults and COW. The software cache retains the hot working set; shared pages use direct kernel reads and writes. An atomic compare/commit operation checks for conflicting updates and repeats the JIT operation on contention. Guest addresses above the 48-bit range are refused.
+Syscall 254 manages separate Sv48-format tables in Linux anonymous pages. It reserves 64 MiB of sparse page-table storage. Four 9-bit indices select one 64-bit entry per level. Leaf PPNs address the 1 GiB backing reservation. Linux handles inherited PTE storage through fork, page faults and COW. The software cache retains the hot working set; shared pages use direct kernel reads and writes. An atomic compare/commit operation checks for conflicting updates and repeats the JIT operation on contention. Guest addresses above the 48-bit range are refused.
 
 Run `node tools/jit-verify.mjs` for actual AArch64 programs exercising those mappings, including shared file data, atomics across fork, condition variables and thread-local storage.
