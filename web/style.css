@@ -217,3 +217,4 @@ select { border: 1px solid #ccccc8; background: #fff; padding: 9px 10px; border-
 #workspace:has(#preview:not([hidden]) :is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput):not([hidden])) + .tools {display:none}
 #preview:has(:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput):not([hidden])) {flex:1;min-height:0}
 #preview:has(:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput):not([hidden])) canvas {flex:1}
+#isoSetup {width:min(440px,92vw);padding:24px;border:none;border-radius:16px} #isoSetup button {margin-top:20px} #isoSetup::backdrop {background:#111a}

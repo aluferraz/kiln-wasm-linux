@@ -101,6 +101,16 @@ int main(int argc, char **argv) {
   glViewport(0, 0, w, h);
   glClearColor(.04f, .08f, .16f, 1);
   glClear(GL_COLOR_BUFFER_BIT);
+  if (offscreen && argc > 2 && !strcmp(argv[2], "--stress")) {
+    // Force several pipeline drains and verify that scissor state and
+    // draw ordering survive the final synchronous pixel read.
+    glEnable(GL_SCISSOR_TEST);
+    for (int i = 0; i < 128; ++i) {
+      glScissor(i * 4, 1, 4, h - 2);
+      glDrawArrays(GL_TRIANGLES, 0, 3);
+    }
+    glDisable(GL_SCISSOR_TEST);
+  }
   glDrawArrays(GL_TRIANGLES, 0, 3);
   unsigned char center[4] = {0}, edge[4] = {0};
   glReadPixels(w / 2, h / 2, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, center);

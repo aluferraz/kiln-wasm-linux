@@ -1,0 +1,25 @@
+{
+  bootMs: 2142.349999964237,
+  r: {
+    stdout: 'OpenGL ES 3.0 Kiln (WebGL 2 subset) / WebKit WebGL\n' +
+      'center 255 102 51 edge 10 20 41 error 0x0\n' +
+      'GLES readback passed\n',
+    stderr: '',
+    exitCode: 0,
+    signal: null
+  },
+  frames: [
+    {
+      frames: 1,
+      draws: 129,
+      renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)'
+    }
+  ],
+  events: [
+    [
+      'context',
+      'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)'
+    ]
+  ],
+  pixel: [ 255, 102, 51, 255 ]
+}

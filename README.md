@@ -12,6 +12,7 @@ Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the br
 | Alpine + Node | ARM64 Node, Python, OpenSSL, Git and htop | `node cli.mjs --distro toolbox` |
 | Debian 13 | ARM64 glibc and dash | `node cli.mjs --distro debian` |
 | Ubuntu 26.10 | ARM64 Ubuntu with optional systemd | `node cli.mjs --distro ubuntu --systemd` |
+| [Ubuntu Desktop ISO](userspace/canonical/README.md) | Canonical 26.10 ARM64 files, experimental GNOME Wayland, partial graphics and severe latency | Open `/?distro=ubuntu-iso` and choose the ISO |
 | [Ubuntu Desktop](userspace/ubuntu-gui/README.md) | Ubuntu 26.10 desktop packages with a JWM session | Open `/?distro=ubuntu-gui` |
 | Debian X11 | Xvfb, twm, xterm and xclock | Select Debian X11 in the browser |
 

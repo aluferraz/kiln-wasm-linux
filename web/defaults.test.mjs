@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import {cpuCount,initialNetwork} from './defaults.js'
 
 test('scale guest CPU count within the supported limits and respect overrides',()=>{
+  assert.equal(cpuCount(null,16,'ubuntu-iso'),2)
+  assert.equal(cpuCount(null,2,'ubuntu-iso'),1)
+  assert.equal(cpuCount('4',16,'ubuntu-iso'),4)
   for(const [host,expected] of [[1,1],[2,1],[4,2],[7,3],[8,4],[16,8],[32,8],[undefined,2],[0,2]]){
     assert.equal(cpuCount(null,host),expected)
     assert.equal(cpuCount('99',host),expected)

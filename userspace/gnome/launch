@@ -3,10 +3,12 @@
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_FILENAMES LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
 export LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000
-export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
+if ! command -v dbus-daemon >/dev/null; then export PATH=/run/kiln-gnome:$PATH; fi
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
+export NO_AT_BRIDGE=1 GIO_USE_VFS=local
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
-mkdir -p /run/dbus
+mkdir -p /run/dbus /run/systemd
 install -d -m700 -o ubuntu -g ubuntu "$XDG_RUNTIME_DIR"
 if [ ! -s /etc/machine-id ]; then dbus-uuidgen > /etc/machine-id; fi
 if ! busctl --system --no-pager list >/dev/null 2>&1; then
@@ -15,6 +17,8 @@ if ! busctl --system --no-pager list >/dev/null 2>&1; then
     runuser -u messagebus -- dbus-daemon --system --fork --nopidfile
 fi
 if ! busctl --system --no-pager status org.freedesktop.login1 >/dev/null 2>&1; then
+    mkdir -p /var/lib/systemd/linger
+    touch /var/lib/systemd/linger/ubuntu
     /usr/lib/systemd/systemd-logind &
     gdbus wait --system --timeout 60 org.freedesktop.login1
 fi
@@ -24,9 +28,20 @@ if [ "${KILN_GNOME_GPU:-0}" = 1 ]; then
         ln -sf "/opt/kiln-gl/lib/$lib" /run/kiln-egl/
     done
 fi
+# Headless Kiln has no PipeWire capture node. Do not start a second
+# SpiderMonkey VM for the screen recorder on the session bus.
+if [ -e /run/busybox ]; then
+    services=/run/kiln-session-services
+    mkdir -p "$services"
+    /run/busybox ln -sf /usr/share/dbus-1/services/*.service "$services/"
+    /run/busybox rm -f "$services/org.gnome.Shell.Screencast.service"
+    /run/busybox sed "s|<standard_session_servicedirs */>|<servicedir>$services</servicedir>|" /usr/share/dbus-1/session.conf >/run/kiln-session.conf
+fi
 cd /home/ubuntu
 exec runuser -u ubuntu -- sh -ec '
-    dbus-daemon --session --fork --address="$DBUS_SESSION_BUS_ADDRESS"
+    bus=--session
+    if [ -s /run/kiln-session.conf ]; then bus=--config-file=/run/kiln-session.conf; fi
+    dbus-daemon "$bus" --fork --address="$DBUS_SESSION_BUS_ADDRESS"
     if [ "${KILN_GNOME_GPU:-0}" = 1 ]; then
         export LD_LIBRARY_PATH=/run/kiln-egl
     else

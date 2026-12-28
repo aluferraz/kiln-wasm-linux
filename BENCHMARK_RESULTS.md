@@ -69,3 +69,11 @@ Chrome on the Mac selected the Apple Metal 3 hardware adapter. The final Tailsca
 The terminal drag test requested a 160-pixel move and measured 160.43 guest pixels after viewport scaling, with three visible layers, 13 additional GPU submissions and 1,945,584 additional uploaded bytes over the test interval. This includes unrelated changes such as cursor blinking. Xvfb may send redundant damage on movement.
 
 The independent surfaceless ARM64 EGL test drew to a 1024×640 offscreen framebuffer and reported its expected center pixel in the guest and browser ([255,102,51,255] RGBA). The GNOME Shell process connected to Metal through WebGL 2 and initialized a virtual monitor but produced no verified desktop frame in the eight-minute diagnostic window. See evidence/gpu-windows.
+
+### Official Ubuntu 26.10 ARM64 media, Chrome, Apple M3 Max
+
+Two disposable browser boots with two virtual CPUs reached the SDK shell in 1.984 and 2.262 seconds (2 GiB configured, local File, excluding verification of the full download). Both surfaceless guest EGL probes produced the expected center RGBA [255,102,51,255] via ANGLE Metal. The probe uses its own surface. Neither result measures GNOME readiness. The static distribution smoke test opened Chiaki-ng's Qt view in 57.578 s with zero missing files and six simultaneous requests. These results are from a development machine under concurrent load.
+
+Before GL command pipelining, Chrome with 3072 MiB on this Mac showed the first cursor-only frame at 474.537 s on one CPU and 518.127 s on two CPUs with worker profiling active. The next captured frames at 675.133 s and 610.401 s showed a partial panel and clock. The pointer position changed. Another motion on one CPU produced no frame within 1000 ms. GNOME is unusable at these timings. Concurrent processes, profiling and different initramfs revisions prevent attributing the difference solely to CPU count. The updated driver completed a separate 129-draw EGL test with correct center and edge colors, without establishing a desktop speedup.
+
+The two-CPU run presented a third frame at 656.556 s. [Single-CPU panel screenshot](evidence/ubuntu-iso/partial-panel.png). The final static build regression reached Qt in 58.606 s. [Site checks](evidence/ubuntu-iso/site.txt) and [GL probe](evidence/ubuntu-iso/egl.txt).

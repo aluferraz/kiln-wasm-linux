@@ -45,6 +45,30 @@ function endLaunch(){
   clearTimeout(launchTimer)
   launch.hidden=true
 }
+function watchGnome(vm){
+  const waiting=()=>machine===vm&&!menuReady&&!launch.hidden
+  async function check(){
+    if(!waiting())return
+    try{
+      const {stdout}=await vm.exec('/run/busybox',['tail','-c','4096','/run/desktop.log'],{signal:AbortSignal.timeout(10000)})
+      if(!waiting())return
+      if(/Failed to start state machine|Failed to start GNOME|a64: fault/.test(stdout)){
+        status('GNOME error')
+        launch.querySelector('strong').textContent='GNOME reported a startup failure'
+        detail.textContent='Open Apps → GNOME log for details. The Linux console remains available.'
+        return
+      }
+      detail.textContent=stdout.includes('Using Wayland display')?
+        'Wayland is listening. Waiting for the first GNOME Shell frame.':
+        'Linux is ready. Starting the Ubuntu session bus and Mutter.'
+    }catch{
+      if(!waiting())return
+      detail.textContent='Waiting for a response from Linux. GNOME has not displayed a frame.'
+    }
+    if(waiting())launchTimer=setTimeout(check,20000)
+  }
+  launchTimer=setTimeout(check,15000)
+}
 function watchLaunch(vm){
   const waiting=()=>vm===machine && !menuReady && !launch.hidden
   if(menuReady)return
@@ -93,11 +117,28 @@ function showGraphics(title){
 let busy = false
 let started
 const params=new URL(location.href).searchParams
+if(el('#profile option[value="ubuntu-gui"]'))el('#profile').add(new Option('Ubuntu ISO · GNOME lab','ubuntu-iso'))
+let isoFile
+function chooseISO(){
+  return new Promise(resolve=>{
+    const dialog=el('#isoSetup'),field=el('#isoFile')
+    field.value=''
+    const finish=file=>{dialog.close();resolve(file)}
+    dialog.oncancel=e=>{e.preventDefault();finish(null)}
+    el('#isoCancel').onclick=()=>finish(null)
+    field.onchange=()=>finish(field.files[0])
+    dialog.showModal()
+  })
+}
 let profile = [...el('#profile').options].some(x=>x.value===params.get('distro'))?params.get('distro'):'base'
 el('#profile').value=profile
-let cpus=cpuCount(params.get('cpus'),navigator.hardwareConcurrency)
-el('#cpus').title='Auto uses half of '+(navigator.hardwareConcurrency||'unknown')+' available logical processors, up to 8'
-el('#cpus').value=String(cpus)
+let requestedCPUs=params.get('cpus'),cpus
+function selectCPUs(){
+  cpus=cpuCount(requestedCPUs,navigator.hardwareConcurrency,profile)
+  el('#cpus').title='Auto uses half of '+(navigator.hardwareConcurrency||'unknown')+' available logical processors, up to '+(profile==='ubuntu-iso'?2:8)
+  el('#cpus').value=String(cpus)
+}
+selectCPUs()
 el('#safe').checked=params.get('safe')==='1'
 el('#systemd').checked=params.get('systemd')==='1'
 const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrimary:(cols,rows)=>machine?.resize(cols,rows),ready:()=>!!machine&&!busy})
@@ -178,6 +219,8 @@ function release(){
   closeUbuntu?.();closeUbuntu=null
   ubuntuSurface=null
   el('#gnomeOutput').hidden=true
+  delete el('#gnomeOutput').dataset.frames
+  delete el('#gnomeOutput').dataset.draws
   el('#ubuntuCPU').hidden=true
   el('#ubuntuOutput').hidden=true
   delete el('#ubuntuOutput').dataset.frames
@@ -258,7 +301,7 @@ function status(text) {
   el('#status').className = text.toLowerCase()
 }
 function controls() {
-  for (const button of document.querySelectorAll('button:not(#directSetup button),select')) button.disabled = busy
+  for (const button of document.querySelectorAll('button:not(#directSetup button):not(#isoSetup button),select')) button.disabled = busy
   el('#stop').disabled = busy || !machine
   el('#restart span').textContent = machine ? 'Restart' : 'Start'
   tools.forEach(button => button.disabled = busy || !machine)
@@ -283,7 +326,7 @@ async function run(action) {
   controls()
   try { await action() }
   catch (error) {
-    if (!machine) { release(); status('Failed') }
+    if (!machine) { release(); isoFile=null; status('Failed') }
     terminal.writeln('\r\n' + error.message)
   } finally {
     busy = false
@@ -298,6 +341,11 @@ async function stop() {
   try { await vm.sync() } finally { await vm.stop() }
 }
 async function boot() {
+  const fromISO=profile==='ubuntu-iso'
+  if(fromISO && !isoFile){
+    isoFile=await chooseISO()
+    if(!isoFile){status('Stopped');return}
+  }
   if(network==='direct'&&!consoleIP){
     consoleIP=await askConsole()
     if(!consoleIP)network=el('#network').value='offline'
@@ -313,23 +361,23 @@ async function boot() {
   terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
-  el('#gpuStatus').textContent=profile==='ubuntu-gui'?'Checking GPU':navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
+  el('#gpuStatus').textContent=(profile==='ubuntu-gui'||fromISO)?'Checking GPU':navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
   release()
-  showQt.textContent=profile==='ubuntu-gui'?'Show Ubuntu desktop':'Show Chiaki-ng'
-  if(profile==='ubuntu-gui'){
+  showQt.textContent=(profile==='ubuntu-gui'||fromISO)?'Show Ubuntu desktop':'Show Chiaki-ng'
+  if(profile==='ubuntu-gui'||fromISO){
     launch.querySelector('strong').textContent='Starting Ubuntu Desktop'
-    detail.textContent='Loading the Linux image and starting X11…'
+    detail.textContent=fromISO?'Checking the Ubuntu ISO and starting Wayland…':'Loading the Linux image and starting X11…'
     launch.hidden=false
   }
   if(profile==='chiaki'){
     launch.querySelector('strong').textContent='Opening Chiaki-ng'
-    detail.textContent='Loading the Linux image and starting the guest…'
+    detail.textContent=fromISO?'Checking the Ubuntu ISO and starting Wayland…':'Loading the Linux image and starting the guest…'
     launch.hidden=false
   }
   io=browserIO({target:el('#gpuOutput'),onSerialChange:connected=>pressed('serial',connected)})
   camera=cameraDevice({onChange:enabled=>pressed('camera',enabled)})
-  const gnome=profile==='ubuntu-gui' && params.get('gnome')==='1'
-  if(gnome)el('#system').textContent='Linux 7.1.5 · Ubuntu 26.10 · GNOME experiment'
+  const gnome=fromISO || (profile==='ubuntu-gui' && params.get('gnome')==='1')
+  if(gnome)el('#system').textContent=fromISO?'Ubuntu 26.10 ISO · Kiln kernel':'Linux 7.1.5 · Ubuntu 26.10 · GNOME experiment'
   const monitor=gnome?{
     canvas:el('#gnomeOutput'),
     event(type,data){
@@ -343,6 +391,7 @@ async function boot() {
       const canvas=this.canvas
       canvas.dataset.frames=stats.frames
       canvas.dataset.draws=stats.draws
+      el('#scene').title=stats.renderer+' · '+stats.frames+' frames · '+stats.draws+' draws'
       if(menuReady)return
       ubuntuSurface=canvas
       menuReady=true
@@ -351,7 +400,7 @@ async function boot() {
       canvas.hidden=false
       el('#scene').textContent='GNOME · Wayland'
       preview.hidden=false
-      status('Running')
+      status('Wayland')
       canvas.focus()
     }
   }:undefined
@@ -394,10 +443,11 @@ async function boot() {
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
     args:['kiln.tabs=9','kiln.hardware=1',...(gnome?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
-    memoryMiB:params.has('mem')?Number(params.get('mem')):['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
-    storage:params.get('data')==='0'?false:'persistent', profile, cpus,
+    memoryMiB:params.has('mem')?Number(params.get('mem')):fromISO?3072:['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
+    storage:params.get('data')==='0'?false:'persistent', profile:fromISO?'ubuntu-gui':profile, cpus,
+    ubuntuISO:fromISO?isoFile:undefined,
     onDownload: ({received,loaded})=>{
-      if(['ubuntu-gui','chiaki'].includes(profile)&&!machine&&!launch.hidden)
+      if((fromISO||['ubuntu-gui','chiaki'].includes(profile))&&!machine&&!launch.hidden)
         detail.textContent='Loading Linux · '+(received/1048576).toFixed(1)+' MiB in '+loaded+' chunks'
     },
     network: network==='direct'?{consoleIP}:network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
@@ -423,7 +473,8 @@ async function boot() {
   if(!systemd)await vm.write('uname -srmo; id\r')
   status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
   if(profile==='chiaki')watchLaunch(vm)
-  if(profile==='ubuntu-gui'&&!menuReady){
+  if((profile==='ubuntu-gui'||fromISO)&&!menuReady){
+    if(gnome)watchGnome(vm)
     status(gnome?'Starting GNOME':'Starting X11')
     detail.textContent=gnome?'Starting the experimental GNOME Wayland compositor. Check /run/desktop.log for progress.':'Linux is ready. The desktop will open automatically. You can use the shell while it starts.'
   }
@@ -445,7 +496,9 @@ el('#profile').onchange = event => {
   }
   run(async () => {
     await stop()
+    isoFile=null
     profile = next
+    selectCPUs()
     await boot()
   })
 }
@@ -472,7 +525,8 @@ el('#cpus').onchange = event => {
   }
   run(async () => {
     await stop()
-    cpus = next
+    requestedCPUs=String(next)
+    selectCPUs()
     await boot()
   })
 }
@@ -526,7 +580,13 @@ function launcher(){
   ]
   if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
   if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
-  if(profile==='ubuntu-gui'){
+  if(profile==='ubuntu-iso'||(profile==='ubuntu-gui'&&params.get('gnome')==='1')){
+    const session='runuser -u ubuntu -- env -u LD_LIBRARY_PATH -u VK_DRIVER_FILES -u VK_ICD_FILENAMES '+
+      'XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '+
+      'WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME GDK_BACKEND=wayland '
+    programs.unshift(['Files · Nautilus',session+'nautilus --new-window /home/ubuntu >/run/files.log 2>&1 &',null,true],
+      ['GNOME log','/run/busybox tail -60 /run/desktop.log'],['Files log','/run/busybox tail -30 /run/files.log'])
+  }else if(profile==='ubuntu-gui'){
     const apps=[['Terminal','kiln-terminal'],['Files','xfe /home/ubuntu'],['Text editor','xfwrite'],['Clock','xclock'],['Calculator','xcalc']]
     programs.unshift(...apps.map(([label,cmd])=>[label,'runuser -u ubuntu -- env -u LD_LIBRARY_PATH '+cmd+' &',null,true]))
   }
@@ -555,7 +615,7 @@ function launcher(){
           tabs.write(cmd+'\r')
           desktopCanvas().focus()
         }else{
-          if(profile==='ubuntu-gui' && !preview.hidden)el('#hidePreview').click()
+          if((profile==='ubuntu-gui'||profile==='ubuntu-iso') && !preview.hidden)el('#hidePreview').click()
           tabs.write(cmd+'\r')
           tabs.focus()
         }

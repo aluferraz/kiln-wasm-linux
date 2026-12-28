@@ -615,7 +615,27 @@
       ],
       "status": "partial",
       "accept": "R28 GNOME shell rendering and input verified under Wasm",
-      "verified": "Mutter reached hardware GL and Wayland setup. No shell frame."
+      "verified": "Mutter rendered the top bar and moved the pointer on ISO media. The next motion missed the one-second redraw test."
+    },
+    {
+      "id": "ubuntu-media",
+      "owner": "root",
+      "depends": [
+        "ubuntu-gui"
+      ],
+      "status": "done",
+      "accept": "R29 Signed ISO layers, verified guest binaries and file retained after browser reload"
+    },
+    {
+      "id": "ubuntu-gnome-session",
+      "owner": "root",
+      "depends": [
+        "ubuntu-media",
+        "gnome-gpu"
+      ],
+      "status": "blocked",
+      "accept": "R29 Ubuntu Shell frame, virtual input and Nautilus latency under Kiln",
+      "verified": "Wayland, logind UID, GPU panel and clock. Multithreaded fork rejected by arch/wasm. Nautilus process observed without a usable window."
     }
   ]
 }

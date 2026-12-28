@@ -35,3 +35,7 @@ R25 passed the Ubuntu 26.10 desktop, graphical shell, file manager, mouse and Ba
 
 R27 passed in Chrome on Apple M3 Max via Metal, including live Linux windows, XShape, widget damage, movement and close. The fallback is tested separately. Application-side X11 drawing is still CPU-based.
 R28 is partial. The native ARM64 GNOME input test and the Wasm guest surfaceless framebuffer test passed independently. No usable GNOME desktop was verified under Kiln.
+
+R29 • Official Ubuntu Desktop 26.10 ARM64 ISO | Verified manifest and filesystem layers, interactive shell, GNOME and Nautilus executables, isolated persistent overlay after reload, Mutter 51 Wayland socket, independent hardware EGL probe. Full desktop and file management responsiveness pending. No installer, GDM or native kernel boot.
+
+R28/R29 update • Partial compositor output verified on the ISO profile via ANGLE Metal. Top bar, time and pointer visible. One-second redraw failed, icons and wallpaper incomplete, Nautilus window unverified. The earlier no-frame observation concerns the container-based profile.

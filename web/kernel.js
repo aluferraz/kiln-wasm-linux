@@ -1,3 +1,4 @@
+import {ubuntuLayers} from './canonical.js'
 import {processAPI} from './process.js'
 import {chunkStore,fetchParts} from './chunks.js'
 import {androidHost,isAndroid} from '../android/host.js'
@@ -10,7 +11,7 @@ import {vsockDevice,bootMachine, bootConsole, blockDevice, consoleDevice, entrop
 import {openDisk} from './storage.js'
 export {exportDisk, importDisk, resetDisk, diskSize} from './storage.js'
 
-export async function createKernel({ onOutput, onDownload, onNetworkUnavailable, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
+export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkUnavailable, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
   if ((!globalThis.crossOriginIsolated && !isAndroid()) || typeof SharedArrayBuffer === 'undefined') {
     throw Error('Shared memory is unavailable. Use localhost or HTTPS with COOP and COEP headers.')
   }
@@ -30,8 +31,14 @@ export async function createKernel({ onOutput, onDownload, onNetworkUnavailable,
     if(!res.ok)throw Error('Cannot load init.cpio (HTTP '+res.status+')')
     return new Uint8Array(await res.arrayBuffer())
   })()
-  let root,store
-  if (distro) {
+  let root,store,media=[]
+  if(ubuntuISO){
+    if(profile!=='ubuntu-gui')throw Error('ISO boot requires the Ubuntu GUI profile')
+    const layers=await ubuntuLayers(ubuntuISO,onDownload)
+    store={close(){for(const layer of layers)layer.close()}}
+    media=layers.map(layer=>blockDevice(layer))
+    args=[...args,'kiln.distro=ubuntu-iso','kiln.gnome=1','kiln.persistent='+(storage?'1':'0')]
+  }else if (distro) {
     store=await chunkStore(new URL('./guest/'+profile+'.erofs.json',document.baseURI),{onProgress:onDownload})
     try{
       const header=new Uint8Array(4096)
@@ -97,7 +104,7 @@ export async function createKernel({ onOutput, onDownload, onNetworkUnavailable,
       plugins: [
         bootConsole(new WritableStream({write})), tty, entropyDevice(),
         ...(disk ? [blockDevice(disk)] : []),
-        ...(root ? [root] : []),
+        ...(root ? [root] : media),
         ...(net ? [net.plugin] : []), ...plugins,
       ],
     })

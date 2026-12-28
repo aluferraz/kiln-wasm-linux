@@ -39,6 +39,44 @@ static int transfer(void *buf, size_t n, int sending) {
   }
   return 1;
 }
+// Pipeline fixed-size GL state changes on the virtual monitor. The stream
+// stays compatible with a host that acknowledges each command separately.
+// Any operation with a result or payload, and every flush, is a barrier.
+enum { PIPE_DEPTH = 16 };
+static uint32_t queued[PIPE_DEPTH][12];
+static unsigned pending;
+static int pipeline_state(uint32_t method) {
+  switch (method) {
+    case M_activeTexture: case M_bindBuffer: case M_bindFramebuffer:
+    case M_bindTexture: case M_bindVertexArray: case M_blendFunc:
+    case M_blendFuncSeparate: case M_clearColor: case M_clear:
+    case M_colorMask: case M_depthMask: case M_disable: case M_enable:
+    case M_enableVertexAttribArray: case M_disableVertexAttribArray:
+    case M_vertexAttribPointer: case M_scissor: case M_viewport:
+    case M_useProgram: case M_uniform1i: case M_uniform1f:
+    case M_drawArrays: case M_drawElements:
+      return 1;
+    default:
+      return 0;
+  }
+}
+static int drain(void) {
+  unsigned count = pending;
+  if (!count) return 1;
+  pending = 0;
+  uint32_t replies[PIPE_DEPTH][2];
+  if (transfer(queued, count * sizeof queued[0], 1) &&
+      transfer(replies, count * sizeof replies[0], 0)) {
+    for (unsigned i = 0; i < count; ++i)
+      if (replies[i][1]) goto lost;
+    return 1;
+  }
+lost:
+  close(fd);
+  fd = -1;
+  error = GL_INVALID_OPERATION;
+  return 0;
+}
 static uint32_t rpc(uint32_t method, const uint32_t *args, const void *data, size_t n, void *output,
                     size_t cap, size_t *received) {
   if (received)
@@ -53,6 +91,12 @@ static uint32_t rpc(uint32_t method, const uint32_t *args, const void *data, siz
   }
   uint32_t request[12] = {n, method}, reply[2];
   memcpy(request + 2, args, 40);
+  if (surfaceless && !n && !output && !received && pipeline_state(method)) {
+    memcpy(queued[pending++], request, sizeof request);
+    if (pending == PIPE_DEPTH) drain();
+    return 0;
+  }
+  if (!drain()) return 0;
   if (!transfer(request, sizeof request, 1) || !transfer((void *)data, n, 1) ||
       !transfer(reply, sizeof reply, 0) || reply[1] > LIMIT)
     goto lost;
@@ -525,12 +569,14 @@ EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLCon
   if (d != DISPLAY || !initialized)
     return fail(EGL_NOT_INITIALIZED);
   if (!ctx && !draw && !read) {
+    if (!drain()) return fail(EGL_CONTEXT_LOST);
     current = 0;
     return EGL_TRUE;
   }
   if (!context || ctx != CONTEXT) return fail(EGL_BAD_CONTEXT);
   if ((draw || read) && (!surface || draw != SURFACE || read != SURFACE))
     return fail(EGL_BAD_MATCH);
+  if (!drain()) return fail(EGL_CONTEXT_LOST);
   surfaceless = !draw;
   if (surfaceless && !surface) width = height = 1;
   if (fd >= 0) {
@@ -568,6 +614,7 @@ EGLBoolean eglSwapBuffers(EGLDisplay d, EGLSurface s) {
 EGLBoolean eglDestroyContext(EGLDisplay d, EGLContext c) {
   if (d != DISPLAY || c != CONTEXT || !context)
     return fail(EGL_BAD_CONTEXT);
+  drain();
   if (fd >= 0)
     close(fd);
   fd = -1;
@@ -577,6 +624,7 @@ EGLBoolean eglDestroyContext(EGLDisplay d, EGLContext c) {
 EGLBoolean eglDestroySurface(EGLDisplay d, EGLSurface s) {
   if (d != DISPLAY || s != SURFACE || !surface)
     return fail(EGL_BAD_SURFACE);
+  if (!drain()) return fail(EGL_CONTEXT_LOST);
   surface = current = 0;
   return EGL_TRUE;
 }
@@ -589,6 +637,7 @@ EGLBoolean eglTerminate(EGLDisplay d) {
   return EGL_TRUE;
 }
 EGLBoolean eglReleaseThread(void) {
+  if (!drain()) return fail(EGL_CONTEXT_LOST);
   current = 0;
   return EGL_TRUE;
 }

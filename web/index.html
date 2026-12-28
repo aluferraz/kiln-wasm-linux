@@ -114,6 +114,12 @@
     <span>Alt + 1–9 switches shells</span>
   </footer>
   <p id="networkNote" hidden>Offline · Direct console access requires the installed Kiln app.</p>
+  <dialog id="isoSetup">
+    <h2>Ubuntu Desktop 26.10 · ARM64</h2>
+    <p>Choose Canonical’s ARM64 desktop ISO. Kiln reads its desktop files locally with its Wasm Linux kernel. GNOME support is experimental.</p>
+    <input type="file" id="isoFile" accept=".iso">
+    <button id="isoCancel">Cancel</button>
+  </dialog>
   <dialog id="directSetup">
     <form>
       <strong>Connect directly to a PlayStation</strong>

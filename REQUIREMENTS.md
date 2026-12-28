@@ -46,3 +46,5 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 
 - R27 requires per-window hardware composition in the Ubuntu desktop, with GPU selection verified in a browser against live guest windows, damage, stacking, move and close. Label any software fallback.
 - R28 requires the Ubuntu GNOME Shell / Mutter Wayland session itself to use an accelerated driver and produce a visible interactive desktop.
+
+R29 • Mount verified Canonical Ubuntu Desktop 26.10 ARM64 media in the browser, preserve changes over reload, run its GNOME Shell on the guest GPU path, and verify input and timed Nautilus open/close. The Kiln Wasm kernel remains in use.

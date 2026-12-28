@@ -36,7 +36,7 @@ safe=0
 systemd=0
 for opt in $(cat /proc/cmdline); do
   case "$opt" in
-    kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
+    kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=ubuntu-iso|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
     kiln.gnome=1) gnome=1 ;;
     kiln.sessions=1) sessions=1 ;;
     kiln.hardware=1) hardware=1 ;;
@@ -112,8 +112,34 @@ else
     mkdir -p /tmp/recovery
   fi
   mkdir -p /lower /system "$upper/upper" "$upper/work" || disk_failed
-  mount -t erofs -o ro "$device" /lower || disk_failed
-  mount -t overlay -o "lowerdir=/lower,upperdir=$upper/upper,workdir=$upper/work" overlay /system || disk_failed
+  layers=/lower
+  if [ "$distro" = ubuntu-iso ]; then
+    [ "$device" = /dev/vda ] && extra=/dev/vdb || extra=/dev/vdc
+    mkdir /standard
+    mount -t squashfs -o ro "$device" /lower || disk_failed
+    mount -t squashfs -o ro "$extra" /standard || disk_failed
+    layers=/standard:/lower
+  else
+    mount -t erofs -o ro "$device" /lower || disk_failed
+  fi
+  mount -t overlay -o "lowerdir=$layers,upperdir=$upper/upper,workdir=$upper/work" overlay /system || disk_failed
+  if [ "$distro" = ubuntu-iso ]; then
+    mkdir -p /system/dev /system/sys /system/proc /system/run /system/tmp /system/home /system/root
+    if [ -L /system/etc/resolv.conf ]; then rm /system/etc/resolv.conf || disk_failed; fi
+    touch /system/usr/bin/a64 /system/etc/hosts /system/etc/resolv.conf /system/run/busybox || disk_failed
+    if ! grep -q '^ubuntu:' /system/etc/passwd; then
+      if grep -q '^[^:]*:[^:]*:1000:' /system/etc/passwd; then
+        echo "Unexpected UID on the Ubuntu image"; disk_failed
+      fi
+      echo 'ubuntu:x:1000:1000:Ubuntu:/home/ubuntu:/bin/bash' >>/system/etc/passwd
+      echo 'ubuntu:x:1000:' >>/system/etc/group
+      echo 'ubuntu:!:20000:0:99999:7:::' >>/system/etc/shadow
+      mkdir -p /system/home/ubuntu
+      cp -a /system/etc/skel/. /system/home/ubuntu/
+      chown -R 1000:1000 /system/home/ubuntu
+    fi
+    echo 'Ubuntu Desktop ISO layers mounted'
+  fi
   for f in dev sys proc usr/bin/a64 etc/resolv.conf etc/hosts; do
     mount -o bind "/$f" "/system/$f" || disk_failed
   done
@@ -124,8 +150,8 @@ else
     mount -o bind /data /system/data || disk_failed
   fi
   mount -o bind /dev/pts /system/dev/pts || disk_failed
-  if [ "$systemd" = 1 ]; then
-    mount -t tmpfs tmpfs /system/run || disk_failed
+  if [ "$systemd" = 1 ] || [ "$distro" = ubuntu-iso ]; then
+    mount -t tmpfs tmpfs /system/run || disk_failed || disk_failed
     touch /system/run/busybox
     export SYSTEMD_PROC_CMDLINE="$(cat /proc/cmdline)"
   fi
@@ -168,10 +194,10 @@ else
     export PATH=$PATH:/run/commands
   fi
   kiln_mounts /system || disk_failed
-  if [ "$distro" = ubuntu-gui ] || [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then
+  if [ "$distro" = ubuntu-iso ] || [ "$distro" = ubuntu-gui ] || [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then
     # Persistent upper layers must not retain X11 locks and Unix sockets.
     mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /system/tmp || disk_failed
-    if [ "$gnome" = 1 ] && [ "$distro" = ubuntu-gui ]; then
+    if [ "$gnome" = 1 ] && [ "$distro" != desktop ] && [ "$distro" != chiaki ]; then
       mkdir -p /system/run/kiln-gnome || disk_failed
       mount -o bind /opt/gnome /system/run/kiln-gnome || disk_failed
       export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0
