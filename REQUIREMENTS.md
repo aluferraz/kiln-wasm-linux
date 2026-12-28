@@ -43,3 +43,6 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 
 - R25 requires a separate Ubuntu graphical profile, real desktop applications, mouse and keyboard including Backspace, and an independently accessible administrative console.
 - R26 requires automatic browser CPU sizing with a manual override, Internet as the default on connected hosts, and explicit offline operation.
+
+- R27 requires per-window hardware composition in the Ubuntu desktop, with GPU selection verified in a browser against live guest windows, damage, stacking, move and close. Label any software fallback.
+- R28 requires the Ubuntu GNOME Shell / Mutter Wayland session itself to use an accelerated driver and produce a visible interactive desktop.

@@ -1,0 +1,39 @@
+#!/bin/sh
+# Run as root in the Ubuntu desktop guest, without a systemd PID 1.
+set -eu
+unset DISPLAY WAYLAND_DISPLAY XAUTHORITY LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_FILENAMES LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
+export LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=GNOME
+export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
+mkdir -p /run/dbus
+install -d -m700 -o ubuntu -g ubuntu "$XDG_RUNTIME_DIR"
+if [ ! -s /etc/machine-id ]; then dbus-uuidgen > /etc/machine-id; fi
+if ! busctl --system --no-pager list >/dev/null 2>&1; then
+    # Drop privileges before starting D-Bus. Its own capability drop fails under Kiln.
+    chown messagebus:messagebus /run/dbus
+    runuser -u messagebus -- dbus-daemon --system --fork --nopidfile
+fi
+if ! busctl --system --no-pager status org.freedesktop.login1 >/dev/null 2>&1; then
+    /usr/lib/systemd/systemd-logind &
+    gdbus wait --system --timeout 60 org.freedesktop.login1
+fi
+if [ "${KILN_GNOME_GPU:-0}" = 1 ]; then
+    mkdir -p /run/kiln-egl
+    for lib in libEGL.so.1 libGLESv2.so.2; do
+        ln -sf "/opt/kiln-gl/lib/$lib" /run/kiln-egl/
+    done
+fi
+cd /home/ubuntu
+exec runuser -u ubuntu -- sh -ec '
+    dbus-daemon --session --fork --address="$DBUS_SESSION_BUS_ADDRESS"
+    if [ "${KILN_GNOME_GPU:-0}" = 1 ]; then
+        export LD_LIBRARY_PATH=/run/kiln-egl
+    else
+        export LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1
+    fi
+    if [ -f /run/kiln-gnome/input.so ]; then
+        export LD_PRELOAD=/run/kiln-gnome/input.so
+    fi
+    exec gnome-shell --headless --virtual-monitor "${KILN_GNOME_MONITOR:-1024x640}" "$@"
+' launch "$@"

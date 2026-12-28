@@ -1,6 +1,7 @@
 // Ordinary EGL pbuffer client. No Kiln-specific headers or IPC calls.
 #define EGL_NO_PLATFORM_SPECIFIC_TYPES
 #include <EGL/egl.h>
+#include <EGL/eglext.h>
 #include <GLES3/gl3.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,8 +24,15 @@ static GLuint compile(GLenum kind, const char *version, const char *body) {
 }
 int main(int argc, char **argv) {
   int desktop = argc > 1 && !strcmp(argv[1], "--desktop");
-  const int w = 640, h = 400;
+  int offscreen = argc > 1 && !strcmp(argv[1], "--surfaceless");
+  const int w = offscreen ? 1024 : 640, h = offscreen ? 640 : 400;
   EGLDisplay d = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+  if (offscreen) {
+    PFNEGLGETPLATFORMDISPLAYEXTPROC get_display =
+        (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT");
+    if (!get_display) return 1;
+    d = get_display(EGL_PLATFORM_SURFACELESS_MESA, EGL_DEFAULT_DISPLAY, NULL);
+  }
   EGLConfig cfg;
   EGLint n = 0;
   const EGLint config[] = {EGL_SURFACE_TYPE,
@@ -39,11 +47,24 @@ int main(int argc, char **argv) {
   if (!eglInitialize(d, NULL, NULL) || !eglBindAPI(desktop ? EGL_OPENGL_API : EGL_OPENGL_ES_API) ||
       !eglChooseConfig(d, config, &cfg, 1, &n) || !n)
     return 1;
-  EGLSurface s = eglCreatePbufferSurface(d, cfg, dims);
-  EGLContext c = eglCreateContext(d, cfg, EGL_NO_CONTEXT, attribs);
+  EGLSurface s = offscreen ? EGL_NO_SURFACE : eglCreatePbufferSurface(d, cfg, dims);
+  EGLContext c = eglCreateContext(d, offscreen ? EGL_NO_CONFIG_KHR : cfg, EGL_NO_CONTEXT, attribs);
   if (!eglMakeCurrent(d, s, s, c)) {
     printf("EGL needs a browser GL device (0x%x)\n", eglGetError());
     return 1;
+  }
+  if (offscreen) {
+    EGLint version;
+    if (!eglQueryContext(d, c, EGL_CONTEXT_CLIENT_VERSION, &version) || version != 3 ||
+        eglGetCurrentSurface(EGL_DRAW) != EGL_NO_SURFACE) return 4;
+    GLuint texture, fbo;
+    glGenTextures(1, &texture);
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) return 5;
   }
   printf("%s / %s\n", glGetString(GL_VERSION), glGetString(GL_RENDERER));
   const char *ver = desktop ? "#version 330 core\n" : "#version 300 es\nprecision highp float;\n";
@@ -89,15 +110,16 @@ int main(int argc, char **argv) {
          edge[1], edge[2], err);
   if (err || center[0] != 255 || abs(center[1] - 102) > 1 || abs(center[2] - 51) > 1 ||
       abs(edge[0] - 10) > 1 || abs(edge[1] - 20) > 1 || abs(edge[2] - 41) > 1 ||
-      !eglSwapBuffers(d, s))
+      (!offscreen && !eglSwapBuffers(d, s)))
     return 3;
+  if (offscreen) glFlush();
   glDeleteBuffers(1, &buf);
   glDeleteShader(vs);
   glDeleteShader(fs);
   glDeleteProgram(prog);
   eglMakeCurrent(d, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
   eglDestroyContext(d, c);
-  eglDestroySurface(d, s);
+  if (s) eglDestroySurface(d, s);
   eglTerminate(d);
   puts(desktop ? "Desktop GL readback passed" : "GLES readback passed");
   return 0;

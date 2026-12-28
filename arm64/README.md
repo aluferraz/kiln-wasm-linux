@@ -15,7 +15,7 @@ Kiln launches AArch64 ELF programs through Linux binfmt_misc. Its userspace tran
 
 Four 9-bit translation indices and a 12-bit offset address a 48-bit ARM64 space. `kernel/sv48.c` walks Sv48-format PTEs, backed by Linux VMAs. Logical PPNs refer to slots in the guest process backing arena. Linux handles demand allocation and copy-on-write. The kernel itself remains wasm32 with separate 4 KiB page tables. The architecture does not remap the JS engine's own linear addresses through hardware page tables.
 
-The runtime reserves up to 2 GiB of virtual mappings and at most 1 GiB of resident backing per translated process. A 256-frame second-chance cache supports private-page writeback. MAP_SHARED uses Linux file or anonymous shared mappings. The guest copies shared data at the access boundary and checks atomic commits under the kernel walk lock. Shared executable mappings are rejected. Large file offsets, cross-process futex semantics and large sparse workloads have limits.
+The runtime reserves up to 4 GiB of virtual mappings and at most 1 GiB of resident backing per translated process. A 256-frame second-chance cache supports private-page writeback. MAP_SHARED uses Linux file or anonymous shared mappings. The guest copies shared data at the access boundary and checks atomic commits under the kernel walk lock. Shared executable mappings are rejected. Large file offsets, cross-process futex semantics and large sparse workloads have limits.
 
 ## Verification
 

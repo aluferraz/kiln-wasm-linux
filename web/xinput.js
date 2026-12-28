@@ -1,11 +1,12 @@
 // Forward events only from the focused, visible desktop canvas. The X server
 // is local to the guest. No host keyboard or desktop capture is involved.
-export function desktopInput(device,canvas){
+export function desktopInput(device,...canvases){
   let peer,detach
   const listener=device.listen(4290,async stream=>{
     if(peer)return
     peer=stream
-    detach=canvasInput(canvas,stream,true)
+    const unbind=canvases.map(canvas=>canvasInput(canvas,stream,true))
+    detach=()=>unbind.forEach(fn=>fn())
     try{await stream.read()}finally{detach();peer=null}
   })
   return ()=>{detach?.();listener.close();peer?.close()}

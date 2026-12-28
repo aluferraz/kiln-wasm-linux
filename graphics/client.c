@@ -3,6 +3,7 @@
 #define EGL_NO_PLATFORM_SPECIFIC_TYPES
 #include "protocol.h"
 #include <EGL/egl.h>
+#include <EGL/eglext.h>
 #include <GLES3/gl3.h>
 #include <errno.h>
 #include <stdint.h>
@@ -14,6 +15,8 @@
 #define LIMIT (8u * 1024 * 1024)
 #define ARGS(...) ((uint32_t[10]){__VA_ARGS__})
 static int fd = -1, current, surface, context, initialized;
+static int surfaceless, no_config;
+static EGLenum client_api;
 static GLenum error;
 static EGLint last = EGL_SUCCESS, width, height, api = EGL_OPENGL_ES_API;
 static int pack = 4, unpack = 4;
@@ -319,6 +322,17 @@ EGLint eglGetError(void) {
   return e;
 }
 EGLDisplay eglGetDisplay(EGLNativeDisplayType native) { return DISPLAY; }
+EGLDisplay eglGetPlatformDisplayEXT(EGLenum platform, void *native, const EGLint *attrs) {
+  if (platform != EGL_PLATFORM_SURFACELESS_MESA || native) {
+    fail(EGL_BAD_PARAMETER);
+    return EGL_NO_DISPLAY;
+  }
+  if (attrs && *attrs != EGL_NONE) {
+    fail(EGL_BAD_ATTRIBUTE);
+    return EGL_NO_DISPLAY;
+  }
+  return DISPLAY;
+}
 EGLBoolean eglInitialize(EGLDisplay d, EGLint *major, EGLint *minor) {
   if (d != DISPLAY)
     return fail(EGL_BAD_DISPLAY);
@@ -330,13 +344,19 @@ EGLBoolean eglInitialize(EGLDisplay d, EGLint *major, EGLint *minor) {
   return EGL_TRUE;
 }
 const char *eglQueryString(EGLDisplay d, EGLint name) {
+  if (d == EGL_NO_DISPLAY && name == EGL_EXTENSIONS)
+    return "EGL_EXT_client_extensions EGL_EXT_platform_base EGL_MESA_platform_surfaceless";
+  if (d != DISPLAY || !initialized) {
+    fail(d != DISPLAY ? EGL_BAD_DISPLAY : EGL_NOT_INITIALIZED);
+    return NULL;
+  }
   switch (name) {
   case EGL_VENDOR:
     return "Kiln";
   case EGL_VERSION:
     return "1.4 Kiln pbuffer subset";
   case EGL_EXTENSIONS:
-    return "";
+    return "EGL_KHR_surfaceless_context EGL_KHR_no_config_context";
   case EGL_CLIENT_APIS:
     return "OpenGL_ES OpenGL";
   default:
@@ -357,6 +377,8 @@ EGLBoolean eglGetConfigAttrib(EGLDisplay d, EGLConfig c, EGLint key, EGLint *v) 
   if (c != CONFIG)
     return fail(EGL_BAD_CONFIG);
   switch (key) {
+  case EGL_MIN_SWAP_INTERVAL:
+  case EGL_MAX_SWAP_INTERVAL:
   case EGL_CONFIG_ID:
     *v = 1;
     break;
@@ -456,7 +478,7 @@ EGLBoolean eglQuerySurface(EGLDisplay d, EGLSurface s, EGLint key, EGLint *v) {
   return EGL_TRUE;
 }
 EGLContext eglCreateContext(EGLDisplay d, EGLConfig c, EGLContext share, const EGLint *a) {
-  if (d != DISPLAY || c != CONFIG || !initialized) {
+  if (d != DISPLAY || (c != CONFIG && c != EGL_NO_CONFIG_KHR) || !initialized) {
     fail(EGL_BAD_CONFIG);
     return NULL;
   }
@@ -469,8 +491,35 @@ EGLContext eglCreateContext(EGLDisplay d, EGLConfig c, EGLContext share, const E
     fail(EGL_BAD_ATTRIBUTE);
     return NULL;
   }
+  client_api = api;
+  no_config = c == EGL_NO_CONFIG_KHR;
   context = version;
   return CONTEXT;
+}
+EGLBoolean eglQueryContext(EGLDisplay d, EGLContext ctx, EGLint key, EGLint *out) {
+  if (d != DISPLAY || !initialized) return fail(EGL_BAD_DISPLAY);
+  if (ctx != CONTEXT || !context) return fail(EGL_BAD_CONTEXT);
+  if (!out) return fail(EGL_BAD_PARAMETER);
+  switch (key) {
+    case EGL_CONFIG_ID: *out = no_config ? 0 : 1; break;
+    case EGL_CONTEXT_CLIENT_TYPE: *out = client_api; break;
+    case EGL_CONTEXT_CLIENT_VERSION: *out = context; break;
+    case EGL_RENDER_BUFFER: *out = current && !surfaceless ? EGL_BACK_BUFFER : EGL_NONE; break;
+    default: return fail(EGL_BAD_ATTRIBUTE);
+  }
+  return EGL_TRUE;
+}
+// The surfaceless platform has no native window objects. Only pbuffers
+// and GL framebuffer objects are supported by this configuration.
+EGLSurface eglCreateWindowSurface(EGLDisplay d, EGLConfig c, EGLNativeWindowType native, const EGLint *attrs) {
+  fail(d != DISPLAY ? EGL_BAD_DISPLAY : c != CONFIG ? EGL_BAD_CONFIG : EGL_BAD_MATCH);
+  return EGL_NO_SURFACE;
+}
+EGLBoolean eglSwapInterval(EGLDisplay d, EGLint interval) {
+  if (d != DISPLAY || !initialized) return fail(EGL_BAD_DISPLAY);
+  if (!current || surfaceless) return fail(EGL_BAD_SURFACE);
+  // Single-buffered pbuffers do not have timed swaps.
+  return EGL_TRUE;
 }
 EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLContext ctx) {
   if (d != DISPLAY || !initialized)
@@ -479,8 +528,11 @@ EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLCon
     current = 0;
     return EGL_TRUE;
   }
-  if (!context || ctx != CONTEXT || !surface || draw != SURFACE || read != SURFACE)
+  if (!context || ctx != CONTEXT) return fail(EGL_BAD_CONTEXT);
+  if ((draw || read) && (!surface || draw != SURFACE || read != SURFACE))
     return fail(EGL_BAD_MATCH);
+  surfaceless = !draw;
+  if (surfaceless && !surface) width = height = 1;
   if (fd >= 0) {
     current = 1;
     return EGL_TRUE;
@@ -494,7 +546,7 @@ EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLCon
     return fail(EGL_BAD_ACCESS);
   current = 1;
   if (connect(fd, (struct sockaddr *)&addr, sizeof addr) ||
-      !call(M_initialize, ARGS(width, height, api == EGL_OPENGL_API), NULL, 0)) {
+      !call(M_initialize, ARGS(width, height, client_api == EGL_OPENGL_API, surfaceless), NULL, 0)) {
     if (fd >= 0)
       close(fd);
     fd = -1;
@@ -507,9 +559,9 @@ EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLCon
 }
 EGLContext eglGetCurrentContext(void) { return current ? CONTEXT : NULL; }
 EGLDisplay eglGetCurrentDisplay(void) { return current ? DISPLAY : NULL; }
-EGLSurface eglGetCurrentSurface(EGLint which) { return current ? SURFACE : NULL; }
+EGLSurface eglGetCurrentSurface(EGLint which) { return current && !surfaceless ? SURFACE : NULL; }
 EGLBoolean eglSwapBuffers(EGLDisplay d, EGLSurface s) {
-  if (!current || d != DISPLAY || s != SURFACE)
+  if (!current || surfaceless || d != DISPLAY || s != SURFACE)
     return fail(EGL_BAD_SURFACE);
   return call(M_swap, ARGS(), NULL, 0) ? EGL_TRUE : fail(EGL_CONTEXT_LOST);
 }

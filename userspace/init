@@ -26,6 +26,7 @@ disk_failed() {
   while :; do sleep 3600; done
 }
 . /etc/kiln-mounts.sh
+gnome=0
 distro=none
 tabs=1
 sessions=0
@@ -36,6 +37,7 @@ systemd=0
 for opt in $(cat /proc/cmdline); do
   case "$opt" in
     kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
+    kiln.gnome=1) gnome=1 ;;
     kiln.sessions=1) sessions=1 ;;
     kiln.hardware=1) hardware=1 ;;
     kiln.tabs=9) tabs=9 ;;
@@ -169,8 +171,15 @@ else
   if [ "$distro" = ubuntu-gui ] || [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then
     # Persistent upper layers must not retain X11 locks and Unix sockets.
     mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /system/tmp || disk_failed
-    export DISPLAY=:0
-    chroot /system /usr/local/bin/desktop </dev/null >/system/run/desktop.log 2>&1 &
+    if [ "$gnome" = 1 ] && [ "$distro" = ubuntu-gui ]; then
+      mkdir -p /system/run/kiln-gnome || disk_failed
+      mount -o bind /opt/gnome /system/run/kiln-gnome || disk_failed
+      export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0
+      COGL_DRIVER=gles2 KILN_GNOME_GPU=1 chroot /system /bin/sh /run/kiln-gnome/launch --mode=ubuntu --no-x11 </dev/null >/system/run/desktop.log 2>&1 &
+    else
+      export DISPLAY=:0
+      chroot /system /usr/local/bin/desktop </dev/null >/system/run/desktop.log 2>&1 &
+    fi
   fi
   if [ "$sessions" = 1 ]; then
     touch /system/run/sessiond || disk_failed

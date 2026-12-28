@@ -1,3 +1,4 @@
+import {virtualMonitor} from './mutter.js'
 import { listenVideo } from './gl-video.js'
 import { listenVulkan } from './gl-vulkan.js'
 import { api } from './gl-api.js'
@@ -24,7 +25,8 @@ function glsl(source, desktop) {
   )
 }
 
-function context(present) {
+function context(present,monitor) {
+  let monitorCommand
   let gl,
     desktop,
     serial = 0,
@@ -74,12 +76,27 @@ function context(present) {
       const [width, height, mode] = a
       if (gl || !width || !height || width > 1920 || height > 1080) return 0
       desktop = mode
-      gl = new OffscreenCanvas(width, height).getContext('webgl2', {
+      const virtual=monitor && u[5]===1
+      const target=virtual ? new OffscreenCanvas(monitor.canvas.width,monitor.canvas.height) : new OffscreenCanvas(width,height)
+      gl = target.getContext('webgl2', {
+        alpha:false,
+        failIfMajorPerformanceCaveat:!!virtual,
         preserveDrawingBuffer: true,
         antialias: false,
         stencil: true,
         powerPreference: 'high-performance',
       })
+      if(virtual && gl){
+        const ext=gl.getExtension('WEBGL_debug_renderer_info')
+        const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
+        if(/swiftshader|llvmpipe|software/i.test(renderer))return 0
+        const output=monitor.canvas.getContext('2d',{alpha:false})
+        monitorCommand=virtualMonitor(gl,stats=>{
+          output.drawImage(target,0,0)
+          monitor.frame({...stats,renderer})
+        })
+        monitor.event('context',renderer)
+      }
       return gl ? 1 : 0
     }
     if (!gl) throw Error('Missing context')
@@ -181,6 +198,14 @@ function context(present) {
       if (a[i] * a[i + 1] > 4194304) throw Error('Image too large')
     }
     const result = gl[adapted[method] || method](...a)
+    if(monitorCommand){
+      monitorCommand(method,a)
+      if(method==='getParameter'&&a[0]===gl.MAX_TEXTURE_SIZE)monitor.event('texture limit',result)
+      if(method==='compileShader'&&!gl.getShaderParameter(a[0],gl.COMPILE_STATUS))
+        monitor.event('shader',gl.getShaderInfoLog(a[0])?.slice(0,300))
+      if(method==='linkProgram'&&!gl.getProgramParameter(a[0],gl.LINK_STATUS))
+        monitor.event('program',gl.getProgramInfoLog(a[0])?.slice(0,300))
+    }
     if (method.startsWith('create')) return register(result)
     if (method.startsWith('delete')) objects.delete(u[2])
     if (method === 'getShaderPrecisionFormat')
@@ -221,14 +246,14 @@ function context(present) {
 // One stream per context. Each little-endian request has a payload length,
 // method number and ten 32-bit argument slots. Replies contain a scalar
 // and the byte length of optional data. No pointers cross the boundary.
-export function listenGL(device, present) {
+export function listenGL(device, present, monitor) {
   const clients = new Set()
   const vk = listenVulkan(device)
   const video = listenVideo(device)
   const listener = device.listen(4281, async (stream) => {
     if (clients.size >= 4) return stream.close()
     clients.add(stream)
-    const session = context(present)
+    const session = context(present,monitor)
     try {
       for (;;) {
         const header = await stream.readExactly(48)

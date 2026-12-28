@@ -8,6 +8,20 @@ try{
   const p=await browser.newPage({viewport:{width:1460,height:960}})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
+  // WebGPU presentation discards its drawing buffer. Capture inside
+  // submission in this test only, leaving the shipped renderer untouched.
+  await p.addInitScript(()=>{
+    const submit=GPUQueue.prototype.submit
+    GPUQueue.prototype.submit=function(...args){
+      const result=submit.apply(this,args)
+      const canvas=document.querySelector('#ubuntuOutput')
+      if(canvas && !canvas.hidden){
+        const copy=window.lastDesktop??=new OffscreenCanvas(1024,640)
+        copy.getContext('2d').drawImage(canvas,0,0)
+      }
+      return result
+    }
+  })
   const start=Date.now()
   const url=new URL('/?distro=ubuntu-gui&data=0',process.env.KILN_URL||'http://127.0.0.1:4173/')
   await p.goto(url.href)
@@ -28,8 +42,8 @@ try{
     await p.mouse.click(r.x+r.width/2+(x-512)*s,r.y+r.height/2+(y-320)*s)
   }
   const pixels=(mode,timeout=90000)=>p.waitForFunction(mode=>{
-    const canvas=document.querySelector('#ubuntuOutput')
-    if(canvas.hidden)return false
+    const canvas=window.lastDesktop
+    if(!canvas)return false
     const ctx=new OffscreenCanvas(1024,640).getContext('2d',{willReadFrequently:true})
     ctx.drawImage(canvas,0,0)
     const b=ctx.getImageData(0,0,1024,640).data
@@ -49,6 +63,9 @@ try{
   await command('/run/busybox cat /sys/devices/system/cpu/online; /run/curl -fsS --max-time 25 https://example.com/ | /run/busybox grep -q "Example Domain" && echo net-$((6*7))')
   await pixels('terminal')
   console.log('Window manager + terminal ms',Date.now()-start)
+  const stats=await screen.evaluate(c=>({...c.dataset}))
+  console.log('GPU',stats)
+  assert.ok(stats.adapter && +stats.frames>0 && +stats.windows>=3 && +stats.bytes>1024*640*4)
   await click(160,158)
   await p.keyboard.type('echo UbuntuX')
   await p.keyboard.press('Backspace')
@@ -68,7 +85,7 @@ try{
   const menuStart=Date.now()
   await click(25,18)
   await p.waitForFunction(()=>{
-    const c=document.querySelector('#ubuntuOutput')
+    const c=window.lastDesktop
     const ctx=new OffscreenCanvas(150,260).getContext('2d')
     ctx.drawImage(c,0,-40)
     const a=ctx.getImageData(0,0,150,260).data
@@ -86,5 +103,9 @@ try{
   console.log('Files ms',Date.now()-filesStart)
   await p.waitForTimeout(4500)
   await screen.screenshot({path:'build/ubuntu-files.png'})
+  const closeStart=Date.now()
+  await click(1006,53)
+  await pixels('terminal',20000)
+  console.log('Close ms',Date.now()-closeStart)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

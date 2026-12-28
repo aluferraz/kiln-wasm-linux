@@ -597,6 +597,25 @@
       "status": "done",
       "accept": "R26 CPU sizing and automatic Internet on enabled hosts",
       "verified": "8 of 16 guest CPUs, public HTTPS and manual offline switch"
+    },
+    {
+      "id": "window-gpu",
+      "owner": "root",
+      "depends": [
+        "ubuntu-gui"
+      ],
+      "status": "done",
+      "accept": "R27 real guest window textures composited by hardware WebGPU, tested movement and fallback"
+    },
+    {
+      "id": "gnome-gpu",
+      "owner": "root",
+      "depends": [
+        "ubuntu-gui"
+      ],
+      "status": "partial",
+      "accept": "R28 GNOME shell rendering and input verified under Wasm",
+      "verified": "Mutter reached hardware GL and Wayland setup. No shell frame."
     }
   ]
 }

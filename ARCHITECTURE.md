@@ -46,6 +46,12 @@ The loader accepts versioned image indexes and fetches 2 MiB raw extents by cont
 
 ## Ubuntu graphical profile and browser defaults
 
-The ubuntu-gui profile is a separate Ubuntu 26.10 ARM64 EROFS with its own overlay under /data/ubuntu-gui. The browser starts the Wasm kernel, existing ARM64 JIT and Xvfb in the guest. A JWM session and xterm run under UID 1000. The root administration terminal remains separate. The initial 1024×640 screen travels over guest vsock 4291. Subsequent updates send only the bounding rectangle reported by XDamage, containing 32-bit BGRX pixels. The browser validates the rectangle and converts it to RGBA. XTest on port 4290 handles input.
+The ubuntu-gui profile is a separate Ubuntu 26.10 ARM64 EROFS with its own overlay under /data/ubuntu-gui. The browser starts the Wasm kernel, existing ARM64 JIT and Xvfb in the guest. A JWM session and xterm run under UID 1000. The root administration terminal remains separate. The original software 1024×640 screen travels over guest vsock 4291. Subsequent updates send only the bounding rectangle reported by XDamage, containing 32-bit BGRX pixels. The browser validates the rectangle and converts it to RGBA. XTest on port 4290 handles input.
 
 The UI reads navigator.hardwareConcurrency, halves it and rounds down to reserve CPU capacity for the host. The selectable range is one to eight, with two as the fallback. URL and manual overrides take precedence. The existing Internet mode starts automatically when hosted with the network backend. When the transport probe fails, the page reports that and starts offline. Direct console applications and static-only hosting retain their network boundaries.
+
+## Hardware window composition
+
+The Ubuntu X11 guest uses XComposite manual redirection and sends independently damaged window pixmaps, wallpaper, shape and stacking information to the browser over vsock 4292. The WebGPU compositor confirms a hardware adapter before redirection begins. Each layer has a persistent GPU texture. The shader samples BGRX pixels and combines clipped rectangles into the canvas in stacking order. This accelerates window composition. Xvfb still handles application X11 drawing. The older XDamage reader is used when setup fails or the compositor disconnects, and is marked as software.
+
+The experimental GNOME launcher uses a separate surfaceless EGL context with a virtual monitor. See userspace/gnome/README.md. A 4 GiB virtual address reservation budget allows SpiderMonkey to reserve its large code region alongside the other mappings. The private physical backing limit remains 1 GiB per ARM64 process.

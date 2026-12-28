@@ -19,7 +19,7 @@ async function reply(stream, value) {
   await stream.write(message)
 }
 
-export function gpuChannel({canvas, onStatus, onRender}) {
+export function gpuChannel({canvas, onStatus, onRender, monitor}) {
   const device = vsockDevice()
   let active = 0
   let closed = false
@@ -85,7 +85,7 @@ export function gpuChannel({canvas, onStatus, onRender}) {
   }
   const gl=listenGL(device,frame=>{
     if(!closed){latest={...frame,title:'OpenGL'};void drain()}
-  })
+  },monitor)
   const display=displayDevice(frame=>{
     if(closed)return
     if(first){

@@ -15,7 +15,11 @@ RUN gcc -O2 -Wall -Wextra -Werror /tmp/scanout.c -o /usr/local/bin/kiln-scanout 
 RUN apt-get install -y --no-install-recommends make autoconf automake pkg-config libxft-dev libxrender-dev libxext-dev libxpm-dev libpng-dev libjpeg-dev gettext autopoint
 COPY ubuntu-gui/jwm-build.sh /tmp/
 RUN sh /tmp/jwm-build.sh
+RUN apt-get install -y --no-install-recommends libxcomposite-dev
+COPY ubuntu-gui/compositor.c /tmp/compositor.c
+RUN gcc -O2 -Wall -Wextra -Werror /tmp/compositor.c -o /usr/local/bin/kiln-compositor -lX11 -lXdamage -lXfixes -lXcomposite -lXext
 FROM base
+COPY --from=compiler /usr/local/bin/kiln-compositor /usr/local/bin/
 COPY --from=compiler /usr/local/bin/kiln-jwm /usr/local/bin/
 COPY --from=compiler /tmp/jwm.tar.gz /usr/local/share/src/
 COPY --from=compiler /tmp/desktop.jpg /usr/share/backgrounds/kiln.jpg

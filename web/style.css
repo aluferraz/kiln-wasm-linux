@@ -195,13 +195,13 @@ select { border: 1px solid #ccccc8; background: #fff; padding: 9px 10px; border-
 #showQt:not([hidden]) {margin:10px auto 0}
 #showQt[hidden],#qtLaunch[hidden] {display:none}
 @media(max-width:820px) {
-  #workspace:has(#preview:not([hidden]) :is(#qtOutput,#streamOutput,#ubuntuOutput):not([hidden])) .console-screen,
-  #workspace:has(#preview:not([hidden]) :is(#qtOutput,#streamOutput,#ubuntuOutput):not([hidden])) + .tools,
+  #workspace:has(#preview:not([hidden]) :is(#qtOutput,#streamOutput,:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput)):not([hidden])) .console-screen,
+  #workspace:has(#preview:not([hidden]) :is(#qtOutput,#streamOutput,:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput)):not([hidden])) + .tools,
   section:has(#qtLaunch:not([hidden])) .tools {display:none}
-  #preview:has(:is(#qtOutput,#streamOutput,#ubuntuOutput):not([hidden])) {flex:1; padding:6px 0}
+  #preview:has(:is(#qtOutput,#streamOutput,:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput)):not([hidden])) {flex:1; padding:6px 0}
   #preview>div {padding-inline:10px}
   #preview #streamToggle {font-size:14px}
-  #preview:has(:is(#qtOutput,#streamOutput,#ubuntuOutput):not([hidden])) canvas {flex:1}
+  #preview:has(:is(#qtOutput,#streamOutput,:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput)):not([hidden])) canvas {flex:1}
 }
 #preview button[hidden] {display:none}
 #networkNote {margin:4px 0;font-size:13px}
@@ -212,8 +212,8 @@ select { border: 1px solid #ccccc8; background: #fff; padding: 9px 10px; border-
 #directSetup form>div {display:flex;gap:12px;margin-top:18px}
 #directSetup button[type=submit] {background:#25272b;color:white}
 
-#ubuntuOutput {width:100%;min-height:0;object-fit:contain;touch-action:none;background:#221d24}
-#workspace:has(#preview:not([hidden]) #ubuntuOutput:not([hidden])) .console-screen,
-#workspace:has(#preview:not([hidden]) #ubuntuOutput:not([hidden])) + .tools {display:none}
-#preview:has(#ubuntuOutput:not([hidden])) {flex:1;min-height:0}
-#preview:has(#ubuntuOutput:not([hidden])) canvas {flex:1}
+:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput) {width:100%;min-height:0;object-fit:contain;touch-action:none;background:#221d24}
+#workspace:has(#preview:not([hidden]) :is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput):not([hidden])) .console-screen,
+#workspace:has(#preview:not([hidden]) :is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput):not([hidden])) + .tools {display:none}
+#preview:has(:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput):not([hidden])) {flex:1;min-height:0}
+#preview:has(:is(#ubuntuOutput,#ubuntuCPU,#gnomeOutput):not([hidden])) canvas {flex:1}

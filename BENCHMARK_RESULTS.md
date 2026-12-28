@@ -61,3 +61,11 @@ The original compressed Chiaki disk was 449908693 bytes. The new index has 550 i
 
 Chrome reported 16 logical processors. The browser UI selected eight vCPUs and 2048 MiB of guest RAM. A local disposable guest showed a ready shell at 2.438 seconds and a visible desktop with terminal at 15.994 seconds. Xfe opened after another 11.644 seconds from clicking Files. The first Tailscale run measured 2.897 seconds to Linux, 17.845 seconds to the desktop and 12.443 seconds for Files. These are single-run launch measurements on the Mac. They do not measure frame rate or physical phone performance.
 The final Tailscale rerun measured 2.883 seconds to the shell and 16.870 seconds to xterm with the JWM panel visible. Click to launcher pixels took 62 ms. Click to the first file manager window took 11.835 seconds. See evidence/ubuntu-gui/.
+
+## R27–28 • Ubuntu window graphics, 2026-12-28
+
+Chrome on the Mac selected the Apple Metal 3 hardware adapter. The final Tailscale run reported 2.912 s to Linux, 18.048 s to the JWM panel and terminal, 66 ms to the launcher menu, 12.696 s for Xfe to open and 825 ms to close. Another Tailscale run measured 12.675 s and 622 ms. The local run measured 11.684 s and 623 ms. There is no demonstrated file-manager launch speedup. The tests use temporary filesystems, and the accelerated integration test copies the texture in test code to validate pixels.
+
+The terminal drag test requested a 160-pixel move and measured 160.43 guest pixels after viewport scaling, with three visible layers, 13 additional GPU submissions and 1,945,584 additional uploaded bytes over the test interval. This includes unrelated changes such as cursor blinking. Xvfb may send redundant damage on movement.
+
+The independent surfaceless ARM64 EGL test drew to a 1024×640 offscreen framebuffer and reported its expected center pixel in the guest and browser ([255,102,51,255] RGBA). The GNOME Shell process connected to Metal through WebGL 2 and initialized a virtual monitor but produced no verified desktop frame in the eight-minute diagnostic window. See evidence/gpu-windows.

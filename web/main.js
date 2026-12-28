@@ -1,3 +1,4 @@
+import {windowGPU} from './window-gpu.js'
 import {ubuntuDisplay} from './ubuntu-display.js'
 import {cpuCount,initialNetwork} from './defaults.js'
 import {sourceLinks} from './chunks.js'
@@ -10,7 +11,7 @@ import {usbBridge} from './usb.js'
 import {terminalTabs} from './tabs.js'
 import {browserIO} from './io.js'
 import {cameraDevice} from './camera.js'
-import {desktopInput} from './xinput.js'
+import {canvasInput,desktopInput} from './xinput.js'
 import {gpuChannel} from './accelerator.js'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
@@ -101,17 +102,30 @@ el('#safe').checked=params.get('safe')==='1'
 el('#systemd').checked=params.get('systemd')==='1'
 const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrimary:(cols,rows)=>machine?.resize(cols,rows),ready:()=>!!machine&&!busy})
 let io,camera,ble,usb,closeUbuntu,closeDesktop,closePlayback,closeMenu,playing=false,menuReady=false
-const desktopCanvas=()=>el(profile==='ubuntu-gui'?'#ubuntuOutput':menuReady?'#qtOutput':'#gpuOutput')
-function ubuntuFrame(w,h){
-  const surface=el('#ubuntuOutput')
-  surface.dataset.damage=w+'x'+h
-  surface.dataset.frames=String(1+Number(surface.dataset.frames||0))
-  if(menuReady)return
+let ubuntuSurface
+const desktopCanvas=()=>ubuntuSurface||el(menuReady?'#qtOutput':'#gpuOutput')
+function ubuntuFrame(w,h,stats){
+  const surface=el(stats?'#ubuntuOutput':'#ubuntuCPU')
+  if(stats){
+    surface.dataset.frames=String(stats.frames)
+    surface.dataset.windows=String(stats.windows)
+    surface.dataset.bytes=String(stats.uploadedBytes)
+    surface.dataset.adapter=stats.vendor+' '+stats.architecture
+    el('#scene').title=stats.windows+' visible layers · '+stats.frames+' GPU submissions · '+Math.round(stats.uploadedBytes/1024)+' KiB uploaded'
+  }else{
+    surface.dataset.damage=w+'x'+h
+    surface.dataset.frames=String(1+Number(surface.dataset.frames||0))
+  }
+  if(ubuntuSurface===surface)return
+  if(ubuntuSurface)ubuntuSurface.hidden=true
+  ubuntuSurface=surface
+  el('#gpuStatus').textContent=stats?'WebGPU · '+stats.vendor+' '+stats.architecture:'Software display'
   menuReady=true
   endLaunch()
   el('#gpuOutput').hidden=true
   surface.hidden=false
-  el('#scene').textContent='Ubuntu 26.10 · Desktop'
+  el('#scene').textContent=stats?'JWM · GPU compositing':'JWM · Software display'
+  if(!stats)el('#scene').title='The hardware compositor could not start or disconnected.'
   status('Running')
   preview.hidden=false
   surface.focus()
@@ -162,6 +176,9 @@ function pressed(id,on){el('#'+id).setAttribute('aria-pressed',String(on))}
 function release(){
   endLaunch();showQt.hidden=true
   closeUbuntu?.();closeUbuntu=null
+  ubuntuSurface=null
+  el('#gnomeOutput').hidden=true
+  el('#ubuntuCPU').hidden=true
   el('#ubuntuOutput').hidden=true
   delete el('#ubuntuOutput').dataset.frames
   closeMenu?.();closeMenu=null;menuReady=false
@@ -296,7 +313,7 @@ async function boot() {
   terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
-  el('#gpuStatus').textContent=navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
+  el('#gpuStatus').textContent=profile==='ubuntu-gui'?'Checking GPU':navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
   release()
   showQt.textContent=profile==='ubuntu-gui'?'Show Ubuntu desktop':'Show Chiaki-ng'
   if(profile==='ubuntu-gui'){
@@ -311,16 +328,54 @@ async function boot() {
   }
   io=browserIO({target:el('#gpuOutput'),onSerialChange:connected=>pressed('serial',connected)})
   camera=cameraDevice({onChange:enabled=>pressed('camera',enabled)})
-  graphics=gpuChannel({canvas:el('#gpuOutput'),onStatus:graphicsStatus,onRender:showGraphics})
+  const gnome=profile==='ubuntu-gui' && params.get('gnome')==='1'
+  if(gnome)el('#system').textContent='Linux 7.1.5 · Ubuntu 26.10 · GNOME experiment'
+  const monitor=gnome?{
+    canvas:el('#gnomeOutput'),
+    event(type,data){
+      if(type==='context'){
+        el('#gpuStatus').textContent='WebGL 2 · Mutter'
+        el('#gpuStatus').title=data
+      }
+      console.info('Mutter',type,data)
+    },
+    frame(stats){
+      const canvas=this.canvas
+      canvas.dataset.frames=stats.frames
+      canvas.dataset.draws=stats.draws
+      if(menuReady)return
+      ubuntuSurface=canvas
+      menuReady=true
+      endLaunch()
+      el('#gpuOutput').hidden=true
+      canvas.hidden=false
+      el('#scene').textContent='GNOME · Wayland'
+      preview.hidden=false
+      status('Running')
+      canvas.focus()
+    }
+  }:undefined
+  graphics=gpuChannel({monitor,canvas:el('#gpuOutput'),onStatus:graphicsStatus,onRender:showGraphics})
   ble=listenBLE(graphics.device,{onChange:on=>pressed('ble',on)})
   usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
-  if(profile==='ubuntu-gui'){
-    closeUbuntu=ubuntuDisplay(graphics.device,el('#ubuntuOutput'),ubuntuFrame,e=>{
+  if(gnome){
+    const input=graphics.device.listen(4293,async stream=>{
+      const detach=canvasInput(monitor.canvas,stream)
+      try{await stream.read()}finally{detach()}
+    })
+    closeDesktop=()=>input.close()
+  }else if(profile==='ubuntu-gui'){
+    const compositor=windowGPU(graphics.device,el('#ubuntuOutput'),ubuntuFrame,e=>{
+      terminal.writeln('Window GPU unavailable: '+e.message)
+      el('#gpuStatus').textContent='Switching to software'
+    })
+    const scanout=ubuntuDisplay(graphics.device,el('#ubuntuCPU'),ubuntuFrame,e=>{
       endLaunch()
       status('Display error')
       terminal.writeln('Ubuntu: '+e.message)
     })
-    closeDesktop=desktopInput(graphics.device,el('#ubuntuOutput'))
+    closeUbuntu=()=>{compositor();scanout()}
+    closeDesktop=desktopInput(graphics.device,el('#ubuntuOutput'),el('#ubuntuCPU'))
   }
   if(['desktop','chiaki'].includes(profile))closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
   if(profile==='chiaki')closeMenu=listenMenu(graphics.device,el('#qtOutput'),menuFrame,e=>{
@@ -338,7 +393,7 @@ async function boot() {
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
-    args:['kiln.tabs=9','kiln.hardware=1'],vsock:graphics.device,safe:el('#safe').checked,systemd,
+    args:['kiln.tabs=9','kiln.hardware=1',...(gnome?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
     memoryMiB:params.has('mem')?Number(params.get('mem')):['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     onDownload: ({received,loaded})=>{
@@ -369,8 +424,8 @@ async function boot() {
   status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
   if(profile==='chiaki')watchLaunch(vm)
   if(profile==='ubuntu-gui'&&!menuReady){
-    status('Starting X11')
-    detail.textContent='Linux is ready. The desktop will open automatically. You can use the shell while it starts.'
+    status(gnome?'Starting GNOME':'Starting X11')
+    detail.textContent=gnome?'Starting the experimental GNOME Wayland compositor. Check /run/desktop.log for progress.':'Linux is ready. The desktop will open automatically. You can use the shell while it starts.'
   }
 }
 

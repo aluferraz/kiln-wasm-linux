@@ -32,3 +32,6 @@ R22 passed on Chrome with Apple Metal. The actual Linux Qt application displayed
 R23 passed direct PS5 discovery in the Chrome IWA and Android Linux CLI. Direct console streaming, pairing, and physical Android device performance remain unverified. R24 passed static-only browser boot and Qt menu rendering with a six-request peak, bounded chunk sizes and no relay.
 
 R25 passed the Ubuntu 26.10 desktop, graphical shell, file manager, mouse and Backspace checks with JWM on Xvfb. GNOME Shell is installed but untested. R26 passed Chrome automatic CPU selection, manual sizing unit tests, guest public HTTPS and offline switching. Full IPv6 and unrestricted destinations remain outside the Internet backend.
+
+R27 passed in Chrome on Apple M3 Max via Metal, including live Linux windows, XShape, widget damage, movement and close. The fallback is tested separately. Application-side X11 drawing is still CPU-based.
+R28 is partial. The native ARM64 GNOME input test and the Wasm guest surfaceless framebuffer test passed independently. No usable GNOME desktop was verified under Kiln.

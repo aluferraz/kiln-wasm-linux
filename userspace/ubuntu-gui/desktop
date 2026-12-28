@@ -17,7 +17,7 @@ for i in $(/run/busybox seq 1 120); do
 done
 kiln-x11 ready
 kiln-x11 input >"$run/input.log" 2>&1 &
-kiln-scanout >"$run/scanout.log" 2>&1 &
+(kiln-compositor >"$run/compositor.log" 2>&1 || exec kiln-scanout >"$run/scanout.log" 2>&1) &
 runuser -u ubuntu -- kiln-jwm -f /etc/kiln-jwmrc >"$run/manager.log" 2>&1 &
 runuser -u ubuntu -- kiln-terminal >"$run/terminal.log" 2>&1 &
 trap - EXIT

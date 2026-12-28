@@ -186,7 +186,7 @@ static void sparse(void) {
 }
 
 static void capacity(void) {
-    const u64 size=2048ull*1024*1024;
+    const u64 size=4096ull*1024*1024;
     assert(map_pages(PAGE, size, 0));
     assert(!map_pages(size+PAGE, PAGE, R));
     assert(map_pages(PAGE, PAGE, R));

@@ -1,0 +1,15 @@
+{
+  start: {
+    frames: '39',
+    windows: '3',
+    bytes: '9684656',
+    adapter: 'apple metal-3'
+  },
+  end: {
+    frames: '52',
+    windows: '3',
+    bytes: '11630240',
+    adapter: 'apple metal-3'
+  },
+  dx: 160.42786526566005
+}

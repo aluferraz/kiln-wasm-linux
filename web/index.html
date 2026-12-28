@@ -23,7 +23,7 @@
           <option value="toolbox">Alpine + Node</option>
           <option value="debian">Debian 13</option>
           <option value="ubuntu">Ubuntu 26.10 · Shell</option>
-          <option value="ubuntu-gui">Ubuntu 26.10 · Desktop</option>
+          <option value="ubuntu-gui">Ubuntu 26.10 · JWM desktop</option>
           <option value="desktop">Debian X11</option>
           <option value="chiaki">Chiaki-ng · Qt Quick</option>
         </select>
@@ -57,6 +57,8 @@
       <div id="terminal" class="console-screen" role="tabpanel" aria-labelledby="console-tab-0"></div>
       <aside id="preview" hidden>
         <div><strong id="scene">WebGPU</strong><button id="streamToggle" hidden>Desktop</button><button id="expand" title="Fullscreen display" aria-label="Fullscreen display">⛶</button><button id="hidePreview" aria-label="Hide graphics">×</button></div>
+        <canvas hidden tabindex="0" id="gnomeOutput" width="1024" height="640" aria-label="GNOME Wayland"></canvas>
+        <canvas hidden tabindex="0" aria-label="Ubuntu software display" id="ubuntuCPU" width="1024" height="640"></canvas>
         <canvas hidden tabindex="0" aria-label="Ubuntu desktop" id="ubuntuOutput" width="1024" height="640"></canvas>
         <canvas hidden tabindex="0" aria-label="Chiaki-ng Qt menu" id="qtOutput" width="1280" height="800"></canvas>
         <canvas tabindex="0" id="gpuOutput" width="960" height="600"></canvas>

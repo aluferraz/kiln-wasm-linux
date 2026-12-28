@@ -108,3 +108,9 @@ or require display presentation, other image formats, encoders, video
 filters, DMA-BUF export, or explicit reference management need additional
 implementation. `web/gl.test.js` exercises the decoder along with the
 graphics and compute drivers.
+
+## Surfaceless EGL and window composition
+
+The browser graphics bridge now also accepts an EGL_MESA_platform_surfaceless display and a no-config context for framebuffer-based drawing. The monitor test runs the ARM64 GLES client with --surfaceless and verifies the guest and browser pixels separately. Run node web/surfaceless.test.mjs with the Ubuntu desktop guest image installed. The virtual monitor watches full-resolution framebuffer draws on flush. This interface remains experimental and does not provide a GLX implementation, arbitrary native EGL windows or complete Mutter compatibility.
+
+For the separate XComposite and WebGPU path see userspace/ubuntu-gui/README.md. Its hardware compositor applies to existing X clients independently of the EGL driver they use.
