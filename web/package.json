@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "test": "npm run build && node test.js && node storage.test.js && node tabs.test.js",
     "predev": "node assets.js",
-    "prebuild": "node assets.js"
+    "prebuild": "node assets.js",
+    "pages": "npm run build && node pages.mjs"
   },
   "dependencies": {
     "@mercuryworkshop/wisp-js": "0.5.4",

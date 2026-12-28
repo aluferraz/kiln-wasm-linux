@@ -81,7 +81,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Length': info.size,
       'Content-Type': types[extname(file)] || 'application/octet-stream',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': /^\/guest\/chunks\/[a-f0-9]{64}\.bin$/.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache',
     })
     if (req.method === 'HEAD') return res.end()
     await pipeline(createReadStream(body), res)

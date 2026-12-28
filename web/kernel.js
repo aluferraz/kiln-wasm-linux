@@ -1,5 +1,8 @@
 import {processAPI} from './process.js'
-import {distributions, distroDevice} from './distro.js'
+import {chunkStore,fetchParts} from './chunks.js'
+import {androidHost,isAndroid} from '../android/host.js'
+import {directHost} from '../network/direct.mjs'
+import {distributions} from './distro.js'
 import {internetNetwork, packageNetwork, guestServices} from './network.js'
 import {browserHost} from '../network/browser.mjs'
 import {vsockDevice,bootMachine, bootConsole, blockDevice, consoleDevice, entropyDevice} from './.lowland/machine/index.ts'
@@ -7,8 +10,8 @@ import {vsockDevice,bootMachine, bootConsole, blockDevice, consoleDevice, entrop
 import {openDisk} from './storage.js'
 export {exportDisk, importDisk, resetDisk, diskSize} from './storage.js'
 
-export async function createKernel({ onOutput, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
-  if (!globalThis.crossOriginIsolated || typeof SharedArrayBuffer === 'undefined') {
+export async function createKernel({ onOutput, onDownload, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
+  if ((!globalThis.crossOriginIsolated && !isAndroid()) || typeof SharedArrayBuffer === 'undefined') {
     throw Error('Shared memory is unavailable. Use localhost or HTTPS with COOP and COEP headers.')
   }
   const distro = distributions.includes(profile)
@@ -22,14 +25,20 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
   if(!plugins.includes(sessions))plugins=[...plugins,sessions]
   args=[...args,'kiln.sessions=1']
   const started = performance.now()
-  const response = await fetch(new URL(profile === 'dev' ? './guest/dev.cpio' : './guest/init.cpio', document.baseURI))
-  if (!response.ok) throw Error('Cannot load init.cpio (HTTP ' + response.status + ')')
-  const initcpio = new Uint8Array(await response.arrayBuffer())
-  let root
+  const initcpio = profile==='dev' ? await fetchParts('dev.cpio') : await (async()=>{
+    const res=await fetch(new URL('./guest/init.cpio',document.baseURI))
+    if(!res.ok)throw Error('Cannot load init.cpio (HTTP '+res.status+')')
+    return new Uint8Array(await res.arrayBuffer())
+  })()
+  let root,store
   if (distro) {
-    const res = await fetch(new URL('./guest/'+profile+'.erofs',document.baseURI))
-    if (!res.ok) throw Error('Guest filesystem unavailable: ' + profile)
-    root = distroDevice(new Uint8Array(await res.arrayBuffer()))
+    store=await chunkStore(new URL('./guest/'+profile+'.erofs.json',document.baseURI),{onProgress:onDownload})
+    try{
+      const header=new Uint8Array(4096)
+      await store.read(0,header)
+      if(store.capacity%512 || new DataView(header.buffer).getUint32(1024,true)!==0xe0f5e1e2)throw Error('Invalid EROFS image')
+      root=blockDevice(store)
+    }catch(e){store.close();throw e}
     args = [...args, 'kiln.distro='+profile, 'kiln.persistent='+(storage ? '1':'0')]
   }
   const listeners = new Set(onOutput ? [onOutput] : [])
@@ -63,11 +72,13 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
     new ReadableStream({ start(controller) { input = controller } }),
     new WritableStream({write}),
   )
-  if (![false, true, 'packages'].includes(network) && typeof network?.wisp !== 'string') throw Error('Invalid network mode')
+  if (![false, true, 'packages'].includes(network) && typeof network?.wisp !== 'string' && typeof network?.consoleIP !== 'string') throw Error('Invalid network mode')
   const disk = storage ? await openDisk(storage) : null
   let vm, net
   try {
-    if (network?.wisp !== undefined) {
+    if (typeof network?.consoleIP==='string') {
+      net=internetNetwork(await (isAndroid()?androidHost:directHost)(network.consoleIP))
+    } else if (network?.wisp !== undefined) {
       const { wispHost } = await import('./wisp.js')
       net = internetNetwork(await wispHost(network.wisp))
     } else if (network === true) net = internetNetwork(await browserHost(profile==='chiaki'))
@@ -85,12 +96,14 @@ export async function createKernel({ onOutput, timeout = 45000, storage = false,
       ],
     })
   } catch (error) {
+    store?.close()
     net?.close()
     await disk?.close()
     throw error
   }
   function finish(error) {
     closed = true
+    store?.close()
     net?.close()
     listeners.clear()
     ready.reject(error || Error('Machine stopped during startup'))

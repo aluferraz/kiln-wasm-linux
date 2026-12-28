@@ -1,3 +1,7 @@
+import {isAndroid} from '../android/host.js'
+import {sourceLinks} from './chunks.js'
+sourceLinks()
+const direct=isAndroid() || (typeof TCPSocket==='function' && typeof UDPSocket==='function')
 import {createKernel} from './kernel.js'
 import {controls,frames,media} from './remote.js'
 
@@ -54,7 +58,7 @@ async function run(action) {
       document.querySelector('form').reset()
     }
     message('Starting Kiln Linux…')
-    const boot = createKernel({network:true,cpus:2,memoryMiB:384})
+    const boot = createKernel({network:direct?{consoleIP:host.value}:true,cpus:2,memoryMiB:384})
     boot.then(machine=>{ if(active!==abort) void machine.stop() },()=>{})
     vm = await Promise.race([boot,cancelled])
     message(action==='discover'?'Checking console…':action==='register'?'Pairing…':'Connecting…')
@@ -111,6 +115,8 @@ async function run(action) {
 }
 
 async function load() {
+  if(direct){select();return}
+  if(document.querySelector('meta[name="kiln-static"]'))throw Error('Direct console access requires the installed Kiln app.')
   const response = await fetch('/kiln/consoles',{cache:'no-store'})
   if(!response.ok) throw Error('Use the authenticated Kiln network relay to access your consoles.')
   const addresses = await response.json()

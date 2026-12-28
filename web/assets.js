@@ -1,3 +1,4 @@
+import {splitAssets} from './split-assets.mjs'
 import { cp, copyFile, readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises'
 import { createReadStream, createWriteStream } from 'node:fs'
 import { pipeline } from 'node:stream/promises'
@@ -50,6 +51,7 @@ if (!process.argv.includes('--host')) {
     await copyFile('../build/' + file, dir + file)
   }
   await prepareChiaki()
+  await splitAssets(dir)
 }
 
 async function prepareChiaki() {

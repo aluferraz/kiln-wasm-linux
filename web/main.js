@@ -1,3 +1,6 @@
+import {sourceLinks} from './chunks.js'
+import {isAndroid} from '../android/host.js'
+import {consolePolicy} from '../network/policy.mjs'
 import {listenMenu} from './qt-menu.js'
 import {listenPlayback} from './playback.js'
 import {listenBLE} from './ble.js'
@@ -170,7 +173,33 @@ for(const id of ['audio','mic','serial','camera','ble','usb']){
     finally{button.disabled=!machine}
   }
 }
-let network = profile==='chiaki'?'internet':'offline'
+sourceLinks()
+const standalone=!!document.querySelector('meta[name="kiln-static"]')
+const direct=isAndroid() || (typeof TCPSocket==='function' && typeof UDPSocket==='function')
+let consoleIP=''
+if(standalone)el('#network option[value=internet]').remove()
+if(direct)el('#network').add(new Option('Direct console','direct'))
+let network = profile==='chiaki'?(direct?'direct':standalone?'offline':'internet'):'offline'
+function askConsole(){
+  const dialog=el('#directSetup'),input=el('#directIP')
+  input.value=consoleIP
+  return new Promise(resolve=>{
+    const done=ip=>{dialog.close();resolve(ip)}
+    dialog.oncancel=e=>{e.preventDefault();done('')}
+    el('#directSkip').onclick=()=>done('')
+    dialog.querySelector('form').onsubmit=e=>{
+      e.preventDefault()
+      const ip=input.value.trim()
+      try{
+        if(ip.includes(',') || /\.(0|255)$/.test(ip))throw Error()
+        consolePolicy(ip)
+      }catch{input.setCustomValidity('Use one private IPv4 address for your console.');input.reportValidity();return}
+      done(ip)
+    }
+    input.oninput=()=>input.setCustomValidity('')
+    dialog.showModal()
+  })
+}
 el('#network').value=network
 const wisp = new URL(location.href).searchParams.get('wisp')
 if (wisp) {
@@ -189,7 +218,7 @@ function status(text) {
   el('#status').className = text.toLowerCase()
 }
 function controls() {
-  for (const button of document.querySelectorAll('button,select')) button.disabled = busy
+  for (const button of document.querySelectorAll('button:not(#directSetup button),select')) button.disabled = busy
   el('#stop').disabled = busy || !machine
   el('#restart span').textContent = machine ? 'Restart' : 'Start'
   tools.forEach(button => button.disabled = busy || !machine)
@@ -229,6 +258,11 @@ async function stop() {
   try { await vm.sync() } finally { await vm.stop() }
 }
 async function boot() {
+  if(network==='direct'&&!consoleIP){
+    consoleIP=await askConsole()
+    if(!consoleIP)network=el('#network').value='offline'
+  }
+  el('#networkNote').hidden=!(standalone && !direct && profile==='chiaki' && network==='offline')
   status('Booting')
   el('#qtSource').hidden=profile!=='chiaki'
   el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
@@ -270,7 +304,11 @@ async function boot() {
     args:['kiln.tabs=9','kiln.hardware=1'],vsock:graphics.device,safe:el('#safe').checked,systemd,
     memoryMiB:params.has('mem')?Number(params.get('mem')):profile==='chiaki'?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
-    network: network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
+    onDownload: ({received,loaded})=>{
+      if(profile==='chiaki'&&!machine&&!launch.hidden)
+        detail.textContent='Loading Linux · '+(received/1048576).toFixed(1)+' MiB in '+loaded+' chunks'
+    },
+    network: network==='direct'?{consoleIP}:network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
     onOutput: data => terminal.write(data),
   })
   terminal.write('\x1b[0m')
@@ -321,6 +359,7 @@ el('#network').onchange = event => {
   }
   run(async () => {
     await stop()
+    if(next==='direct')consoleIP=''
     network = next
     await boot()
   })

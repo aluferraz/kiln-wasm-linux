@@ -1,5 +1,7 @@
 # Kiln · Linux on WebAssembly
 
+See [static hosting and direct console access](STATIC.md) for the Pages build, Chrome IWA and Android package.
+
 Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the browser and in the Node SDK. The ARM64 runtime **JIT-compiles every executed block**, including cold code. There is no ARM64 interpreter fallback. Linux handles scheduling, file systems, virtual memory and networking. See [execution details](arm64/README.md).
 
 | Profile | Userspace | CLI |

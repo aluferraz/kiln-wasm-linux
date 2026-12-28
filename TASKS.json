@@ -563,6 +563,24 @@
       "status": "done",
       "accept": "R22 browser GPU-assisted Qt menu and interactive manual host navigation",
       "verified": "Chrome over Tailscale. Toolbar 58.475 s, form 4.605 s, keyboard 1.849 s, back 1.385 s."
+    },
+    {
+      "id": "direct-console",
+      "owner": "root",
+      "depends": [
+        "chiaki-udp"
+      ],
+      "status": "partial",
+      "accept": "R23 direct device sockets and verified console gameplay",
+      "verified": "Chrome IWA and Android guest CLI direct PS5 discovery"
+    },
+    {
+      "id": "chunk-download",
+      "owner": "root",
+      "depends": [],
+      "status": "done",
+      "accept": "R24 parallel chunked static distribution",
+      "verified": "File-only Chrome test, Qt visible, 6 concurrent reads"
     }
   ]
 }

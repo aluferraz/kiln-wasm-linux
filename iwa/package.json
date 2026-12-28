@@ -1,0 +1,1 @@
+{"name":"local-iwa","private":true,"type":"module","dependencies":{"@resvg/resvg-js":"2.6.2","mime":"4.1.2","playwright":"1.66.1","wbn":"0.0.10","wbn-sign":"0.3.3"},"scripts":{"build":"node bundle.mjs","test":"node smoke.mjs"}}

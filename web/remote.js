@@ -69,7 +69,7 @@ export function controls(writer, fail, target=window) {
   }
 }
 
-export function media(canvas, fail, drawn, gpu=null) {
+export function media(canvas, fail, drawn, gpu=null, fps=30) {
   if(!globalThis.VideoDecoder || !globalThis.AudioDecoder) throw Error('Playback requires WebCodecs video and audio support over HTTPS.')
   const context = !gpu && canvas.getContext('2d',{alpha:false})
   const audio = new AudioContext({sampleRate:48000})
@@ -135,7 +135,7 @@ export function media(canvas, fail, drawn, gpu=null) {
       }
       waiting=false
       video.decode(new EncodedVideoChunk({type:idr?'key':'delta',timestamp:stamp,data}))
-      stamp+=gpu?16667:33333
+      stamp+=Math.round(1000000/fps)
     },
     close() {
       if(video.state!=='closed')video.close()

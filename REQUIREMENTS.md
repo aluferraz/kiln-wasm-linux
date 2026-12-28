@@ -37,3 +37,6 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 - R21 requires the Linux Chiaki-ng Qt application to deliver its live media through browser hardware graphics with controller input. Separate the 720p60 generated workload from end-to-end play on a paired console.
 
 - R22 requires hardware-assisted browser rendering of the actual Chiaki-ng Qt menu, including a complete toolbar and usable pointer and keyboard navigation. Measure from page load to visible controls and separately check manual-host navigation without pairing.
+
+- R23 requires a direct on-device connection to the selected private console without a second peer, proxy or signaling service. Verify real console discovery separately from pairing and gameplay.
+- R24 requires static hosting with assets below 25 MiB each, concurrent verified downloads and on-demand read-only Linux images. Exercise the Qt guest without a WebSocket endpoint.

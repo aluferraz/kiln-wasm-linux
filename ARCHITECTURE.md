@@ -37,3 +37,9 @@ R21 adds an optional Linux Qt build with link-time wrappers around Chiaki sessio
 The accelerated Linux profile uses an offscreen Qt window with a custom QPaintDevice. Qt handles layout, focus and interaction. Kiln serializes its drawing operations over vsock 4296. The browser replays commands on an accelerated Canvas 2D surface, retaining content outside each damaged region. Keyboard, pointer and wheel events return in guest logical pixels. The drawing surface is 1280×800. WebGPU gameplay continues on its own canvas. See userspace/chiaki-accel/README.md for modes and limits.
 
 Executed ARM64 JIT blocks are packed in groups of 128 into shared Wasm instances. Only recorded helper-call indices are relocated. Each worker checks serial numbers and full block tags when compiling and bounds resident groups to 512. Stale entries are invalidated on group eviction. The server can serve a precompressed read-only image with gzip, preserving uncompressed access for other clients.
+
+## R23–24 • Installed networking and static files
+
+The signed Chrome IWA opens connected Direct Sockets. The Android package uses the embedded browser's private native messaging API and the same device's outbound sockets. Each path pins a console selected in the initial form. No LAN broadcast, DNS service, incoming listener or auxiliary peer is needed. Guest TCP and UDP are handled by the existing virtual network and the on-device adapter. Ordinary static pages boot with no console network. Legacy server installations retain their explicit relay option.
+
+The loader accepts versioned image indexes and fetches 2 MiB raw extents by content hash. It issues up to six requests in parallel, deduplicates concurrent reads, validates stored sizes and SHA-256 digests, and bounds decompression. Sequential access enables limited read-ahead. The LRU holds at most 96 MiB by default. Large source and developer assets use 8 MiB parts. See STATIC.md.

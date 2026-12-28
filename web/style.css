@@ -204,3 +204,10 @@ select { border: 1px solid #ccccc8; background: #fff; padding: 9px 10px; border-
   #preview:has(:is(#qtOutput,#streamOutput):not([hidden])) canvas {flex:1}
 }
 #preview button[hidden] {display:none}
+#networkNote {margin:4px 0;font-size:13px}
+#directSetup {width:min(440px,94vw);padding:24px;border:none;border-radius:16px;color:#25272b}
+#directSetup::backdrop {background:#111a}
+#directSetup strong {font-size:19px}
+#directSetup input {width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #999;font-size:16px}
+#directSetup form>div {display:flex;gap:12px;margin-top:18px}
+#directSetup button[type=submit] {background:#25272b;color:white}

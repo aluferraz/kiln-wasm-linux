@@ -28,3 +28,5 @@ R20 UDP discovery passed with the original ARM64 CLI in Chrome and a PS5 in stan
 R21 is partial. A generated 720p60 video workload reached WebGPU in Chrome and keyboard input reached the guest. Real Chiaki session processing, live audio/video synchronization, sustained latency and playability are unverified.
 
 R22 passed on Chrome with Apple Metal. The actual Linux Qt application displayed the discovered console and accepted mouse and keyboard navigation. Verified manual-host form and Back. Live pairing, gameplay and other platforms remain unverified.
+
+R23 passed direct PS5 discovery in the Chrome IWA and Android Linux CLI. Direct console streaming, pairing, and physical Android device performance remain unverified. R24 passed static-only browser boot and Qt menu rendering with a six-request peak, bounded chunk sizes and no relay.

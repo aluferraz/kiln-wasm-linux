@@ -1,0 +1,3 @@
+Static build pages { largest: 14375610, total: 957308200 }
+Boot 1970 { count: 24, peak: 6, bytes: 19655554, missing: [] }
+Qt 52070 { count: 286, peak: 6, bytes: 238319885, missing: [] }

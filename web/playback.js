@@ -87,20 +87,21 @@ export function listenPlayback(device,canvas,notify){
       stream.close()
     }
     try{
-      gpu=await videoSurface(canvas,fail)
+      if(navigator.gpu)gpu=await videoSurface(canvas,fail)
+      const renderer=gpu?'WebGPU · '+gpu.vendor:'WebCodecs · Canvas'
       if(active!==stream)return
       sink=media(canvas,fail,()=>{
         if(!frames++){
           start=performance.now()
-          notify('WebGPU · '+gpu.vendor,true)
+          notify(renderer,true)
           canvas.focus()
           detach=controls(stream,fail,canvas)
         }
         if(frames%60===0){
           const fps=Math.round((frames-1)*1000/(performance.now()-start))
-          notify('WebGPU · '+gpu.vendor+' · '+fps+' fps · '+gpu.dropped+' dropped',true)
+          notify(renderer+' · '+fps+' fps'+(gpu?' · '+gpu.dropped+' dropped':''),true)
         }
-      },gpu)
+      },gpu,60)
       await stream.write(Uint8Array.of(1))
       for(;;){
         const h=await stream.readExactly(5)

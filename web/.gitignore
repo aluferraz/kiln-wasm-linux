@@ -2,3 +2,5 @@ node_modules/
 dist/
 public/guest/
 .lowland/
+pages/
+pages-candidate/

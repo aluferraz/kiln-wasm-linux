@@ -109,6 +109,15 @@
     <span id="memory"></span>
     <span>Alt + 1–9 switches shells</span>
   </footer>
+  <p id="networkNote" hidden>Offline · Direct console access requires the installed Kiln app.</p>
+  <dialog id="directSetup">
+    <form>
+      <strong>Connect directly to a PlayStation</strong>
+      <p>Enter your console’s private IPv4 address. Allow local network access when prompted. Only Remote Play ports on this address will be available to Linux.</p>
+      <label>Console IP <input id="directIP" type="text" required inputmode="decimal" autocomplete="off" placeholder="192.168.1.20"></label>
+      <div><button type="submit">Connect</button><button id="directSkip" type="button">Start offline</button></div>
+    </form>
+  </dialog>
   <dialog id="launcher">
     <form method="dialog"><strong>Applications</strong><button aria-label="Close applications">×</button></form>
     <input id="findApp" type="search" placeholder="Search programs and commands" autocomplete="off">

@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Kiln Linux",
+  "version": "0.1",
+  "browser_specific_settings": {"gecko": {"id": "kiln@kiln.invalid"}},
+  "permissions": ["nativeMessaging", "geckoViewAddons"],
+  "content_security_policy": {
+    "extension_pages": "base-uri 'none'; form-action 'none'; default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; frame-src 'none'; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:"
+  }
+}

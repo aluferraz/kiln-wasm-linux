@@ -34,6 +34,7 @@
     "test:mmu": "bash kernel/tests/guest-mm.sh",
     "test:io": "node web/io.test.js && node usb/test.mjs && node web/ble.test.js && node web/camera.test.js",
     "test:systemd": "node --test userspace/test-systemd.mjs",
-    "test:desktop": "node --test userspace/test-desktop.mjs"
+    "test:desktop": "node --test userspace/test-desktop.mjs",
+    "pages": "npm --prefix web run pages"
   }
 }
