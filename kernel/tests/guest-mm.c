@@ -22,6 +22,15 @@ static void child(int arg) {
   __builtin_trap();
 }
 
+// A plain Wasm module must still be denied private COPY while another
+// worker shares its linear memory. Keep the worker alive until checked.
+static int release;
+static void sibling(int arg) {
+  while (!__atomic_load_n(&release, __ATOMIC_ACQUIRE))
+    sc(124,0,0,0);
+  sc(93,0,0,0);
+  __builtin_trap();
+}
 void _start(void){
   msg("guest-mm-test start\n");
   check(mm(1,data,0,1)==-14);
@@ -58,6 +67,14 @@ void _start(void){
   check(mm(1,0x10000000,0,4096)==-14);
   // arch/wasm clone takes a table index, callback argument, then flags.
   static int status;
+  int shared=sc(220,sibling,0,0x100|17);
+  check(shared>0);
+  int blocked=sc(220,child,42,17);
+  __atomic_store_n(&release,1,__ATOMIC_RELEASE);
+  check(blocked==-95);
+  check(sc(260,shared,&status,0)==shared);
+  check(status==0);
+  msg("ordinary Wasm sibling guard passed\n");
   int pid=sc(220,child,42,17);
   check(pid>0);
   check(sc(260,pid,&status,0)==pid);

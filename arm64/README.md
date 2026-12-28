@@ -17,6 +17,14 @@ Four 9-bit translation indices and a 12-bit offset address a 48-bit ARM64 space.
 
 The runtime reserves up to 4 GiB of virtual mappings and at most 1 GiB of resident backing per translated process. The second-chance cache defaults to 256 frames. KILN_CACHE_MIB selects 1–64 MiB at process startup. GNOME Shell uses 32 MiB and the Files launcher uses 24 MiB. A direct-mapped table cache stores leaf pointers and checks permissions on every lookup. The execution gate hands off in ticket order. MAP_SHARED uses Linux file or anonymous shared mappings. The guest copies shared data at the access boundary and checks atomic commits under the kernel walk lock. Shared executable mappings are rejected. Large file offsets, cross-process futex semantics and large sparse workloads have limits.
 
+## Private fork with active threads
+
+Build the translator before the kernel. The kernel hashes the Wasm bytes it compiles during exec and recognizes the exact translator pinned by the kernel build. When the translator is absent, outdated or different, ordinary private clone with live sibling writers returns EOPNOTSUPP. After changing the translator, rebuild the kernel and both guest images.
+
+The translator holds the signal action lock and execution gate across dirty writeback and synchronous COPY. Blocking calls stage results in per-thread scratch space. Only copyout under the gate can publish them to guest pages. Kernel remote access remains serialized across COPY. The Wasm musl continuation holds the thread list, allocator and free-extent locks during the copy. It repairs libc thread state before the child resets its ticket queue, waiter list, clear-tid pointer, pending notifications, exclusive monitor and JIT table. Sibling stacks and private scratch allocations may remain in the child's linear memory until exec or exit.
+
+Guest signals 32–34 use musl's internal signal installer and raw mask calls. The translator avoids host pthread cancellation, thread timers and libc credential broadcasts. These notifications can interrupt waits with EINTR so guest handlers run before a blocked wait can resume. Full SA_RESTART behavior remains incomplete.
+
 ## Verification
 
 Run `node tools/jit-verify.mjs` after setup. The check inspects the runtime for its required compiler import and missing legacy dispatcher symbols. Then it runs a deterministic 8-million-instruction workload, anonymous and file-backed shared-memory tests, process isolation, signal delivery and real ARM64 pthread code. Set `KILN_JIT_STATS=1` **inside the guest** to report compilation and retirement counters at exit.
@@ -26,9 +34,10 @@ KILN_JIT_STATS=1 /opt/arm64/hot
 /opt/arm64/mmcheck
 /opt/arm64/share
 /opt/arm64/threads
+/opt/arm64/fork
 ```
 
-Those fixtures are available in Base and Dev. Run `sh arm64/tests/pages.sh` for the native page harness and `sh arm64/tests/cpu.sh` for compiled guest checks. ARM64 distro programs run automatically, for example `node cli.mjs --distro alpine --run 'uname -m'`. No ARM64 CPU is needed on the client.
+Those fixtures are available in Base and Dev. Run `bash arm64/tests/setxid.sh` for a separate static glibc credential change across a sleeping worker. Run `sh arm64/tests/pages.sh` for the native page harness and `sh arm64/tests/cpu.sh` for compiled guest checks. ARM64 distro programs run automatically, for example `node cli.mjs --distro alpine --run 'uname -m'`. No ARM64 CPU is needed on the client.
 
 ### Direct Wasm dispatch
 

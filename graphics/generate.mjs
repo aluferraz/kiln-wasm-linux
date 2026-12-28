@@ -22,7 +22,7 @@ function stub(name, body) {
   exported.push('gl' + name)
 }
 const custom = new Set([
-  'initialize',
+  'initialize','fenceSync','deleteSync','clientWaitSync','waitSync',
   'swap',
   'bufferData',
   'bufferSubData',

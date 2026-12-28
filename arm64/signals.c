@@ -47,6 +47,15 @@ static _Thread_local AltStack alt = {.flags = SS_DISABLE};
 static _Thread_local volatile u64 pending;
 static _Thread_local ArmInfo details[65];
 
+void signals_before_fork(void) { pthread_mutex_lock(&action_lock); }
+void signals_after_fork(bool child) {
+  if (child) {
+    pending = 0;
+    action_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
+  } else
+    pthread_mutex_unlock(&action_lock);
+}
+
 static ArmInfo translate_info(int sig, const siginfo_t *info) {
   ArmInfo out = {.number = sig,
                  .error = info->si_errno,
@@ -66,6 +75,15 @@ static void notify(int sig, siginfo_t *info, void *context) {
     return;
   details[sig] = translate_info(sig, info);
   pending |= 1ull << (sig - 1);
+}
+
+// Guest libc owns its NPTL signals. The public musl wrappers reject
+// 32..34 and strip their bits from returned masks. The translator uses
+// neither pthread_cancel, POSIX thread timers nor musl's credential
+// broadcast (guest credential changes use per-thread raw syscalls).
+extern int __libc_sigaction(int, const struct sigaction *, struct sigaction *);
+static int guest_mask(int how, const sigset_t *set, sigset_t *old) {
+  return syscall(SYS_rt_sigprocmask, how, set, old, 8);
 }
 
 static int action(int sig, u64 next, u64 previous) {
@@ -99,8 +117,17 @@ static int action(int sig, u64 next, u64 previous) {
       trampoline = addr;
     execution_unlock();
   }
-  if (!rc && sigaction(sig, next ? &sa : NULL, &prior))
-    rc = -errno;
+  if (!rc) {
+    int result;
+    if (sig >= 32 && sig <= 34) {
+      // The notification only queues a guest handler. Restarting a
+      // blocked host wait before delivery can deadlock setxid's sender.
+      sa.sa_flags &= ~SA_RESTART;
+      result = __libc_sigaction(sig, next ? &sa : NULL, &prior);
+    } else
+      result = sigaction(sig, next ? &sa : NULL, &prior);
+    if (result) rc = -errno;
+  }
   if (!rc) {
     old = actions[sig];
     if (prior.sa_handler == SIG_DFL || prior.sa_handler == SIG_IGN)
@@ -121,7 +148,7 @@ static s64 restore(CPU *cpu) {
     return -EFAULT;
   sigset_t mask = {0};
   memcpy(&mask, f.mask, 8);
-  if (sigprocmask(SIG_SETMASK, &mask, NULL))
+  if (guest_mask(SIG_SETMASK, &mask, NULL))
     return -errno;
   memcpy(cpu->x, f.regs, sizeof f.regs);
   memcpy(cpu->v, f.vectors, sizeof f.vectors);
@@ -166,7 +193,7 @@ static bool enter_handler(CPU *cpu, int sig, ArmInfo info, u64 fault, u64 blocke
   u64 mask = act.mask | ((act.flags & SA_NODEFER) ? 0 : bit);
   sigset_t set = {0};
   memcpy(&set, &mask, 8);
-  sigprocmask(SIG_BLOCK, &set, NULL);
+  guest_mask(SIG_BLOCK, &set, NULL);
   cpu->sp_el[0] = sp;
   cpu->x[0] = sig;
   cpu->x[1] = sp;
@@ -179,7 +206,7 @@ static bool enter_handler(CPU *cpu, int sig, ArmInfo info, u64 fault, u64 blocke
 
 bool signal_fault(CPU *cpu, int sig, int code, u64 addr) {
   sigset_t old = {0};
-  if (sig < 1 || sig > 64 || sigprocmask(SIG_SETMASK, NULL, &old))
+  if (sig < 1 || sig > 64 || guest_mask(SIG_SETMASK, NULL, &old))
     return false;
   u64 blocked;
   memcpy(&blocked, &old, 8);
@@ -194,7 +221,7 @@ void deliver_signals(CPU *cpu) {
   if (!pending)
     return;
   sigset_t old = {0};
-  if (sigprocmask(SIG_SETMASK, NULL, &old))
+  if (guest_mask(SIG_SETMASK, NULL, &old))
     return;
   u64 blocked;
   memcpy(&blocked, &old, 8);
@@ -246,7 +273,7 @@ s64 signal_call(CPU *cpu) {
       return -EINVAL;
     if (b && !copyin(&set, b, 8))
       return -EFAULT;
-    if (sigprocmask(a, b ? &set : NULL, &old) < 0)
+    if (guest_mask(a, b ? &set : NULL, &old) < 0)
       return -errno;
     return c && !copyout(c, &old, 8) ? -EFAULT : 0;
   case 136:

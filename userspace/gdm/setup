@@ -1,0 +1,121 @@
+#!/bin/busybox sh
+set -eu
+cd /system
+mkdir -p run/kiln-egl run/systemd/user/org.gnome.Shell@.service.d run/systemd/system/gdm.service.d
+for lib in libEGL.so.1 libGLESv2.so.2; do
+    ln -s "/opt/kiln-gl/lib/$lib" run/kiln-egl/
+done
+cat >run/kiln-gdm.conf <<'GDM'
+[daemon]
+AutomaticLoginEnable=true
+AutomaticLogin=ubuntu
+DefaultSession=ubuntu.desktop
+InitialSetupEnable=false
+
+[debug]
+Enable=true
+GDM
+mount -o bind run/kiln-gdm.conf etc/gdm3/custom.conf
+cat >run/systemd/user/org.gnome.Shell@.service.d/kiln.conf <<'SHELL'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/gnome-shell --mode=%i --headless --virtual-monitor 1024x640 --no-x11
+Environment=GLYCIN_DATA_DIR=/run/kiln-empty LD_LIBRARY_PATH=/run/kiln-egl LD_PRELOAD=/run/kiln-gnome/input.so COGL_DRIVER=gles2 KILN_CACHE_MIB=32 KILN_JIT_CACHE=desktop
+TimeoutStartSec=10min
+StandardError=append:/run/desktop.log
+SHELL
+# generate-config's setpriv fails on this kernel. Compile the same
+# distribution greeter defaults as the unprivileged gdm user instead.
+cat >run/systemd/system/gdm.service.d/kiln.conf <<'UNIT'
+[Service]
+TimeoutStartSec=10min
+StandardOutput=journal+console
+StandardError=journal+console
+ExecStartPre=
+ExecStartPre=/usr/sbin/runuser -u gdm -- /usr/bin/dconf compile /var/lib/gdm3/greeter-dconf-defaults /usr/share/gdm/dconf
+UNIT
+touch run/desktop.log
+chown 1000:1000 run/desktop.log
+# dbus-broker fails when dropping audit capabilities. Use Ubuntu's
+# dbus-daemon with the original socket units and systemd activation.
+mkdir -p run/systemd/system/dbus-broker.service.d
+cat >run/systemd/system/dbus-broker.service.d/kiln.conf <<'UNIT'
+[Service]
+ExecStart=
+Type=simple
+User=messagebus
+ExecStart=/run/kiln-gnome/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation
+StandardError=journal+console
+UNIT
+mkdir -p run/systemd/user/dbus-broker.service.d
+cat >run/systemd/user/dbus-broker.service.d/kiln.conf <<'UNIT'
+[Service]
+Type=simple
+ExecStart=
+ExecStart=/run/kiln-gnome/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation
+UNIT
+# Do not start all the live installer's snap mounts, hardware services,
+# timers and network managers. Preserve the real user session dependencies.
+mkdir -p run/kiln-empty run/systemd/system/multi-user.target.wants run/systemd/system/sysinit.target.wants
+for path in etc/systemd/system usr/lib/systemd/system; do
+    for target in multi-user graphical sockets timers paths sysinit local-fs; do
+        dir=$path/$target.target.wants
+        if [ -d "$dir" ]; then mount -o bind run/kiln-empty "$dir"; fi
+    done
+done
+for unit in systemd-logind.service systemd-user-sessions.service dbus.socket accounts-daemon.service; do
+    ln -s /usr/lib/systemd/system/$unit run/systemd/system/multi-user.target.wants/
+done
+for unit in systemd-journald.service systemd-udevd.service systemd-udev-trigger.service systemd-tmpfiles-setup.service; do
+    ln -s /usr/lib/systemd/system/$unit run/systemd/system/sysinit.target.wants/
+done
+# The boot image already mounted the root and set up networking. Coldplug
+# the seat devices first, so serial and block device events cannot starve DRM.
+# The virtio display has a real scanout but no virgl renderer. Ask Mutter
+# to skip its render node and keep the display card available to logind.
+mkdir -p run/udev/rules.d run/systemd/system/systemd-udev-trigger.service.d
+echo 'SUBSYSTEM=="drm", KERNEL=="renderD*", TAG+="mutter-device-ignore"' >run/udev/rules.d/90-kiln-display.rules
+cat >run/systemd/system/systemd-udev-trigger.service.d/kiln.conf <<'UNIT'
+[Unit]
+After=systemd-udevd.service
+[Service]
+ExecStart=
+ExecStart=udevadm trigger --action=add --subsystem-match=drm
+UNIT
+# Both D-Bus names activate Files. Scope GTK's Wayland EGL to that unit;
+# the compositor still uses its surfaceless device.
+if [ -f run/kiln-gnome/gtk/libEGL.so.1 ]; then
+    cat >run/systemd/user/kiln-nautilus.service <<'UNIT'
+[Unit]
+Description=Ubuntu Files on Kiln Wayland
+PartOf=graphical-session.target
+[Service]
+Type=dbus
+BusName=org.gnome.Nautilus
+ExecStart=/usr/bin/nautilus --gapplication-service
+Environment=GLYCIN_DATA_DIR=/run/kiln-empty LD_LIBRARY_PATH=/run/kiln-gnome/gtk GDK_DISABLE=vulkan GSK_RENDERER=gl GSK_DEBUG=renderer KILN_CACHE_MIB=24 KILN_JIT_CACHE=desktop
+TimeoutStartSec=5min
+StandardError=append:/run/desktop.log
+UNIT
+    for name in org.freedesktop.FileManager1 org.gnome.Nautilus; do
+        file=usr/share/dbus-1/services/$name.service
+        cat "$file" >"run/$name.service"
+        echo 'SystemdService=kiln-nautilus.service' >>"run/$name.service"
+        mount -o bind "run/$name.service" "$file"
+    done
+fi
+# The translated audio loop can return EOPNOTSUPP. Keep each service
+# available for a first start, but avoid a continuous restart cycle.
+for unit in pipewire pipewire-pulse filter-chain wireplumber; do
+    mkdir -p "run/systemd/user/$unit.service.d"
+    printf '[Service]\nRestart=no\n' >"run/systemd/user/$unit.service.d/kiln.conf"
+done
+# This guest exposes neither a calibratable DRM display nor battery
+# devices. Service activation blocked login while probing these devices.
+# Mask only for this boot, without changing the vendor units or isolation.
+for unit in colord upower; do
+    ln -sf /dev/null "run/systemd/system/$unit.service"
+done
+# Apply the decoder policy to D-Bus activated apps and session helpers too.
+mkdir -p run/systemd/system/user@1000.service.d
+printf '[Service]\nEnvironment=GLYCIN_DATA_DIR=/run/kiln-empty\n' >run/systemd/system/user@1000.service.d/kiln.conf

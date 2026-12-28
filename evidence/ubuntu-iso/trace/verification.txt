@@ -1,0 +1,154 @@
+TAP version 13
+# Subtest: wasm guest launches both static and dynamically linked ARM64 BusyBox
+ok 1 - wasm guest launches both static and dynamically linked ARM64 BusyBox
+  ---
+  duration_ms: 2768.000083
+  type: 'test'
+  ...
+# Subtest: alpine runs its ARM64 programs on the Wasm kernel
+ok 2 - alpine runs its ARM64 programs on the Wasm kernel
+  ---
+  duration_ms: 4465.784
+  type: 'test'
+  ...
+# Subtest: debian runs its ARM64 programs on the Wasm kernel
+ok 3 - debian runs its ARM64 programs on the Wasm kernel
+  ---
+  duration_ms: 4200.634625
+  type: 'test'
+  ...
+# Subtest: ARM64 working set exceeds the page cache and survives fork
+ok 4 - ARM64 working set exceeds the page cache and survives fork
+  ---
+  duration_ms: 2499.019208
+  type: 'test'
+  ...
+# Subtest: disabled JIT tracing leaves compiler dispatch and the worker clock alone
+ok 5 - disabled JIT tracing leaves compiler dispatch and the worker clock alone
+  ---
+  duration_ms: 1.945333
+  type: 'test'
+  ...
+# Subtest: worker buckets span instances, close on the first request after 1s and flush once on exit
+ok 6 - worker buckets span instances, close on the first request after 1s and flush once on exit
+  ---
+  duration_ms: 2.078541
+  type: 'test'
+  ...
+# Subtest: speculative drops and compacted bodies are counted separately
+ok 7 - speculative drops and compacted bodies are counted separately
+  ---
+  duration_ms: 24.1945
+  type: 'test'
+  ...
+# Subtest: binding excludes compile and retention spans and a broken sink cannot interrupt execution
+ok 8 - binding excludes compile and retention spans and a broken sink cannot interrupt execution
+  ---
+  duration_ms: 0.613583
+  type: 'test'
+  ...
+# Subtest: runtime requires a block compiler, with no fallback entry point
+ok 9 - runtime requires a block compiler, with no fallback entry point
+  ---
+  duration_ms: 3.803875
+  type: 'test'
+  ...
+# Subtest: register arithmetic and backward branches compile without helpers
+ok 10 - register arithmetic and backward branches compile without helpers
+  ---
+  duration_ms: 1.510334
+  type: 'test'
+  ...
+# Subtest: guest compiles cold code, hot loops, pthreads and shared pages
+ok 11 - guest compiles cold code, hot loops, pthreads and shared pages
+  ---
+  duration_ms: 3134.331708
+  type: 'test'
+  ...
+# Subtest: generated add/sub flags match signed and unsigned arithmetic on boundaries
+ok 12 - generated add/sub flags match signed and unsigned arithmetic on boundaries
+  ---
+  duration_ms: 1.023042
+  type: 'test'
+  ...
+# Subtest: grouped Wasm blocks retain PC and relocate helper indices across LEB boundaries
+ok 13 - grouped Wasm blocks retain PC and relocate helper indices across LEB boundaries
+  ---
+  duration_ms: 21.280833
+  type: 'test'
+  ...
+# Subtest: same-page successors compile together and are checked before execution
+ok 14 - same-page successors compile together and are checked before execution
+  ---
+  duration_ms: 0.638792
+  type: 'test'
+  ...
+# Subtest: direct table dispatch preserves original imports and survives slot reuse and compaction
+ok 15 - direct table dispatch preserves original imports and survives slot reuse and compaction
+  ---
+  duration_ms: 21.303209
+  type: 'test'
+  ...
+# Subtest: desktop table covers the extended set without changing normal table limits
+ok 16 - desktop table covers the extended set without changing normal table limits
+  ---
+  duration_ms: 2.469917
+  type: 'test'
+  ...
+# Subtest: conditional selects and signed/unsigned bitfield aliases lower directly
+ok 17 - conditional selects and signed/unsigned bitfield aliases lower directly
+  ---
+  duration_ms: 5.982583
+  type: 'test'
+  ...
+# Subtest: PC literals preserve signed LEB boundaries and full 64-bit addresses
+ok 18 - PC literals preserve signed LEB boundaries and full 64-bit addresses
+  ---
+  duration_ms: 0.775834
+  type: 'test'
+  ...
+# Subtest: logical masks rotate and replicate, and flag-setting forms discard writes to ZR
+ok 19 - logical masks rotate and replicate, and flag-setting forms discard writes to ZR
+  ---
+  duration_ms: 0.644375
+  type: 'test'
+  ...
+# Subtest: helper exits count prior iterations only when the block loops
+ok 20 - helper exits count prior iterations only when the block loops
+  ---
+  duration_ms: 0.388
+  type: 'test'
+  ...
+# Subtest: cached arithmetic keeps both halves of a word and excludes PC-relative values
+ok 21 - cached arithmetic keeps both halves of a word and excludes PC-relative values
+  ---
+  duration_ms: 0.508041
+  type: 'test'
+  ...
+# Subtest: process sessions preserve PTYs, binary streams, environment and signals
+ok 22 - process sessions preserve PTYs, binary streams, environment and signals
+  ---
+  duration_ms: 2845.173958
+  type: 'test'
+  ...
+# Subtest: trace reader waits for publication, strips unsafe names and accounts for wrap
+ok 23 - trace reader waits for publication, strips unsafe names and accounts for wrap
+  ---
+  duration_ms: 1.84375
+  type: 'test'
+  ...
+# Subtest: phase attribution clips CPU slices and distinguishes wake delay from runtime
+ok 24 - phase attribution clips CPU slices and distinguishes wake delay from runtime
+  ---
+  duration_ms: 0.941084
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 14046.001333

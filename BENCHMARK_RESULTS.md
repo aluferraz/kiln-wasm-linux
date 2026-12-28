@@ -137,3 +137,45 @@ The final HTTPS tailnet run, without parallel GNOME trials, reached its second c
 | Second | [9.278 s](evidence/ubuntu-iso/dispatch/files-1.png) | [1.021 s](evidence/ubuntu-iso/dispatch/closed-1.png) |
 
 [Visual test log](evidence/ubuntu-iso/dispatch/visual.txt). The latency test failed. The two cycles executed with no page exceptions. Storage and corrupt download checks also passed on the deployed URL.
+
+### GTK client and fork release
+
+Chrome on Apple M3 Max over the HTTPS tailnet site. The guest used automatic Ubuntu 26.10 media, 3072 MiB memory, a disposable overlay and guest networking off. Hardware draw counters come from the application WebGL 2 context independently of Mutter. Tests used the real Home directory and Ctrl+W. [Live browser log](evidence/ubuntu-iso/gtk/tailnet/browser.txt).
+
+| Direct launcher, one guest CPU | Seconds |
+| --- | ---: |
+| Linux console | 2.879 |
+| [Second GNOME frame](evidence/ubuntu-iso/gtk/tailnet/panel.png) | 140.162 |
+| [First window](evidence/ubuntu-iso/gtk/tailnet/files-0.png) | 32.216 |
+| [First close](evidence/ubuntu-iso/gtk/tailnet/closed-0.png) | 3.425 |
+| [Reopen](evidence/ubuntu-iso/gtk/tailnet/files-1.png) | 8.300 |
+| [Second close](evidence/ubuntu-iso/gtk/tailnet/closed-1.png) | 2.840 |
+
+The single-CPU run used no concurrent Kiln sessions. It failed the speed gate. The first visible window was still populating. The two-CPU run with concurrent workloads reached its second frame at 126.394 seconds but timed out waiting for Files. [Two-CPU log](evidence/ubuntu-iso/gtk/parallel-run.txt). A local two-CPU diagnostic requested Files during startup and captured a [populated Home window](evidence/ubuntu-iso/gtk/local-home.png) with a [subsequent close](evidence/ubuntu-iso/gtk/local-close.png). The runs have different CPU counts and host loads from the older release, and they exercise a new GTK driver and threaded fork. Do not treat the desktop timing changes as an isolated JIT comparison.
+
+The tailnet browser completed the [multithreaded fork fixture](evidence/ubuntu-iso/gtk/browser-fork.log) in 495 ms for the entire workload, including ten forks and five execs. The dirty-page clone and pthread fixture took 343 ms. Separately the native Wayland driver compatibility check recorded a 940 × 600 frame followed by 957 × 608, with 43 and 81 cumulative draw calls. These are not GNOME launch times.
+
+The first isolated one-CPU GDM retry reached graphical.target after 48.666 s and started Mutter on Metal, but colord spent 82.802 s of CPU time and timed out. With two CPUs and bounded startup attempts, graphical.target took 34.268 s and the kernel again reported an RCU stall. These are system initialization times, not desktop readiness. The experimental managed boot now masks the unavailable color-management and power-device services in the guest's transient systemd configuration.
+
+### Instrumented Linux and GTK runs
+
+[Interactive report](evidence/ubuntu-iso/trace/reports/fastprofile.html) · [Trace archive](evidence/ubuntu-iso/trace/fastprofile.tar.gz) · [Earlier profile](evidence/ubuntu-iso/trace/reports/measured.html). Runs were sequential over the tailnet in fresh Chrome contexts on the M3 Max, one virtual CPU, automatic Ubuntu media, disposable data, no guest networking. No GDM or service polling during these direct-session timings. Open requires a real Mutter shown event, a newer frame and changed central pixels. A folder listing can finish later. The strict test failed.
+
+| Build and mode | Panel | Open | Close | Reopen | Close again |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Reference control | 114.321 s | 55.503 s | 1.133 s | 9.521 s | 1.644 s |
+| Reference profiled | 167.510 s | 34.143 s | 7.587 s | 9.053 s | 3.393 s |
+| Leaf cache control | 142.517 s | 26.723 s | 2.598 s | 6.314 s | 3.073 s |
+| Leaf cache profiled | 160.158 s | 37.480 s | 7.042 s | 6.532 s | 3.246 s |
+
+The panel-plus-open sum moved from 169.824 to 169.240 seconds without profiling. The data do not support claiming a material reduction in time to Files. Enabling tracing and stack sampling coincided with a 12.4% longer panel time on the newer build. Individual phase differences include normal variation and readiness of the preloaded application. Do not subtract a fixed overhead percentage.
+
+On the newer profiled run, input reached GNOME about 75 ms after click dispatch. FileManager1 was called another 4 ms later. The GTK GPU context appeared at 25.33 s after the test started opening Files. The D-Bus reply came at 27.75 s, first GTK swap at 30.38 s, and the pixel test passed at 37.48 s. Browser readback calls summed to 5.22 ms. Nautilus and Shell were scheduled for 19.32 s and 11.91 s. JIT generation was 9.57 s across workers. These measures overlap. The second open spent much less time compiling (0.35 s) and still required 4.19 million subpage memory loads. The first close spent 4.95 s scheduled in Shell, and the second spent 2.39 s there. See PROFILING.md for timing boundaries.
+
+The matched [memory microbenchmark](evidence/ubuntu-iso/trace/page-bench.txt) used fresh browsers in ABBA order with the same ARM64 translator and 262,144 scalar reads per pass. Six samples per kernel after warmup. Shared median 151.335 → 91.393 ms, about 40% lower. Private median 3.530 → 3.545 ms. Every guest confirmed both sharing and isolation across fork. The retained kernel change optimizes the measured memory primitive. A separate 24-test burst, kernel sibling guard and JIT fork fixture passed.
+
+The passive two-CPU GDM boot [trace](evidence/ubuntu-iso/trace/reports/gdm.html) recorded graphical.target at 38.998 seconds and the first Linux RCU warning at 131.527 seconds. It timed out without a second frame. CPU 0 had no recorded switch-out for its last 193.469 seconds. This interval is right-censored and excluded from the paired scheduling totals. Worker compilation averaged 0.046 ms per group during the first 20 seconds. In the 140–160 s window, the 145 groups averaged 132.49 ms each. The follow-up [stage trace](evidence/ubuntu-iso/trace/reports/stages.html) measured the WebAssembly constructors separately and reproduced the slowdown without the earlier service polling. The initial uninstrumented GDM check also timed out after 660 seconds with no verified managed desktop.
+
+The [second managed trace](evidence/ubuntu-iso/trace/reports/stages.html) reached graphical.target at 38.281 s and recorded a scheduler warning at 140.377 s. The bounded test timed out waiting for a second desktop frame. From 140–160 s the 141 new groups spent 19,903.87 ms total in the compilation wrapper. WebAssembly.Module construction accounted for 19,892.17 ms, WebAssembly.Instance for 4.38 ms, and packing for 1.53 ms. Individual module calls lasted as long as 297.11 ms in that interval. These are summed worker wall times. They do not establish which browser-internal operation, memory-pressure event or scheduling delay caused the regression.
+
+The profiled direct session recorded 100,156 task switches, 62,629 wakeups, and no detected kernel ring loss. Stack sampling reported 3 failures and 123 lost collection windows. V8 samples are incomplete. See the [collection guide](PROFILING.md) for clock corrections, missing intervals, coverage limits and reproducible commands. One memory load returned a negative result during the profiled boot. The counters do not identify its caller or errno, and no causal connection to the stall has been established.

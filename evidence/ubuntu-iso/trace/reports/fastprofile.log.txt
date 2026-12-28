@@ -1,0 +1,78 @@
+shell ms 3380
+32464 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+32518 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+32565 Mutter texture limit 16384
+35016 Mutter texture limit 16384
+40401 Mutter texture limit 16384
+92198 Mutter texture limit 16384
+92198 Mutter texture limit 16384
+92200 Mutter texture limit 16384
+156491 Mutter texture limit 16384
+156535 Mutter texture limit 16384
+156581 Mutter texture limit 16384
+156617 Mutter texture limit 16384
+156625 Mutter texture limit 16384
+156633 Mutter texture limit 16384
+156668 Mutter texture limit 16384
+156679 Mutter texture limit 16384
+156682 Mutter texture limit 16384
+156692 Mutter texture limit 16384
+156698 Mutter texture limit 16384
+156708 Mutter texture limit 16384
+156712 Mutter texture limit 16384
+156881 Mutter texture limit 16384
+156887 Mutter texture limit 16384
+156896 Mutter texture limit 16384
+156903 Mutter texture limit 16384
+156907 Mutter texture limit 16384
+156912 Mutter texture limit 16384
+158128 Mutter texture limit 16384
+159263 Mutter texture limit 16384
+159298 Mutter texture limit 16384
+159316 Mutter texture limit 16384
+159360 Mutter texture limit 16384
+second frame ms 160158 { input: 'ready', frames: '2', draws: '29' }
+160758 Mutter texture limit 16384
+160786 Mutter texture limit 16384
+160791 Mutter texture limit 16384
+160805 Mutter texture limit 16384
+160946 Mutter texture limit 16384
+171145 Mutter texture limit 16384
+171159 Mutter texture limit 16384
+171164 Mutter texture limit 16384
+171177 Mutter texture limit 16384
+171186 Mutter texture limit 16384
+171195 Mutter texture limit 16384
+171204 Mutter texture limit 16384
+171281 Mutter texture limit 16384
+171298 Mutter texture limit 16384
+171302 Mutter texture limit 16384
+171307 Mutter texture limit 16384
+171315 Mutter texture limit 16384
+185661 Mutter GTK context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+185682 Mutter texture limit 16384
+188025 Mutter texture limit 16384
+190705 Mutter GTK frame {"width":940,"height":600,"draws":41}
+191582 Mutter texture limit 16384
+196932 Mutter texture limit 16384
+197489 Mutter Files shown
+197525 Mutter texture limit 16384
+197530 Mutter texture limit 16384
+shown ms 37480 {
+198151 Mutter GTK frame {"width":940,"height":600,"draws":94}
+204692 Mutter Files closed
+204871 Mutter texture limit 16384
+closed ms 7042 {
+207030 Mutter texture limit 16384
+207669 Mutter GTK frame {"width":957,"height":608,"draws":120}
+207679 Mutter texture limit 16384
+211436 Mutter Files shown
+211448 Mutter texture limit 16384
+shown ms 6532 {
+212152 Mutter GTK frame {"width":957,"height":608,"draws":157}
+214770 Mutter Files closed
+214839 Mutter texture limit 16384
+closed ms 3246 {
+  results: [ { open: 37480, close: 7042 }, { open: 6532, close: 3246 } ],
+  errors: []
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target

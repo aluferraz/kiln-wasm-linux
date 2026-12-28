@@ -47,19 +47,52 @@ const const64=n=>[0x42,...signed(typeof n==="number"?n:BigInt.asIntN(64,n))]
 const local=n=>[0x20,n]
 const base=local(0)
 const pc=248, nzcv=256, sp=272
+const storePC=[0x37,3,...leb(pc)]
 const load=(off,wide)=>[...base,wide?0x29:0x28,wide?3:2,...leb(off)]
 const registers=[false,true].map(wide=>Array.from({length:33},(_,n)=>
   n===31?(wide?const64(0):const32(0)):load(n===32?sp:n*8,wide)))
 const reg=(n,wide,stack=false)=>registers[+wide][n===31&&stack?32:n]
 const write=(n,value,wide,stack=false)=>n===31&&!stack?[]:
   [...base,...value,...(wide?[]:[0xad]),0x37,3,...leb(n===31?sp:n*8)]
-const setPC=value=>[...base,...value,0x37,3,...leb(pc)]
+const setPC=value=>[...base,...value,...storePC]
+// Most guest addresses fit exactly in a positive JS safe integer. Encode
+// them directly, preserving the full signed i64 path for other addresses.
+function emitAddress(body,address){
+  body.push(0x42)
+  let n=Number(address)
+  if(!Number.isSafeInteger(n)||n<0){
+    body.push(...signed(BigInt.asIntN(64,address)))
+    return
+  }
+  while(n>=64){
+    body.push((n&127)|128)
+    n=Math.floor(n/128)
+  }
+  body.push(n)
+}
 const bits=(n,count)=>(n<<(32-count))>>(32-count)
 function conditional(code){
   const bit=i=>[...load(nzcv,false),...const32(i),0x76,...const32(1),0x71]
   const n=bit(31),z=bit(30),c=bit(29),v=bit(28)
   const choices=[z,c,n,v,[...c,...z,0x45,0x71],[...n,...v,0x46],[...z,0x45,...n,...v,0x46,0x71],const32(1)]
   return [...choices[code>>1],...(code&1&&code!==15?[0x45]:[])]
+}
+
+// Decode logical immediates at translation time. A rotated run of ones
+// fills one power-of-two element, then repeats to the operand width.
+function logicalMask(ins,wide){
+  const s=(ins>>>10)&63
+  const n=(ins>>>22)&1
+  const log=31-Math.clz32((n<<6)|(~s&63))
+  if(log<1||(!wide&&n))return null
+  const size=1<<log
+  const ones=(s&(size-1))+1
+  if(ones===size)return null
+  const r=(ins>>>16)&(size-1)
+  const low=(1n<<BigInt(ones))-1n
+  let value=BigInt.asUintN(size,(low>>BigInt(r))|(low<<BigInt(size-r)))
+  for(let i=size;i<(wide?64:32);i*=2)value|=value<<BigInt(i)
+  return wide?const64(value):const32(Number(value))
 }
 
 const conditions=Array.from({length:16},(_,i)=>conditional(i))
@@ -71,14 +104,46 @@ export function emitBlock(words,address,lower) {
   return {...source,binary}
 }
 
+// Reuse arithmetic lowering for repeated opcodes. Branches, PC-relative
+// constants and imported calls depend on the block or instance.
+const operations=new Array(8192)
+
+// Only a branch back to the start needs a Wasm loop and a running count.
+// All other exits can return the number of instructions as one constant.
+function backedge(words){
+  const i=words.length-1,ins=words[i]
+  if((ins&0x7c000000)===0x14000000)return bits(ins,26)===-i
+  if((ins&0x7e000000)===0x34000000||(ins&0xff000010)===0x54000000)return bits(ins>>>5,19)===-i
+  if((ins&0x7e000000)===0x36000000)return bits(ins>>>5,14)===-i
+  return false
+}
 function translate(words,address,lower) {
   const ids=[]
   const calls=[]
-  const body=[1,1,I,0x03,0x40] // local 2 counts retires across loop backedges
+  const loop=backedge(words)
+  const body=loop?[1,1,I,0x03,0x40]:[0]
   let direct=0
   const count=n=>[...local(2),...const32(n),0x6a]
+  const retire=n=>{
+    if(loop)body.push(0x20,2,0x41,n,0x6a)
+    else body.push(0x41,n)
+    body.push(0x0f)
+  }
+  const finish=()=>{
+    if(loop)body.push(0x0b,0)
+    body.push(0x0b)
+    return {direct,ids,body,calls}
+  }
   for(let i=0;i<words.length;i++){
-    const ins=words[i], here=address+BigInt(i*4)
+    const ins=words[i]
+    const hash=Math.imul(ins,0x9e3779b1)>>>19
+    const cached=operations[hash]
+    if(cached?.ins===ins){
+      body.push(...cached.code)
+      direct++
+      continue
+    }
+    const here=address+BigInt(i*4)
     const wide=!!(ins>>>31),rd=ins&31,rn=(ins>>>5)&31,rm=(ins>>>16)&31
     const match=(mask,key)=>((ins&mask)>>>0)===key
     const op=(small,big)=>wide?big:small
@@ -107,16 +172,46 @@ function translate(words,address,lower) {
               ...bit(carry,29),0x72,...bit(overflow,28),0x72,0x36,2,...leb(nzcv),
               ...write(rd,result,wide)]
       }else code=write(rd,result,wide,imm)
-    }else if(match(0x1f000000,0x0a000000)&&((ins>>>29)&3)!==3&&(wide||!(ins&0x8000))){
-      const logic=[op(0x71,0x83),op(0x72,0x84),op(0x73,0x85)][(ins>>>29)&3]
-      const invert=ins&0x200000?[...constant(-1),op(0x73,0x85)]:[]
-      code=write(rd,[...reg(rn,wide),...rhs((ins>>>22)&3,(ins>>>10)&63),...invert,logic],wide)
+    }else if(match(0x7fe0ffe0,0x2a0003e0)){ // MOV register (ORR with zero)
+      code=write(rd,reg(rm,wide),wide)
+    }else if(match(0x1f800000,0x12000000)||(match(0x1f000000,0x0a000000)&&(wide||!(ins&0x8000)))){
+      const imm=!!(ins&0x10000000)
+      const kind=(ins>>>29)&3
+      const y=imm?logicalMask(ins,wide):rhs((ins>>>22)&3,(ins>>>10)&63)
+      if(y){
+        const logic=[op(0x71,0x83),op(0x72,0x84),op(0x73,0x85),op(0x71,0x83)][kind]
+        const invert=!imm&&(ins&0x200000)?[...constant(-1),op(0x73,0x85)]:[]
+        const result=[...reg(rn,wide),...y,...invert,logic]
+        code=write(rd,result,wide,imm&&kind!==3)
+        if(kind===3){
+          const sign=wide?[...const64(32),0x88,0xa7]:[]
+          code=[...base,...result,...sign,...const32(0x80000000),0x71,
+            ...result,op(0x45,0x50),...const32(30),0x74,0x72,0x36,2,...leb(nzcv),...code]
+        }
+      }
     }else if(match(0x1f800000,0x12800000)&&((ins>>>29)&3)!==1&&(wide||!(ins&0x400000))){
       const shift=BigInt(((ins>>>21)&3)*16)
       const v=BigInt((ins>>>5)&65535)<<shift
       const kind=(ins>>>29)&3
       const literal=n=>constant(wide?n:Number(BigInt.asIntN(32,n)))
       const value=kind===3?[...reg(rd,wide),...literal(~(65535n<<shift)),op(0x71,0x83),...literal(v),op(0x72,0x84)]:literal(kind===0?~v:v)
+      code=write(rd,value,wide)
+    }else if(match(0x3fe00800,0x1a800000)){ // CSEL, CSINC, CSINV, CSNEG
+      const m=reg(rm,wide)
+      const invert=!!(ins&0x40000000)
+      const inc=!!(ins&0x400)
+      const alt=invert
+        ?(inc?[...constant(0),...m,op(0x6b,0x7d)]:[...m,...constant(-1),op(0x73,0x85)])
+        :(inc?[...m,...constant(1),op(0x6a,0x7c)]:m)
+      code=write(rd,[...reg(rn,wide),...alt,...conditions[(ins>>>12)&15],0x1b],wide)
+    }else if(match(0x3f800000,0x13000000)&&!!(ins&0x400000)===wide&&(wide||!(ins&0x208000))){
+      // SBFM/UBFM (including shifts, sign/zero extends and extracts).
+      // Left-align the selected top bit, then shift the field into place.
+      const width=wide?64:32,r=(ins>>>16)&63,s=(ins>>>10)&63
+      const left=width-1-s,right=(left+r)%width
+      const value=[...reg(rn,wide)]
+      if(left)value.push(...constant(left),op(0x74,0x86))
+      if(right)value.push(...constant(right),ins&0x40000000?op(0x76,0x88):op(0x75,0x87))
       code=write(rd,value,wide)
     }else if(match(0x7fe00000,0x1b000000)){
       code=write(rd,[...reg((ins>>>10)&31,wide),...reg(rn,wide),...reg(rm,wide),op(0x6c,0x7e),
@@ -125,7 +220,12 @@ function translate(words,address,lower) {
       const offset=BigInt(bits(((ins>>>5)&0x7ffff)*4+((ins>>>29)&3),21))
       code=write(rd,const64(wide?(here&-4096n)+(offset<<12n):here+offset),true)
     }
-    if(code!==null){body.push(...code);direct++;continue}
+    if(code!==null){
+      if(!match(0x1f000000,0x10000000))operations[hash]={ins,code}
+      body.push(...code)
+      direct++
+      continue
+    }
     let target,cond
     if(match(0x7c000000,0x14000000)){
       if(wide)body.push(...write(30,const64(here+4n),true))
@@ -143,36 +243,48 @@ function translate(words,address,lower) {
     }
     if(target!==undefined){
       direct++
-      if(target===address){
+      if(loop&&target===address){
         body.push(...count(i+1),0x21,2)
         body.push(...(cond||const32(1)),...count(i+1),...local(1),0x4d,0x71,0x0d,0)
         // Re-evaluate the branch condition at a budget boundary.
         body.push(...setPC(cond?[...const64(target),...const64(here+4n),...cond,0x1b]:const64(target)),...local(2),0x0f)
       }else{
-        body.push(...setPC(cond?[...const64(target),...const64(here+4n),...cond,0x1b]:const64(target)),...count(i+1),0x0f)
+        body.push(0x20,0)
+        emitAddress(body,target)
+        if(cond){
+          emitAddress(body,here+4n)
+          body.push(...cond,0x1b)
+        }
+        body.push(...storePC)
+        retire(i+1)
       }
-      body.push(0x0b,0,0x0b)
-      return {direct,ids,body,calls}
+      return finish()
     }
     if (match(0xfffffc1f,0xd61f0000)||match(0xfffffc1f,0xd63f0000)||match(0xfffffc1f,0xd65f0000)){
       body.push(...setPC(reg(rn,true)))
       if(match(0xfffffc1f,0xd63f0000))body.push(...write(30,const64(here+4n),true))
-      body.push(...count(i+1),0x0f)
+      retire(i+1)
       direct++
-      body.push(0x0b,0,0x0b)
-      return {direct,ids,body,calls}
+      return finish()
     }
     // Resolve an operation-specific Wasm intrinsic once, at compilation.
     // No instruction fetch or runtime opcode dispatch occurs at this call.
     const id=lower(ins)
     let index=ids.indexOf(id)
     if(index<0){index=ids.length;ids.push(id)}
-    body.push(...setPC(const64(here)),...base,...const32(ins),0x10)
+    body.push(0x20,0)
+    emitAddress(body,here)
+    body.push(...storePC,0x20,0,0x41,...signed(ins|0),0x10)
     calls.push(body.length)
-    body.push(index,0x04,0x40,...count(i+1),0x0f,0x0b)
+    body.push(index,0x04,0x40)
+    retire(i+1)
+    body.push(0x0b)
   }
-  body.push(...setPC(const64(address+4n*BigInt(words.length))),...count(words.length),0x0f,0x0b,0,0x0b)
-  return {direct,ids,body,calls}
+  body.push(0x20,0)
+  emitAddress(body,address+4n*BigInt(words.length))
+  body.push(...storePC)
+  retire(words.length)
+  return finish()
 }
 
 // Discover successors only inside the same resident executable page. The
@@ -205,10 +317,12 @@ function blockLength(page,start){
 }
 
 function tagFor(address,words){
-  return address.toString(16)+':'+words.join(',')
+  let key=address.toString(16)+':'
+  for(let i=0;i<words.length;i++)key+=String.fromCharCode(words[i],words[i]>>>16)
+  return key
 }
 
-function compileGroup(memory,exports,programs,page,start,length,address,tag){
+function compileGroup(memory,exports,programs,page,start,length,address,tag,stats){
   const queue=new Set([start]), entries=[]
   let instructions=0
   for(const at of queue){
@@ -224,58 +338,126 @@ function compileGroup(memory,exports,programs,page,start,length,address,tag){
     if(entries.length===16 || instructions>=48)break
     successors(queue,at+size-1,words[size-1])
   }
-  pack(entries,memory,exports)
+  pack(entries,memory,exports,stats)
   for(const entry of entries)programs.set(entry.tag,entry)
   return entries
 }
 
-// Local helper indices fit in a byte because each block is limited to
-// 32 instructions. Group indices can need more than one LEB byte.
-function pack(entries, memory, exports) {
-  const u={memory}, names=[], functions=[], code=[], ids=new Map()
-  const n=entries.length
+// The module layout depends only on the number of imports and functions.
+// Cache small headers per worker. The code section length follows the header.
+const headers=new Map()
+function headerFor(helpers,n){
+  const key=helpers*256+n
+  let header=headers.get(key)
+  if(header)return header
+  const names=[], functions=[]
+  for(let i=0;i<helpers;i++)names.push(1,117,...name(String(i)),0,0)
+  for(let i=0;i<n;i++)functions.push(...name(String(i)),0,...leb(helpers+i))
   const count=leb(n)
-  let size=0
-  for(const entry of entries){
-    const {body,ids:helpers,calls}=entry.source
-    const fn=calls.length?[]:body
-    let offset=0
-    for(const at of calls){
-      const id=helpers[body[at]]
-      if(!ids.has(id))ids.set(id,ids.size)
-      for(;offset<at;offset++)fn.push(body[offset])
-      fn.push(...leb(ids.get(id)))
-      offset++
-    }
-    if(calls.length)for(;offset<body.length;offset++)fn.push(body[offset])
-    const prefix=leb(fn.length)
-    code.push(prefix,fn)
-    size+=prefix.length+fn.length
-  }
-  for(const [id,index] of ids){
-    u[index]=exports.__indirect_function_table.get(id)
-    names.push(1,117,...name(String(index)),0,0)
-  }
-  for(let i=0;i<n;i++)functions.push(...name(String(i)),0,...leb(ids.size+i))
-  const header=[
+  header=new Uint8Array([
     0,97,115,109,1,0,0,0,
     ...section(1,[1,...signature(I,I)]),
-    ...section(2,[...leb(ids.size+1),...name('u'),...name('memory'),2,3,0,...leb(65536),...names]),
+    ...section(2,[...leb(helpers+1),...name('u'),...name('memory'),2,3,0,...leb(65536),...names]),
     ...section(3,[...count,...new Array(n).fill(0)]),
     ...section(7,[...count,...functions]),
-    10,...leb(size+count.length),...count
-  ]
-  const binary=new Uint8Array(header.length+size)
+    10
+  ])
+  if(headers.size<512)headers.set(key,header)
+  return header
+}
+
+// Copy each body once. Only the larger compaction groups can require a
+// second byte for helper indices (at most 128 blocks x 32 instructions).
+function pack(entries,memory,exports,stats){
+  const begin=stats?performance.now():0
+  const u={memory},ids=new Map()
+  let size=0
+  const count=leb(entries.length)
+  for(const entry of entries){
+    const {body,ids:helpers,calls}=entry.source
+    let length=body.length
+    for(const id of helpers){
+      if(!ids.has(id)){
+        u[ids.size]=exports.__indirect_function_table.get(id)
+        ids.set(id,ids.size)
+      }
+    }
+    if(ids.size>128)for(const at of calls)if(ids.get(helpers[body[at]])>=128)length++
+    entry.source.length=length
+    size+=length+(length<128?1:2)
+  }
+  const header=headerFor(ids.size,entries.length)
+  const sectionSize=leb(size+count.length)
+  let offset=header.length+sectionSize.length+count.length
+  const binary=new Uint8Array(offset+size)
   binary.set(header)
-  let offset=header.length
-  for(const part of code){
-    binary.set(part,offset)
-    offset+=part.length
+  binary.set(sectionSize,header.length)
+  binary.set(count,header.length+sectionSize.length)
+  for(const entry of entries){
+    const {body,ids:helpers,calls,length}=entry.source
+    if(length<128)binary[offset++]=length
+    else{
+      binary[offset++]=length|128
+      binary[offset++]=length>>>7
+    }
+    if(length===body.length){
+      binary.set(body,offset)
+      for(const at of calls)binary[offset+at]=ids.get(helpers[body[at]])
+      offset+=length
+    }else{
+      let i=0
+      for(const at of calls){
+        while(i<at)binary[offset++]=body[i++]
+        const id=ids.get(helpers[body[i++]])
+        if(id>=128){
+          binary[offset++]=id|128
+          binary[offset++]=id>>>7
+        }else binary[offset++]=id
+      }
+      while(i<body.length)binary[offset++]=body[i++]
+    }
   }
-  const group=new WebAssembly.Instance(new WebAssembly.Module(binary),{u}).exports
-  for(let i=0;i<n;i++){
-    entries[i].run=group[i]
+  const packed=stats?performance.now():0
+  const module=new WebAssembly.Module(binary)
+  const compiled=stats?performance.now():0
+  const group=new WebAssembly.Instance(module,{u}).exports
+  if(stats){
+    const installed=performance.now()
+    stats.packMs+=packed-begin
+    stats.moduleMs+=compiled-packed
+    stats.instanceMs+=installed-compiled
+    stats.maxModuleMs=Math.max(stats.maxModuleMs,compiled-packed)
+    stats.maxInstanceMs=Math.max(stats.maxInstanceMs,installed-compiled)
   }
+  for(let i=0;i<entries.length;i++)entries[i].run=group[i]
+}
+
+// A worker may replace its user instance on exec. Keep only numeric
+// counters here, never a reference to an instance, a program or a page.
+let workerTrace
+function traceBucket(report){
+  if(workerTrace?.report===report)return workerTrace
+  const empty=()=>({
+    requests:0,tableBinds:0,cacheHits:0,cacheMisses:0,
+    packMs:0,moduleMs:0,instanceMs:0,maxModuleMs:0,maxInstanceMs:0,
+    compileMs:0,bindMs:0,compactMs:0,compiledBlocks:0,
+    directInstructions:0,helperInstructions:0,compactions:0,
+    compactedBlocks:0,discardedBlocks:0,evictedBlocks:0,
+    cacheSize:0,tableSlots:0
+  })
+  const trace={report,start:performance.now(),counts:empty()}
+  trace.flush=(end=performance.now())=>{
+    const durationMs=end-trace.start
+    const counts=trace.counts
+    trace.start=end
+    if(!counts.requests)return
+    trace.counts=empty()
+    // A failing trace sink must never interrupt guest execution.
+    try{report('jit',{durationMs,elapsedMs:durationMs,...counts})}catch{}
+  }
+  globalThis.__kilnFlushJit=()=>trace.flush()
+  workerTrace=trace
+  return trace
 }
 
 export function compiler(memory,instance){
@@ -316,7 +498,8 @@ export function compiler(memory,instance){
       cursor=(cursor+1)%groups.length
     }
   }
-  return (cpu,key,ptr,length,budget)=>{
+  let build=compileGroup,retain=remember
+  function dispatch(cpu,key,ptr,length,budget){
     if(length&256){
       if((length&192)!==192 || (tableBase!==undefined && blocks.length!==262144))
         throw Error("Invalid desktop cache mode")
@@ -345,9 +528,9 @@ export function compiler(memory,instance){
       block=programs.get(tag)
       if(!block){
         const exports=instance().exports
-        const entries=compileGroup(memory,exports,programs,page,start,length,address,tag)
+        const entries=build(memory,exports,programs,page,start,length,address,tag)
         block=entries[0]
-        remember(entries,exports)
+        retain(entries,exports)
       }
       block.used=true
       blocks[slot]=block
@@ -361,5 +544,58 @@ export function compiler(memory,instance){
       versions[slot]=key
     }
     return block?.run ? block.run(cpu,budget) : 0
+  }
+
+  // Install wrappers only in a traced worker. Table hits execute entirely
+  // in Wasm. Cache hits here mean an exact program-tag hit on a JS request.
+  if(typeof globalThis.__kilnTrace!=='function')return dispatch
+  const trace=traceBucket(globalThis.__kilnTrace)
+  build=(...args)=>{
+    const c=trace.counts
+    const start=performance.now()
+    const entries=compileGroup(...args,c)
+    c.compileMs+=performance.now()-start
+    c.cacheMisses++
+    c.compiledBlocks+=entries.length
+    for(const {source} of entries){
+      c.directInstructions+=source.direct
+      c.helperInstructions+=source.calls.length
+    }
+    return entries
+  }
+  retain=(entries,exports)=>{
+    const c=trace.counts
+    const size=programs.size,index=cursor,expired=groups[index]
+    const start=performance.now()
+    remember(entries,exports)
+    c.compactMs+=performance.now()-start
+    // A speculative group contributes at most 16 entries, so a single
+    // insertion can displace at most one 128-block compaction batch.
+    const evicted=cursor!==index&&expired?expired.length:0
+    if(cursor!==index){
+      c.compactions++
+      c.compactedBlocks+=groups[index].length
+    }
+    c.evictedBlocks+=evicted
+    c.discardedBlocks+=size-programs.size-evicted
+  }
+  return (cpu,key,ptr,length,budget)=>{
+    if(!ptr)return dispatch(cpu,key,ptr,length,budget)
+    const c=trace.counts
+    const misses=c.cacheMisses,prior=c.compileMs+c.compactMs
+    const start=performance.now()
+    const result=dispatch(cpu,key,ptr,length,budget)
+    const end=performance.now()
+    c.requests++
+    if(c.cacheMisses===misses)c.cacheHits++
+    if(length&128){
+      c.tableBinds++
+      c.bindMs+=Math.max(0,end-start-(c.compileMs+c.compactMs-prior))
+    }
+    // Last-observed gauges, all other counters are deltas for the bucket.
+    c.cacheSize=programs.size
+    c.tableSlots=tableBase===undefined?0:blocks.length
+    if(end-trace.start>=1000)trace.flush(end)
+    return result
   }
 }

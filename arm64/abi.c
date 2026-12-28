@@ -226,9 +226,26 @@ static s64 syscall_guest(CPU *cpu) {
   case 452:
     return descriptor_call(x);
   case 29:
+    b = (u32)b;
+    // Legacy VT ioctls share 'V' with V4L2. The Linux VT structures
+    // contain only bytes and shorts on both AArch64 and wasm32.
+    if (b == 0x5600 || b == 0x5601 || b == 0x5603 || b == 0x4b3b ||
+        b == 0x4b44 || b == 0x4b50) {
+      // VT_OPENQRY, VT_GETMODE, VT_GETSTATE, KDGETMODE, KDGKBMODE, KDGKBMUTE.
+      size_t bytes = b == 0x5601 ? 8 : b == 0x5603 ? 6 : 4;
+      memset(buf, 0, bytes);
+      if (ioctl(a, b, buf) < 0)
+        return -errno;
+      return output(c, buf, bytes);
+    }
+    if (b == 0x5602) // VT_SETMODE
+      return copyin(buf, c, 8) ? checked(ioctl(a, b, buf)) : -EFAULT;
+    // VT_RELDISP, VT_ACTIVATE, VT_WAITACTIVE, VT_DISALLOCATE and
+    // KDSETMODE, KDSKBMODE, KDSKBMUTE take a scalar argument.
+    if ((b >= 0x5605 && b <= 0x5608) || b == 0x4b3a || b == 0x4b45 || b == 0x4b51)
+      return checked(ioctl(a, b, (int)c));
     if (((b >> 8) & 255) == 'V')
       return camera_ioctl(a,b,c);
-    b = (u32)b;
     if (b == FIOCLEX || b == FIONCLEX || b == TIOCSCTTY || b == TIOCNOTTY || b == TCFLSH ||
         b == TCXONC)
       return checked(ioctl(a, b, (int)c));

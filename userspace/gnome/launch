@@ -2,6 +2,10 @@
 # Run as root in the Ubuntu desktop guest, without a systemd PID 1.
 set -eu
 unset DISPLAY WAYLAND_DISPLAY XAUTHORITY LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_FILENAMES LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
+# Bubblewrap cannot isolate image loaders on this kernel. Do not run
+# external Glycin decoders unsandboxed. Built-in GTK icons still work.
+mkdir -p /run/kiln-no-decoders
+export GLYCIN_DATA_DIR=/run/kiln-no-decoders
 export LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000
 if ! command -v dbus-daemon >/dev/null; then export PATH=/run/kiln-gnome:$PATH; fi
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
@@ -85,7 +89,9 @@ if [ -x /usr/bin/nautilus ] && [ -f /run/kiln-gnome/idle.so ]; then
     done
     cat >/run/kiln-nautilus <<'FILES'
 #!/bin/sh
-if [ -d /run/kiln-egl ]; then export LD_LIBRARY_PATH=/run/kiln-egl GDK_DISABLE=vulkan; fi
+if [ -f /run/kiln-gnome/gtk/libEGL.so.1 ]; then
+    export LD_LIBRARY_PATH=/run/kiln-gnome/gtk GDK_DISABLE=vulkan GSK_RENDERER=gl GSK_DEBUG=renderer
+fi
 export LD_PRELOAD=/run/kiln-gnome/idle.so KILN_CACHE_MIB=24 KILN_JIT_CACHE=desktop
 exec /usr/bin/nautilus --gapplication-service
 FILES

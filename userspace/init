@@ -27,6 +27,7 @@ disk_failed() {
 }
 . /etc/kiln-mounts.sh
 gnome=0
+gdm=0
 distro=none
 tabs=1
 sessions=0
@@ -37,6 +38,7 @@ systemd=0
 for opt in $(cat /proc/cmdline); do
   case "$opt" in
     kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=ubuntu-iso|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
+    kiln.gdm=1) gdm=1 ;;
     kiln.gnome=1) gnome=1 ;;
     kiln.sessions=1) sessions=1 ;;
     kiln.hardware=1) hardware=1 ;;
@@ -46,6 +48,8 @@ for opt in $(cat /proc/cmdline); do
     kiln.persistent=1) persistent=1 ;;
   esac
 done
+if [ "$distro" != ubuntu-iso ]; then gdm=0; fi
+if [ "$gdm" = 1 ]; then systemd=1; gnome=1; fi
 if [ "$distro" = none ] && [ -b /dev/vda ]; then
   mount -t ext4 -o sync,noatime /dev/vda /data || disk_failed
   if [ "$safe" = 0 ]; then
@@ -201,7 +205,12 @@ else
       mkdir -p /system/run/kiln-gnome || disk_failed
       mount -o bind /opt/gnome /system/run/kiln-gnome || disk_failed
       export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0
-      COGL_DRIVER=gles2 KILN_GNOME_GPU=1 chroot /system /bin/sh /run/kiln-gnome/launch --mode=ubuntu --no-x11 </dev/null >/system/run/desktop.log 2>&1 &
+      if [ "$gdm" = 1 ]; then
+        /bin/busybox sh /opt/gdm/setup || disk_failed
+        unset XDG_RUNTIME_DIR WAYLAND_DISPLAY LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_FILENAMES LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
+      else
+        COGL_DRIVER=gles2 KILN_GNOME_GPU=1 chroot /system /bin/sh /run/kiln-gnome/launch --mode=ubuntu --no-x11 </dev/null >/system/run/desktop.log 2>&1 &
+      fi
     else
       export DISPLAY=:0
       chroot /system /usr/local/bin/desktop </dev/null >/system/run/desktop.log 2>&1 &
@@ -243,7 +252,9 @@ Restart=always
 RestartSec=2s
 UNIT
     ln -sf ../kiln-console.service "$units/multi-user.target.wants/kiln-console.service" || disk_failed
-    exec chroot /system /lib/systemd/systemd --system --unit=multi-user.target --log-target=console --show-status=yes
+    target=multi-user.target
+    if [ "$gdm" = 1 ]; then target=graphical.target; fi
+    exec chroot /system /lib/systemd/systemd --system --unit="$target" --log-target=console --show-status=yes
   fi
   setsid cttyhack chroot /system /bin/sh -c 'cd /root; exec /bin/sh -i'
 fi

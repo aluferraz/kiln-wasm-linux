@@ -40,7 +40,56 @@ static void relink_test(void) {
   say("Changed branch destination and executable remap passed\n");
 }
 
+// Use real AArch64 instructions so the same compiled function encounters
+// warm pages, protection changes, faults, and executable code writes.
+static void resident_test(void) {
+  long base=call(222,0,8192,3,34,-1,0);
+  check(base>0);
+  word cursor=base+33, a=0x123456789abcdef0ul, b=~a;
+  *(volatile word*)base=0;  // make the page resident
+  asm volatile("stp %1,%2,[%0,#-16]!" : "+&r"(cursor) : "r"(a),"r"(b) : "memory");
+  check(cursor==base+17);
+  word first,second;
+  asm volatile("ldp %1,%2,[%0],#16" : "+&r"(cursor),"=&r"(first),"=&r"(second) :: "memory");
+  check(first==a && second==b && cursor==base+33);
+  word alias=base+9;
+  asm volatile("ldr %0,[%0,#8]" : "+r"(alias) :: "memory");
+  check(alias==a);
+
+  word act[4]={(word)handler,4,0,0};
+  check(call(134,11,(word)act,0,8,0,0)==0);
+  check(sc(226,base+4096,4096,0)==0);
+  cursor=base+4088;
+  caught=0;
+  asm volatile("ldp %1,%2,[%0],#16" : "+&r"(cursor),"+&r"(first),"+&r"(second) :: "memory");
+  check(caught==11 && cursor==base+4088 && first==a && second==b);
+  check(sc(226,base,4096,1)==0);
+  cursor=base+33;
+  caught=0;
+  asm volatile("stp xzr,xzr,[%0,#-16]!" : "+r"(cursor) :: "memory");
+  check(caught==11 && cursor==base+33);
+  caught=0;
+  asm volatile("str xzr,[%0]" :: "r"(base+17) : "memory");
+  check(caught==11);
+  alias=base+17;
+  asm volatile("ldr %0,[%0]" : "+r"(alias) :: "memory");
+  check(alias==a);
+  act[0]=0;
+  check(call(134,11,(word)act,0,8,0,0)==0);
+
+  check(sc(226,base,4096,7)==0);
+  unsigned (*fn)(void)=(void*)base;
+  for(unsigned i=1;i<=8;i++){
+    word code=0xd65f03c052800000ul|((word)i<<5); // MOVZ W0,i then RET
+    asm volatile("str %0,[%1]" :: "r"(code),"r"(base) : "memory");
+    check(fn()==i);
+  }
+  check(sc(215,base,8192,0)==0);
+  say("Resident data access, writeback, faults and code invalidation passed\n");
+}
+
 void _start(void) {
+  resident_test();
   relink_test();
   syscall_tests();
   enum {pages=1536,span=pages*4096};

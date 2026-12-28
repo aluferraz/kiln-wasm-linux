@@ -1,0 +1,19 @@
+{
+  type: 'object',
+  value: [
+    '/?distro=ubuntu-iso&data=0&net=0&gdm=1&cpus=1',
+    '- env XDG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active --quiet gnome-session@ubuntu.target && runuser -u ubuntu -- env X\n' +
+      'DG_RUNTIME_DIR=/run/user/1000 systemctl --user is-active --quiet org.gnome.Shell@ubuntu.service; do /run/busybox sleep 5; done; echo\n' +
+      ' KILN_MANAGED_"SESSION"\n' +
+      "dbus-daemon[276]: dbus-daemon[276]: [system] Activating via systemd: service name='org.freedesktop.ColorManager' unit='colord.servic\n" +
+      `e' requested by ':1.12' (uid=1000 pid=497 comm="/run/kiln-elf /usr/bin/gnome-shell /usr/bin/gnome-")\n` +
+      "dbus-daemon[276]: dbus-daemon[276]: [system] Failed to activate service 'org.freedesktop.ColorManager': timed out (service_start_tim\n" +
+      'eout=25000ms)\n' +
+      'colord.service: start operation timed out. Terminating.\n' +
+      "colord.service: Failed with result 'timeout'.\n" +
+      'colord.service: Consumed 1min 22.802s CPU time over 1min 37.024s wall clock time, 13M memory peak.\n' +
+      ' ',
+    'Starting GNOME',
+    { input: 'ready' }
+  ]
+}

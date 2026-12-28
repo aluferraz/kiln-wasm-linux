@@ -116,3 +116,11 @@ The browser graphics bridge now also accepts an EGL_MESA_platform_surfaceless di
 For the separate XComposite and WebGPU path see userspace/ubuntu-gui/README.md. Its hardware compositor applies to existing X clients independently of the EGL driver they use.
 
 The surfaceless client accumulates up to 16 fixed-size state and draw requests. Calls returning data, variable payloads, flush, finish and context switches drain the queue in wire order. A response with an unexpected payload closes the connection. The original wire commands are unchanged. Run `node web/surfaceless.test.mjs` to check 129 offscreen draws and pixel readback, optionally setting KILN_ISO to a verified Ubuntu image path.
+
+## GTK Wayland EGL
+
+`bash graphics/wayland-build.sh` builds the separate ARM64 Wayland EGL library used by Ubuntu Files after graphics/build.sh prepares the GLES headers and generated stubs. This variant requires libwayland-client symbols in the application. It uses libwayland's version 3 EGL window ABI. The GTK GL renderer sends GLES commands to a dedicated WebGL 2 context. The browser refuses known software renderers and major performance caveats. A successful swap reads back RGBA, converts orientation and channels to Wayland's little-endian ARGB8888 layout, and passes the pixels back over vsock. The driver commits a fresh anonymous buffer to the guest compositor. This path involves a full frame readback and copy. It has no DMA-BUF or zero-copy transfer.
+
+The scope is a single active native window up to 1920 × 1080. Context handles in a process share one browser GL state. There is no GLX, independent multi-context state or general EGL conformance. WebGL 2 has no clamp-to-border, so the driver approximates that edge mode with clamp-to-edge. Test other GTK applications independently.
+
+`node web/gtk.test.mjs` runs real ARM64 Nautilus and a compositor in a disposable network-isolated Ubuntu container and exercises the browser WebGL renderer via a private test stream. Build its compiler image as described in userspace/gnome/README.md. The test measures real GL draws and nonuniform pixel output. The production path has no WebSocket or Docker runtime dependency and uses vsock inside the browser. Run `node userspace/gnome/files.mjs` against the deployed application to check the full path.

@@ -52,3 +52,11 @@ R29 • Mount verified Canonical Ubuntu Desktop 26.10 ARM64 media in the browser
 R30 • Kiln fetches the official Ubuntu Desktop ARM64 content without any manual download or file dialog. Verify integrity, bounded concurrent reads, and persistence across reloads. Preserve an explicit local-file mode.
 
 R31 • Measure ARM64 JIT performance with real Linux commands. Exercise consecutive Files open and close cycles from the browser through the Ubuntu session. Report failures even when frames or windows appear. The current engineering targets are 30 seconds to a second compositor frame, 2 seconds to open and 1 second to close.
+
+R32 • Support coherent private fork from a live multithreaded ARM64 process, including user memory, TLS, process bookkeeping and child exec. Preserve the existing guard for unrelated Wasm modules.
+R33 • Nautilus uses GTK's actual GL renderer. Require a hardware WebGL context, guest application draws and visible window transitions independently of the shell renderer.
+R34 • Boot the installed Ubuntu display manager and systemd session. Require GDM, a UID 1000 user manager, the Ubuntu GNOME target, Shell service, Wayland socket and displayed frames before accepting managed login. The R31 timing limits still apply.
+
+R35 • Correlate input, guest scheduling, kernel operations, worker and JIT timing, application and compositor rendering, and pixel checks. Retain raw data and a readable report, disclose loss and profiling overhead, and test changes against a control.
+
+R36 • Use the trace to identify a measurable cost, verify a focused optimization with identical workloads, and compare whole-application results independently from microbenchmark timings.

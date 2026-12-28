@@ -106,10 +106,14 @@ SYSCALL_DEFINE6(kiln_sv48, unsigned int, op, unsigned int, low, unsigned int, hi
 	u64 va = ((u64)high << 32) | low, pte, marked;
 	unsigned long entry, addr;
 	void __user *buf = (void __user *)(unsigned long)value;
-	unsigned char *bounce;
+	unsigned char small[32], *bounce;
 	int rc;
 
 	if (!op) {
+		/* Exec may reuse the mm. Never reuse the prior image's hint. */
+		mutex_lock(&walk_lock);
+		current->mm->context.kiln_leaf_table = 0;
+		mutex_unlock(&walk_lock);
 		addr = vm_mmap(NULL, TABLE_AREA, TABLE_BYTES, PROT_READ|PROT_WRITE,
 		        MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE|MAP_FIXED_NOREPLACE,0);
 		return IS_ERR_VALUE(addr) ? (long)addr : 0;
@@ -119,9 +123,26 @@ SYSCALL_DEFINE6(kiln_sv48, unsigned int, op, unsigned int, low, unsigned int, hi
 	if (op > 8 || (va >> 48) || !PAGE_ALIGNED(va))
 		return -EINVAL;
 	mutex_lock(&walk_lock);
-	rc = sv_walk(va,op == 1,&entry);
-	if (rc)
-		goto done;
+	/*
+	 * The pinned translator never frees intermediate page tables before
+	 * exec. Remember the last leaf table's guest VA, not a page, a PTE
+	 * value or permissions. Re-read and validate the actual PTE every
+	 * time, including after remap, mprotect, COW and another task's store.
+	 * Other Wasm programs can change their own tables and always walk.
+	 */
+	if (current->mm->context.kiln_translator &&
+	    current->mm->context.kiln_leaf_table &&
+	    current->mm->context.kiln_leaf_key == va >> 21) {
+		entry = current->mm->context.kiln_leaf_table + (((va >> 12) & 511) << 3);
+	} else {
+		rc = sv_walk(va, op == 1, &entry);
+		if (rc)
+			goto done;
+		if (current->mm->context.kiln_translator) {
+			current->mm->context.kiln_leaf_table = entry & PAGE_MASK;
+			current->mm->context.kiln_leaf_key = va >> 21;
+		}
+	}
 	rc = pte_rw(entry,&pte,false);
 	if (rc)
 		goto done;
@@ -168,7 +189,7 @@ SYSCALL_DEFINE6(kiln_sv48, unsigned int, op, unsigned int, low, unsigned int, hi
 			rc = -EFAULT;
 		goto done;
 	}
-	bounce = kmalloc(len,GFP_KERNEL);
+	bounce = len <= sizeof(small) ? small : kmalloc(len, GFP_KERNEL);
 	if (!bounce) {
 		rc = -ENOMEM;
 		goto done;
@@ -180,7 +201,8 @@ SYSCALL_DEFINE6(kiln_sv48, unsigned int, op, unsigned int, low, unsigned int, hi
 	} else if (access_remote_vm(current->mm,addr,bounce,len,0) != len ||
 	           copy_to_user(buf,bounce,len))
 		rc = -EFAULT;
-	kfree(bounce);
+	if (bounce != small)
+		kfree(bounce);
 done:
 	mutex_unlock(&walk_lock);
 	return rc;

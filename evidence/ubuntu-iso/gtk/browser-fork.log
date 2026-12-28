@@ -1,0 +1,37 @@
+[
+  {
+    name: 'threads',
+    ms: 343,
+    stdout: 'threads: total=4000 mutex=4000 tls=99,21,24\n',
+    stderr: '',
+    exitCode: 0,
+    signal: null
+  },
+  {
+    name: 'fork',
+    ms: 495,
+    stdout: 'worker fork, staged I/O, allocator, futex, TLS, child pthread and exec passed\n',
+    stderr: '',
+    exitCode: 0,
+    signal: null
+  },
+  {
+    name: 'mmcheck',
+    ms: 125,
+    stdout: 'Resident data access, writeback, faults and code invalidation passed\n' +
+      'Changed branch destination and executable remap passed\n' +
+      'AArch64 signals, files, events, socket messages and pidfd exec passed\n' +
+      'AArch64 demand paging, eviction and fork isolation passed\n',
+    stderr: '',
+    exitCode: 0,
+    signal: null
+  },
+  {
+    name: 'share',
+    ms: 55,
+    stdout: 'shared anonymous and file mappings passed\n',
+    stderr: '',
+    exitCode: 0,
+    signal: null
+  }
+]

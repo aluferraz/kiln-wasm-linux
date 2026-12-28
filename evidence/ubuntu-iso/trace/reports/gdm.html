@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiln · Linux desktop profile</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1060px;padding:38px 5vw 60px;background:#f8f8f6;color:#212529;font:16px/1.55 system-ui,sans-serif}header{color:#b83d15;font-weight:750;letter-spacing:.08em;font-size:13px}h1{font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-.04em;margin:.45em 0}h2{font-size:22px;margin:1.5em 0 .4em}p{color:#545b62;margin:.45em 0}section{border-top:1px solid #ccc;margin-top:28px}nav{display:flex;gap:6px;flex-wrap:wrap;margin:22px 0}button{border:1px solid #bbb;background:white;color:inherit;border-radius:8px;padding:12px 14px;font:inherit;cursor:pointer}button[aria-pressed=true]{color:white;background:#25282d;border-color:#25282d}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{padding:.52em .3em;text-align:right;border-bottom:1px solid #ddd}th{font-size:.78em;color:#555}td:first-child,th:first-child{text-align:left}div{overflow:auto}.lane{display:flex;height:28px;margin:14px 0;border-radius:5px;background:#ddd}.row{display:grid;grid-template-columns:1fr 1fr;gap:36px}.dot{display:inline-block;width:.8em;height:.8em;margin-right:.5em;border-radius:2px}code{font-variant-numeric:tabular-nums}small{color:#505660}footer{margin-top:36px;color:#505660}a{color:#ac3913}@media(max-width:670px){.row{display:block}body{padding:25px 16px}table{font-size:14px}}
+</style>
+<header>KILN / PERFORMANCE TRACE</header>
+<h1>GNOME and Files</h1>
+<p id="stats"></p>
+<h2>Wall time</h2>
+<p>Control and profiled runs use the same workload. The difference includes normal run-to-run variation.</p>
+<div id="wall"></div><p id="first"></p>
+<p id="markers"></p><section><h2>Explore a phase</h2><nav id="nav"></nav><div class="row">
+<article><strong>Linux scheduling</strong><div class="lane" id="lane"></div><div id="tasks"></div><small>Includes time a scheduled task spent waiting for the host. Percentages use accounted virtual CPU time.</small></article>
+<article><strong>Work within the phase</strong><div id="cost"></div><small>These measurements overlap Linux scheduling. Bucketed costs are assigned by end time. GPU readback measures the blocking browser call.</small></article>
+</div></section>
+<section><h2>Input and presentation</h2><div id="events"></div></section>
+<section><h2>Guest memory operations</h2><div id="vm"></div><p>Wall time includes preemption. Small transfers are reads or writes shorter than 4 KiB.</p></section>
+<section><h2>JIT cost over time</h2><div id="windows"></div>
+<p>20-second windows. Each group can contain multiple blocks. Times include descheduling. A jump in cost per group can explain a stall even when fewer groups are requested.</p></section>
+<section><h2>Worker stack samples</h2><div id="samples"></div>
+<small>Sampled leaves, excluding recognized waits and unknown states. Only full seconds inside this phase are counted. Use Linux scheduling for time attribution.</small></section>
+<section><h2>Whole-run kernel calls</h2><div id="calls"></div></section>
+<footer><div id="quality"></div><p id="notes"></p><p>Load <code>timeline.json</code> into Perfetto to explore individual events. <code>cpu-profile.json</code> contains sampled V8 call stacks.</p></footer>
+<script>
+const {summary:s,baseline}={"summary":{"markers":[{"event":"systemd-graphical","atMs":38998.16},{"event":"scheduler-stall","atMs":131527.06},{"event":"benchmark-failed","atMs":303351.99}],"unfinished":[{"core":0,"tid":501,"task":"at-spi2-registr","ms":193468.71},{"core":1,"tid":487,"task":"guest","ms":275.47}],"jitWindows":[{"second":0,"groups":185436,"ms":8546.12},{"second":20,"groups":305444,"ms":15011.44},{"second":40,"groups":263762,"ms":13681.35},{"second":60,"groups":210768,"ms":11733.12},{"second":80,"groups":103776,"ms":5886.03},{"second":100,"groups":72129,"ms":12143.97},{"second":120,"groups":2896,"ms":20593.16},{"second":140,"groups":145,"ms":19210.74},{"second":160,"groups":766,"ms":19118.88},{"second":180,"groups":203,"ms":17451.67},{"second":200,"groups":246,"ms":19913.14},{"second":220,"groups":176,"ms":14283.76},{"second":260,"groups":231,"ms":44961.58},{"second":280,"groups":262,"ms":18947.32},{"second":300,"groups":48,"ms":3693.34}],"elapsedMs":303351.83,"finished":false,"workers":773,"switches":134664,"wakes":72183,"slowSyscalls":12379,"callCounts":{"254: Sv48":7528556,"178: gettid":226774,"67: pread64":125697,"403: other":54704,"291: other":49957,"98: futex":44164,"29: ioctl":33057,"57: close":32279,"56: openat":32059,"253: guest pages":26945,"63: read":17112,"25: fcntl":11139,"134: other":9456,"167: other":6357,"212: recvmsg":4804,"135: other":4667,"261: other":3822,"22: epoll_pwait":3572,"64: write":3293,"211: sendmsg":3173,"278: other":2918,"62: other":2856,"414: other":2844,"21: other":2385,"44: other":1888,"78: other":1683,"48: other":1600,"61: other":1529,"209: other":1370,"441: other":1250},"lost":{"overwritten":0,"unpublished":0,"discontinuities":0,"clockCorrections":47335,"clockCorrectionMs":12744.34,"maxClockCorrectionMs":0.61},"longestScheduled":[{"at":235080.8,"task":"guest [487]","duration":28685.88},{"at":142547.74,"task":"gmain [482]","duration":4686.44},{"at":147585.67,"task":"gmain [482]","duration":3744.94},{"at":229033.95,"task":"guest [487]","duration":3537.26},{"at":172237.58,"task":"gnome-shell [479]","duration":2736.72},{"at":139613.33,"task":"gmain [482]","duration":2509.61},{"at":120532.6,"task":"gmain [482]","duration":2370.1},{"at":137239.31,"task":"pool-spawner [489]","duration":2363.16},{"at":163389.76,"task":"gnome-shell [479]","duration":2310.26},{"at":290623.7,"task":"guest [487]","duration":2126.2},{"at":117693.37,"task":"pool-spawner [489]","duration":2060.18},{"at":288168.5,"task":"guest [487]","duration":1801.04}],"phases":[{"name":"Boot incomplete","startMs":0,"ms":303351.83,"scheduledMs":{"9":8064.53,"guest":111472.14,"idle":73035.48,"gnome-shell":60161.17,"gmain":19447.9,"pool-spawner":19286.57,"systemd":17653.46,"systemd-journal":14146.43,"python3":13669.01,"snap-device-hel":11748.31,"gdbus":4420.17,"polkitd":4372.5},"accountedMs":411272.51,"slices":86831,"jit":{"compileMs":245175.61,"moduleMs":0,"packMs":0,"instanceMs":0,"compactMs":9699.51,"bindMs":4256.38,"tableBinds":3084430,"cacheMisses":1146288,"cacheHits":1938142,"evictedBlocks":37376},"gl":{"mutter":{"commands":57,"upload":2740,"download":513,"executeMs":4.75,"sendMs":0.56}},"vm":{"init":{"calls":259,"wallMs":727.98,"subpage":0,"errors":0},"map":{"calls":926694,"wallMs":14243.47,"subpage":0,"errors":0},"load":{"calls":4088532,"wallMs":98240.94,"subpage":1924116,"errors":0},"store":{"calls":1531587,"wallMs":11178.67,"subpage":177172,"errors":0},"unmap":{"calls":30585,"wallMs":329.74,"subpage":0,"errors":0},"protect":{"calls":946830,"wallMs":2795.63,"subpage":0,"errors":0},"mapShared":{"calls":170,"wallMs":13.94,"subpage":0,"errors":0},"unmapShared":{"calls":3899,"wallMs":5.69,"subpage":0,"errors":0}},"readbackMs":0,"longTaskMs":0,"diskBytes":438972416,"eventTimes":[["guest-ready",2860],["graphics-context",99112],["graphics-context",99159],["input-enqueue",104542],["input-sent",104542]],"workerLeaves":{}}],"caveats":"Scheduled time includes browser suspension and host contention. Slow Wasm syscall wall time includes sleep. JIT and GL aggregates use bucket end times and can overlap. V8 stack counts are samples, not CPU time. Events can be lost when workers terminate."},"baseline":[]}
+const $=id=>document.getElementById(id)
+if(!s.samples){
+ $('samples').parentElement.hidden=true
+ document.querySelector('footer p:last-child').textContent='Load timeline.json into Perfetto for individual events. CPU stack sampling was off for this capture.'
+}
+const n=x=>Math.round(x||0).toLocaleString('en-US')
+const ms=x=>x>=1000?(x/1000).toFixed(2)+' s':(x||0).toFixed(1)+' ms'
+function table(id,headers,rows){
+ const t=document.createElement('table')
+ for(const [i,row] of [headers,...rows].entries()){
+  const tr=t.insertRow()
+  for(const value of row){
+   const cell=document.createElement(i?'td':'th')
+   if(value instanceof Node)cell.append(value);else cell.textContent=value
+   tr.append(cell)
+  }
+ }
+ $(id).replaceChildren(t)
+}
+$('stats').textContent=n(s.workers)+' workers · '+n(s.switches)+' context switches · '+n(s.slowSyscalls)+' syscalls lasting at least 1 ms'
+table('wall',['Phase','Control','Traced','Change'],s.phases.map((p,i)=>[p.name,baseline[i]?ms(baseline[i]):'—',ms(p.ms),baseline[i]?((p.ms/baseline[i]-1)*100).toFixed(1)+'%':'—']))
+if(s.phases.length>1&&baseline.length>1){
+ const a=baseline[0]+baseline[1],b=s.phases[1].startMs+s.phases[1].ms
+ $('first').textContent='Launch to first Files window · '+ms(a)+' control (phase sum) · '+ms(b)+' traced'
+}
+$('markers').textContent=[...(s.markers||[]).map(x=>x.event+' at '+ms(x.atMs)),...(s.unfinished||[]).filter(x=>x.ms>=1000).map(x=>'CPU '+x.core+' · last scheduled '+x.task+' ('+x.tid+'), no switch-out for '+ms(x.ms))].join(' · ')
+const colors=['#db531d','#175a77','#2f928b','#795899','#8a6138','#939ca2']
+function select(i){
+ const p=s.phases[i]
+ Array.from($('nav').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
+ table('samples',['Leaf function','Samples'],Object.entries(p.workerLeaves||{}).map(([k,v])=>[k,n(v)]))
+ const rows=Object.entries(p.scheduledMs).sort((a,b)=>b[1]-a[1]).slice(0,5)
+ rows.push(['Other',Math.max(0,p.accountedMs-rows.reduce((v,x)=>v+x[1],0))])
+ $('lane').replaceChildren()
+ table('tasks',['Task','Scheduled','Share'],rows.map(([name,t],j)=>{
+ const ratio=100*t/(p.accountedMs||1)
+ const dot=document.createElement('span'),label=document.createElement('span'),bar=document.createElement('span')
+ dot.className='dot';dot.style.background=bar.style.background=colors[j]
+ label.append(dot,name);bar.style.width=ratio+'%';bar.title=name+' · '+ms(t);$('lane').append(bar)
+ return [label,ms(t),ratio.toFixed(1)+'%']
+ }))
+ const total=key=>Object.values(p.gl).reduce((a,x)=>a+x[key],0)
+ table('cost',['Operation','Measurement'],[
+ ['Compile JIT groups',ms(p.jit.compileMs)],['Compact JIT groups',ms(p.jit.compactMs)],['Bind JIT entries',ms(p.jit.bindMs)],['JIT cache misses',n(p.jit.cacheMisses)],['GL commands',n(total('commands'))],['GL dispatch',ms(total('executeMs'))],['GPU readback',ms(p.readbackMs)],['Send GL replies',ms(total('sendMs'))],['Image data checked',n(p.diskBytes)+' B'],['Page long tasks',ms(p.longTaskMs)]])
+ table('events',['Event','Since phase start'],p.eventTimes.map(([e,t])=>[e,ms(t)]))
+ table('vm',['Operation','Calls','Small transfers','Elapsed','Errors'],Object.entries(p.vm).map(([k,v])=>[k,n(v.calls),n(v.subpage),ms(v.wallMs),n(v.errors)]))
+}
+s.phases.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.name;b.onclick=()=>select(i);$('nav').append(b)})
+table('windows',['Start','Groups','ms / group','Total','Module','Instance','Pack'],(s.jitWindows||[]).map(x=>[x.second+' s',n(x.groups),x.groups?(x.ms/x.groups).toFixed(3):'—',ms(x.ms),...[x.moduleMs,x.instanceMs,x.packMs].map(v=>v===undefined?'—':ms(v))]))
+table('calls',['Wasm ABI number and name','Count'],Object.entries(s.callCounts).slice(0,12).map(([k,v])=>[k,n(v)]))
+select(s.phases.length>1?1:0)
+$('quality').textContent='Kernel records overwritten '+n(s.lost.overwritten)+' · schedule discontinuities '+n(s.lost.discontinuities)+' · clock adjustments '+n(s.lost.clockCorrections)+' (largest '+ms(s.lost.maxClockCorrectionMs)+') · lost CPU sampling windows '+n(s.samples?.lostWindows)+' · CPU profiler failures '+n(s.samples?.failures)
+$('notes').textContent=s.caveats
+</script></html>

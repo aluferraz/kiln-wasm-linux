@@ -160,3 +160,5 @@ for (let n = 1; n <= 4; n++) {
   if (n > 1)
     for (let k = 2; k <= 4; k++) api['uniformMatrix' + n + (k === n ? '' : 'x' + k) + 'fv'] = 'ouF'
 }
+// Appended to preserve the existing guest wire numbers.
+Object.assign(api,{fenceSync:'uu',deleteSync:'o',clientWaitSync:'ouu',waitSync:'ou'})

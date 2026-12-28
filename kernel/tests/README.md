@@ -2,7 +2,7 @@
 
 Run `bash kernel/tests/guest-mm.sh` after building the kernel, initramfs and Lowland host. To test a different image, pass a path as the first argument. The script uses the local `kiln-kbuild:llvm19` image with networking disabled to build a freestanding Wasm program. It appends a new cpio archive in memory and selects the requested image for this Node process. The browser bundle and default initramfs stay unchanged.
 
-The program imports the kernel's syscall function directly. It checks that the 384 MiB guest can reserve a private 1 GiB range without preallocating every page. It verifies zero initialization, first and last pages, unaligned transfers across page boundaries, malformed requests, discard and parent/child copy-on-write. The Node harness also checks the Linux VMA reported by `/proc/self/maps`.
+The program imports the kernel's syscall function directly. It checks that the 384 MiB guest can reserve a private 1 GiB range without preallocating every page. It verifies zero initialization, first and last pages, unaligned transfers across page boundaries, malformed requests, discard and parent/child copy-on-write. It also verifies that an ordinary Wasm module gets EOPNOTSUPP when a sibling sharing its memory is alive and can clone after waiting for it. The Node harness also checks the Linux VMA reported by `/proc/self/maps`.
 
 ## Private wasm32 ABI
 

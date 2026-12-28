@@ -1,0 +1,23 @@
+{
+  type: 'object',
+  value: [
+    '/?distro=ubuntu-iso&data=0&net=0&gdm=1',
+    'nction[2864]:0xbbf0e)\n' +
+      '    at vmlinux.o.__hrtimer_run_queues (/guest/vmlinux.wasm:wasm-function[2523]:0xad9\n' +
+      '70)\n' +
+      '    at vmlinux.o.hrtimer_interrupt (/guest/vmlinux.wasm:wasm-function[2522]:0xad776)\n' +
+      '0)\n' +
+      'rcu: Stack dump where RCU GP kthread last ran:\n' +
+      'syscall=0 args=0x0,0x0,0x0,0x0,0x0,0x0 user=0\n' +
+      'rcu: INFO: rcu_sched detected expedited stalls on CPUs/tasks: { 0-...D } 8839 jiffies s: 141 root: 0x1/.\n' +
+      'rcu: blocking rcu_node structures (internal RCU debug):\n' +
+      'Task dump for CPU 0:\n' +
+      'task:gnome-shell     state:R  running task     stack:0     pid:500   tgid:500   ppid:351    task_flags:0x0100 flags:0x00000010\n' +
+      'Stack from gnome-shell ():\n' +
+      "systemd-udevd.service: State 'stop-watchdog' timed out. Killing.\n" +
+      'systemd-udevd.service: Killing process 210 (systemd-udevd) with signal SIGKILL.\n' +
+      ' ',
+    'Starting GNOME',
+    { input: 'ready' }
+  ]
+}

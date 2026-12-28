@@ -1,0 +1,7 @@
+KILN_READY
+kiln# /check-mm; exit
+guest-mm-test start
+30000000-70000000 rw-p 00000000 00:00 0
+bffff000-c0000000 rwxp 00000000 00:00 0
+ordinary Wasm sibling guard passed
+guest-mm-test PASS

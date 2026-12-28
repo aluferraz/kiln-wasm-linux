@@ -12,7 +12,7 @@ const vm=await createKernel({tty:false,cpus:2,mem:512})
 try{
   const bootMs=performance.now()-start
   const observations=[]
-  for(const file of ['hot','share','mmcheck','threads']){
+  for(const file of ['hot','share','mmcheck','threads','fork']){
     const before=performance.now()
     const r=await vm.exec('/opt/arm64/'+file,[],{env:{KILN_JIT_STATS:'1'}})
     assert.equal(r.exitCode,0,r.stderr)

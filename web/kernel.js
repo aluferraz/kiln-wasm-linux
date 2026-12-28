@@ -1,3 +1,4 @@
+import {readKernelTrace} from './kernel-trace.js'
 import {ubuntuLayers} from './canonical.js'
 import {processAPI} from './process.js'
 import {chunkStore,fetchParts} from './chunks.js'
@@ -30,6 +31,9 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
   const sessions=vsock || plugins.find(p=>typeof p.listen==='function' && typeof p.connect==='function') || vsockDevice()
   if(!plugins.includes(sessions))plugins=[...plugins,sessions]
   args=[...args,'kiln.sessions=1']
+  const trace=globalThis.__kilnTrace
+  if(trace)args=[...args,'kiln.trace=1']
+  trace?.('boot-request',{cpus,memoryMiB,profile})
   const started = performance.now()
   const initcpio = profile==='dev' ? await fetchParts('dev.cpio') : await (async()=>{
     const res=await fetch(new URL('./guest/init.cpio',document.baseURI))
@@ -72,7 +76,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
       if ((distro || storage) && tail.includes('KILN_DISK_FAILED')) {
         ready.reject(Error('Could not mount the data disk'))
       }
-      if (tail.includes(systemd?'KILN_READY':'kiln# ')) {
+      if (tail.includes((systemd||(ubuntuISO&&args.includes('kiln.gdm=1')))?'KILN_READY':'kiln# ')) {
         booting = false
         if ((storage || distro) && !mounted) ready.reject(Error('Data disk mount was not confirmed by init'))
         else ready.resolve()
@@ -86,7 +90,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
   )
   if (![false, true, 'packages'].includes(network) && typeof network?.wisp !== 'string' && typeof network?.consoleIP !== 'string') throw Error('Invalid network mode')
   const disk = storage ? await openDisk(storage) : null
-  let vm, net
+  let vm, net,traceTimer,drainTrace
   try {
     if (typeof network?.consoleIP==='string') {
       net=internetNetwork(await (isAndroid()?androidHost:directHost)(network.consoleIP))
@@ -119,7 +123,15 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
     await disk?.close()
     throw error
   }
+  if(trace){
+    trace('boot-machine',{durationMs:performance.now()-started})
+    drainTrace=readKernelTrace(vm,trace)
+    traceTimer=setInterval(drainTrace,200)
+    globalThis.__kilnDrain=drainTrace
+  }
   function finish(error) {
+    clearInterval(traceTimer)
+    drainTrace?.(true)
     closed = true
     store?.close()
     net?.close()
@@ -131,6 +143,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
   const timer = setTimeout(() => ready.reject(Error('Linux did not reach the shell in time')), timeout)
   try {
     await ready.promise
+    trace?.("guest-ready",{durationMs:performance.now()-started})
   } catch (error) {
     vm.close()
     await exited

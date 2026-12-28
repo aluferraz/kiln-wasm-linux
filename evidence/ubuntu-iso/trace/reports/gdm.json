@@ -1,0 +1,336 @@
+{
+  "markers": [
+    {
+      "event": "systemd-graphical",
+      "atMs": 38998.16
+    },
+    {
+      "event": "scheduler-stall",
+      "atMs": 131527.06
+    },
+    {
+      "event": "benchmark-failed",
+      "atMs": 303351.99
+    }
+  ],
+  "unfinished": [
+    {
+      "core": 0,
+      "tid": 501,
+      "task": "at-spi2-registr",
+      "ms": 193468.71
+    },
+    {
+      "core": 1,
+      "tid": 487,
+      "task": "guest",
+      "ms": 275.47
+    }
+  ],
+  "jitWindows": [
+    {
+      "second": 0,
+      "groups": 185436,
+      "ms": 8546.12
+    },
+    {
+      "second": 20,
+      "groups": 305444,
+      "ms": 15011.44
+    },
+    {
+      "second": 40,
+      "groups": 263762,
+      "ms": 13681.35
+    },
+    {
+      "second": 60,
+      "groups": 210768,
+      "ms": 11733.12
+    },
+    {
+      "second": 80,
+      "groups": 103776,
+      "ms": 5886.03
+    },
+    {
+      "second": 100,
+      "groups": 72129,
+      "ms": 12143.97
+    },
+    {
+      "second": 120,
+      "groups": 2896,
+      "ms": 20593.16
+    },
+    {
+      "second": 140,
+      "groups": 145,
+      "ms": 19210.74
+    },
+    {
+      "second": 160,
+      "groups": 766,
+      "ms": 19118.88
+    },
+    {
+      "second": 180,
+      "groups": 203,
+      "ms": 17451.67
+    },
+    {
+      "second": 200,
+      "groups": 246,
+      "ms": 19913.14
+    },
+    {
+      "second": 220,
+      "groups": 176,
+      "ms": 14283.76
+    },
+    {
+      "second": 260,
+      "groups": 231,
+      "ms": 44961.58
+    },
+    {
+      "second": 280,
+      "groups": 262,
+      "ms": 18947.32
+    },
+    {
+      "second": 300,
+      "groups": 48,
+      "ms": 3693.34
+    }
+  ],
+  "elapsedMs": 303351.83,
+  "finished": false,
+  "workers": 773,
+  "switches": 134664,
+  "wakes": 72183,
+  "slowSyscalls": 12379,
+  "callCounts": {
+    "254: Sv48": 7528556,
+    "178: gettid": 226774,
+    "67: pread64": 125697,
+    "403: other": 54704,
+    "291: other": 49957,
+    "98: futex": 44164,
+    "29: ioctl": 33057,
+    "57: close": 32279,
+    "56: openat": 32059,
+    "253: guest pages": 26945,
+    "63: read": 17112,
+    "25: fcntl": 11139,
+    "134: other": 9456,
+    "167: other": 6357,
+    "212: recvmsg": 4804,
+    "135: other": 4667,
+    "261: other": 3822,
+    "22: epoll_pwait": 3572,
+    "64: write": 3293,
+    "211: sendmsg": 3173,
+    "278: other": 2918,
+    "62: other": 2856,
+    "414: other": 2844,
+    "21: other": 2385,
+    "44: other": 1888,
+    "78: other": 1683,
+    "48: other": 1600,
+    "61: other": 1529,
+    "209: other": 1370,
+    "441: other": 1250
+  },
+  "lost": {
+    "overwritten": 0,
+    "unpublished": 0,
+    "discontinuities": 0,
+    "clockCorrections": 47335,
+    "clockCorrectionMs": 12744.34,
+    "maxClockCorrectionMs": 0.61
+  },
+  "longestScheduled": [
+    {
+      "at": 235080.8,
+      "task": "guest [487]",
+      "duration": 28685.88
+    },
+    {
+      "at": 142547.74,
+      "task": "gmain [482]",
+      "duration": 4686.44
+    },
+    {
+      "at": 147585.67,
+      "task": "gmain [482]",
+      "duration": 3744.94
+    },
+    {
+      "at": 229033.95,
+      "task": "guest [487]",
+      "duration": 3537.26
+    },
+    {
+      "at": 172237.58,
+      "task": "gnome-shell [479]",
+      "duration": 2736.72
+    },
+    {
+      "at": 139613.33,
+      "task": "gmain [482]",
+      "duration": 2509.61
+    },
+    {
+      "at": 120532.6,
+      "task": "gmain [482]",
+      "duration": 2370.1
+    },
+    {
+      "at": 137239.31,
+      "task": "pool-spawner [489]",
+      "duration": 2363.16
+    },
+    {
+      "at": 163389.76,
+      "task": "gnome-shell [479]",
+      "duration": 2310.26
+    },
+    {
+      "at": 290623.7,
+      "task": "guest [487]",
+      "duration": 2126.2
+    },
+    {
+      "at": 117693.37,
+      "task": "pool-spawner [489]",
+      "duration": 2060.18
+    },
+    {
+      "at": 288168.5,
+      "task": "guest [487]",
+      "duration": 1801.04
+    }
+  ],
+  "phases": [
+    {
+      "name": "Boot incomplete",
+      "startMs": 0,
+      "ms": 303351.83,
+      "scheduledMs": {
+        "9": 8064.53,
+        "guest": 111472.14,
+        "idle": 73035.48,
+        "gnome-shell": 60161.17,
+        "gmain": 19447.9,
+        "pool-spawner": 19286.57,
+        "systemd": 17653.46,
+        "systemd-journal": 14146.43,
+        "python3": 13669.01,
+        "snap-device-hel": 11748.31,
+        "gdbus": 4420.17,
+        "polkitd": 4372.5
+      },
+      "accountedMs": 411272.51,
+      "slices": 86831,
+      "jit": {
+        "compileMs": 245175.61,
+        "moduleMs": 0,
+        "packMs": 0,
+        "instanceMs": 0,
+        "compactMs": 9699.51,
+        "bindMs": 4256.38,
+        "tableBinds": 3084430,
+        "cacheMisses": 1146288,
+        "cacheHits": 1938142,
+        "evictedBlocks": 37376
+      },
+      "gl": {
+        "mutter": {
+          "commands": 57,
+          "upload": 2740,
+          "download": 513,
+          "executeMs": 4.75,
+          "sendMs": 0.56
+        }
+      },
+      "vm": {
+        "init": {
+          "calls": 259,
+          "wallMs": 727.98,
+          "subpage": 0,
+          "errors": 0
+        },
+        "map": {
+          "calls": 926694,
+          "wallMs": 14243.47,
+          "subpage": 0,
+          "errors": 0
+        },
+        "load": {
+          "calls": 4088532,
+          "wallMs": 98240.94,
+          "subpage": 1924116,
+          "errors": 0
+        },
+        "store": {
+          "calls": 1531587,
+          "wallMs": 11178.67,
+          "subpage": 177172,
+          "errors": 0
+        },
+        "unmap": {
+          "calls": 30585,
+          "wallMs": 329.74,
+          "subpage": 0,
+          "errors": 0
+        },
+        "protect": {
+          "calls": 946830,
+          "wallMs": 2795.63,
+          "subpage": 0,
+          "errors": 0
+        },
+        "mapShared": {
+          "calls": 170,
+          "wallMs": 13.94,
+          "subpage": 0,
+          "errors": 0
+        },
+        "unmapShared": {
+          "calls": 3899,
+          "wallMs": 5.69,
+          "subpage": 0,
+          "errors": 0
+        }
+      },
+      "readbackMs": 0,
+      "longTaskMs": 0,
+      "diskBytes": 438972416,
+      "eventTimes": [
+        [
+          "guest-ready",
+          2860
+        ],
+        [
+          "graphics-context",
+          99112
+        ],
+        [
+          "graphics-context",
+          99159
+        ],
+        [
+          "input-enqueue",
+          104542
+        ],
+        [
+          "input-sent",
+          104542
+        ]
+      ],
+      "workerLeaves": {}
+    }
+  ],
+  "caveats": "Scheduled time includes browser suspension and host contention. Slow Wasm syscall wall time includes sleep. JIT and GL aggregates use bucket end times and can overlap. V8 stack counts are samples, not CPU time. Events can be lost when workers terminate."
+}

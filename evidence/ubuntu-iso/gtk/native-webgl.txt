@@ -1,0 +1,9 @@
+{
+  calls: 2945,
+  renderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  frames: [
+    { width: 940, height: 600, draws: 43 },
+    { width: 940, height: 600, draws: 112 }
+  ],
+  colors: 244
+}

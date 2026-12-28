@@ -177,3 +177,110 @@ test('desktop table covers the extended set without changing normal table limits
   assert.equal(view.getBigUint64(0,true),9n)
   assert.throws(()=>bind(0,262144,4096,flags,10),/Invalid block slot/)
 })
+
+test('conditional selects and signed/unsigned bitfield aliases lower directly',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const regs=new BigUint64Array(memory.buffer)
+  const build=ins=>{
+    const {binary}=emitBlock([ins>>>0],0n,()=>assert.fail('unexpected helper'))
+    return new WebAssembly.Instance(new WebAssembly.Module(binary),{u:{memory}}).exports.run
+  }
+  for(const width of [32,64]){
+    const size=width===64?0x80000000:0
+    const mask=x=>BigInt.asUintN(width,x)
+    for(const inv of [0,1])for(const inc of [0,1]){
+      // EQ, Rn=1, Rm=2, Rd=2 tests an aliased destination.
+      const select=build(size|0x1a820022|(inv<<30)|(inc<<10))
+      regs[1]=0xfffffffffffffff9n
+      for(const eq of [true,false]){
+        regs[2]=123n
+        regs[32]=eq?1n<<30n:0n
+        select(0,1)
+        const alt=inv?(inc?-123n:~123n):(inc?124n:123n)
+        assert.equal(regs[2],mask(eq?regs[1]:alt))
+      }
+    }
+    for(const r of [0,3,15,width-1])for(const s of [0,7,20,width-1])for(const unsigned of [0,1]){
+      const extract=build(size|0x13000020|(unsigned<<30)|(width===64?1<<22:0)|(r<<16)|(s<<10))
+      for(const v of [0n,0xffffffffffffffffn,0x8000aa557f80ab42n]){
+        regs[1]=v
+        extract(0,1)
+        const extend=unsigned?BigInt.asUintN:BigInt.asIntN
+        const field=extend(s+1,v)
+        assert.equal(regs[0],mask(r>s?field<<BigInt(width-r):field>>BigInt(r)))
+      }
+    }
+  }
+})
+
+test('PC literals preserve signed LEB boundaries and full 64-bit addresses',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const regs=new BigUint64Array(memory.buffer)
+  for(const address of [60n,8188n,0xfffffffcn,0xaaaa12345000n,1n<<60n,0xfffffffffffffffen]){
+    const {binary}=emitBlock([0xf9400020],address,()=>7)
+    const u={memory,0(){assert.equal(regs[31],address);return 0}}
+    new WebAssembly.Instance(new WebAssembly.Module(binary),{u}).exports.run(0,1)
+    assert.equal(regs[31],BigInt.asUintN(64,address+4n))
+  }
+})
+
+test('logical masks rotate and replicate, and flag-setting forms discard writes to ZR',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const regs=new BigUint64Array(memory.buffer)
+  const run=ins=>{
+    const {binary}=emitBlock([ins>>>0],0n,()=>assert.fail('wanted logical lowering'))
+    new WebAssembly.Instance(new WebAssembly.Module(binary),{u:{memory}}).exports.run(0,1)
+  }
+  // 8-bit element of 0b00000111 rotated right once, ORRed with XZR.
+  const imm=(1<<16)|(0x32<<10)|(31<<5)
+  run(0xb2000000|imm)
+  assert.equal(regs[0],0x8383838383838383n)
+  run(0x32000000|imm|31)
+  assert.equal(regs[34],0x83838383n)
+  regs[32]=0xf0000000n
+  run(0xf240001f|(1<<16)) // TST X0, #0x8000000000000000
+  assert.equal(regs[32],0x80000000n)
+  run(0x7200001f|(2<<16)) // TST W0, #0x40000000
+  assert.equal(regs[32],0x40000000n)
+  assert.equal(regs[34],0x83838383n)
+  run(0xaa0003e1) // MOV X1, X0
+  assert.equal(regs[1],regs[0])
+  run(0xea210002) // BICS X2, X0, X1
+  assert.equal(regs[2],0n)
+  assert.equal(regs[32],0x40000000n)
+})
+
+test('helper exits count prior iterations only when the block loops',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const regs=new BigUint64Array(memory.buffer)
+  const base=0xaaaa12345000n
+  const run=(words,stop)=>{
+    const {binary}=emitBlock(words,base,()=>7)
+    const u={memory,0:()=>--stop===0}
+    return new WebAssembly.Instance(new WebAssembly.Module(binary),{u}).exports.run(0,32)
+  }
+  // LDR, B -4. Stop at the third load before taking the branch.
+  assert.equal(run([0xf9400020,0x17ffffff],3),5)
+  assert.equal(regs[31],base)
+  assert.equal(run([0xd503201f,0xf9400020,0x14000002],1),2)
+  assert.equal(regs[31],base+4n)
+  assert.equal(run([0xd503201f,0xf9400020,0x14000002],2),3)
+  assert.equal(regs[31],base+16n)
+})
+
+test('cached arithmetic keeps both halves of a word and excludes PC-relative values',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const regs=new BigUint64Array(memory.buffer)
+  const words=new Uint32Array(memory.buffer,4096,2)
+  const run=compiler(memory,()=>({exports:{}}))
+  for(const address of [0x1000n,0xaaaa12345000n]){
+    for(const value of [5,2053,5]){
+      // MOVZ X0, value followed by ADR X1, .  Only bit 16 changes.
+      words.set([0xd2800000|(value<<5),0x10000001])
+      regs[31]=address
+      assert.equal(run(0,1,4096,2,2),2)
+      assert.equal(regs[0],BigInt(value))
+      assert.equal(regs[1],address+4n)
+    }
+  }
+})

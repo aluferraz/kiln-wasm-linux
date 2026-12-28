@@ -1,0 +1,10 @@
+     c1 1000 ubuntu seat0 329    user    tty2 no   -
+     c2 1000 ubuntu -     345    manager -    no   -
+152885      c1 1000 ubuntu seat0 329    user    tty2 no   -
+255380 kiln# libmutter-Message: 15:47:56.427: Using Wayland display name 'wayland-0'
+257384 GNOME canvas input ready
+GNOME canvas input ready
+KILN_MANAGED_SESSION
+kiln# libmutter-Message: 15:47:56.427: Using Wayland display name 'wayland-0'
+libmutter-Message: 15:47:49.975: Ignoring DRM device '/dev/dri/renderD128'
+libmutter-Message: 15:47:56.427: Using Wayland display name 'wayland-0'

@@ -26,8 +26,8 @@ function glsl(source, desktop) {
   )
 }
 
-function context(present,monitor) {
-  let monitorCommand
+export function context(present,monitor) {
+  let monitorCommand,wayland=false,draws=0
   let gl,
     desktop,
     serial = 0,
@@ -48,8 +48,8 @@ function context(present,monitor) {
     return objects.get(id)
   }
   function run(header, data) {
-    const u = new Uint32Array(header.buffer, header.byteOffset),
-      f = new Float32Array(header.buffer, header.byteOffset)
+    const u = new Uint32Array(header.buffer, header.byteOffset, 12),
+      f = new Float32Array(header.buffer, header.byteOffset, 12)
     const method = methods[u[1]]
     if (!method) throw Error('Invalid operation')
     const a = Array.from(api[method], (type, k) => {
@@ -75,18 +75,30 @@ function context(present,monitor) {
     })
     if (method === 'initialize') {
       const [width, height, mode] = a
+      if (wayland && gl && u[5]===2 && width>0 && height>0 && width<=1920 && height<=1080){
+        gl.canvas.width=width
+        gl.canvas.height=height
+        return 1
+      }
       if (gl || !width || !height || width > 1920 || height > 1080) return 0
       desktop = mode
+      wayland=u[5]===2
       const virtual=monitor && u[5]===1
       const target=virtual ? new OffscreenCanvas(monitor.canvas.width,monitor.canvas.height) : new OffscreenCanvas(width,height)
       gl = target.getContext('webgl2', {
-        alpha:false,
-        failIfMajorPerformanceCaveat:!!virtual,
+        alpha:wayland,
+        failIfMajorPerformanceCaveat:!!virtual||wayland,
         preserveDrawingBuffer: true,
         antialias: false,
         stencil: true,
         powerPreference: 'high-performance',
       })
+      if(wayland && gl){
+        const ext=gl.getExtension('WEBGL_debug_renderer_info')
+        const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
+        if(/swiftshader|llvmpipe|software/i.test(renderer))return 0
+        monitor?.event('GTK context',renderer)
+      }
       if(virtual && gl){
         const ext=gl.getExtension('WEBGL_debug_renderer_info')
         const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
@@ -104,6 +116,7 @@ function context(present,monitor) {
     if (method === 'swap') {
       const width = gl.drawingBufferWidth,
         height = gl.drawingBufferHeight
+      const readStart=globalThis.__kilnTrace?performance.now():0
       const rgba = new Uint8Array(width * height * 4)
       const fb = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)
       const pbo = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING)
@@ -112,6 +125,7 @@ function context(present,monitor) {
       const alignment = gl.getParameter(gl.PACK_ALIGNMENT)
       gl.pixelStorei(gl.PACK_ALIGNMENT, 4)
       gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, rgba)
+      globalThis.__kilnTrace?.('gpu-readback',{width,height,bytes:rgba.length,durationMs:performance.now()-readStart})
       gl.pixelStorei(gl.PACK_ALIGNMENT, alignment)
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo)
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb)
@@ -123,6 +137,13 @@ function context(present,monitor) {
         line.set(rgba.subarray(top, top + stride))
         rgba.copyWithin(top, bottom, bottom + stride)
         rgba.set(line, bottom)
+      }
+      if(wayland){
+        for(let i=0;i<rgba.length;i+=4){
+          const red=rgba[i];rgba[i]=rgba[i+2];rgba[i+2]=red
+        }
+        monitor?.event('GTK frame',{width,height,draws})
+        return rgba
       }
       present({ width, height, rgba, title: 'Linux OpenGL · WebGL 2' })
       return 1
@@ -199,16 +220,20 @@ function context(present,monitor) {
       }[method]
       if (a[i] * a[i + 1] > 4194304) throw Error('Image too large')
     }
+    // WebGL 2 lacks clamp-to-border. GTK uses it for edge sampling.
+    if(wayland && method==="samplerParameteri" && a[2]===0x812d)a[2]=gl.CLAMP_TO_EDGE
+    if(method==='waitSync')a.push(-1)
     const result = gl[adapted[method] || method](...a)
-    if(monitorCommand){
-      monitorCommand(method,a)
-      if(method==='getParameter'&&a[0]===gl.MAX_TEXTURE_SIZE)monitor.event('texture limit',result)
+    if(wayland && /^(drawArrays|drawElements|drawRangeElements)/.test(method))draws++
+    if(monitorCommand||wayland){
+      monitorCommand?.(method,a)
+      if(method==='getParameter'&&a[0]===gl.MAX_TEXTURE_SIZE)monitor?.event('texture limit',result)
       if(method==='compileShader'&&!gl.getShaderParameter(a[0],gl.COMPILE_STATUS))
-        monitor.event('shader',gl.getShaderInfoLog(a[0])?.slice(0,300))
+        monitor?.event('shader',gl.getShaderInfoLog(a[0])?.slice(0,300))
       if(method==='linkProgram'&&!gl.getProgramParameter(a[0],gl.LINK_STATUS))
-        monitor.event('program',gl.getProgramInfoLog(a[0])?.slice(0,300))
+        monitor?.event('program',gl.getProgramInfoLog(a[0])?.slice(0,300))
     }
-    if (method.startsWith('create')) return register(result)
+    if (method==='fenceSync'||method.startsWith('create')) return register(result)
     if (method.startsWith('delete')) objects.delete(u[2])
     if (method === 'getShaderPrecisionFormat')
       return ints([result.rangeMin, result.rangeMax, result.precision])
@@ -234,7 +259,8 @@ function context(present,monitor) {
     execute(header, data) {
       try {
         return run(header, data)
-      } catch {
+      } catch (exception) {
+        if(wayland)monitor?.event('GL error',exception.message)
         error ||= 0x0502
         return 0
       }
@@ -256,21 +282,38 @@ export function listenGL(device, present, monitor) {
     if (clients.size >= 4) return stream.close()
     clients.add(stream)
     const session = context(present,monitor)
+    const trace=globalThis.__kilnTrace
+    let client='pbuffer',start=0,commands=0,upload=0,download=0,executeMs=0,sendMs=0
     try {
       for (;;) {
         const header = await stream.readExactly(48)
         if (header.length !== 48) return
-        const size = new DataView(header.buffer, header.byteOffset).getUint32(0, true)
+        const size = new DataView(header.buffer, header.byteOffset, 12).getUint32(0, true)
         if (size > maxBytes) return
         const data = await stream.readExactly(size)
         if (data.length !== size) return
+        const t=trace?performance.now():0
+        if(trace&&!start)start=t
         const reply = session.execute(header, data)
+        const executed=trace?performance.now():0
         const n = reply.byteLength || 0
         if (n > maxBytes) return
         const packet = new Uint8Array(8 + n)
         new Uint32Array(packet.buffer, 0, 2).set([typeof reply === 'number' ? reply : 0, n])
         if (n) packet.set(reply, 8)
         await stream.write(packet)
+        if(trace){
+          const h=new Uint32Array(header.buffer,header.byteOffset,12)
+          const method=methods[h[1]]
+          if(method==='initialize')client=['pbuffer','mutter','gtk'][h[5]]||'unknown'
+          const end=performance.now()
+          commands++; upload+=48+size; download+=packet.length
+          executeMs+=executed-t;sendMs+=end-executed
+          if(method==='swap'||method==='flush'||method==='finish'||end-start>500){
+            trace('gl-stream',{client,commands,upload,download,executeMs,sendMs,durationMs:end-start,barrier:method})
+            start=commands=upload=download=executeMs=sendMs=0
+          }
+        }
       }
     } finally {
       session.close()

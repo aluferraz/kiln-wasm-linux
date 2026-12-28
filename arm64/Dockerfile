@@ -7,6 +7,9 @@ RUN curl -fsSL --retry 3 https://codeload.github.com/tombl/musl/tar.gz/ecd1eb4a6
     tar -xzf /musl.tar.gz --strip-components=1 && \
     printf 'ARCH=wasm32\nprefix=/cross\nsyslibdir=/cross/lib\n' > config.mak && \
     make -j8 && make install-libs install-headers
+COPY musl-fork.c /kiln-fork.c
+COPY musl-fork.sh /kiln-fork.sh
+RUN sh /kiln-fork.sh
 WORKDIR /work
 ENV REBUILD=1
 ENTRYPOINT ["bash","compile.sh"]

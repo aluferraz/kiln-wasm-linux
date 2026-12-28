@@ -1,0 +1,46 @@
+TAP version 13
+# Subtest: disabled JIT tracing leaves compiler dispatch and the worker clock alone
+ok 1 - disabled JIT tracing leaves compiler dispatch and the worker clock alone
+  ---
+  duration_ms: 1.736083
+  type: 'test'
+  ...
+# Subtest: worker buckets span instances, close on the first request after 1s and flush once on exit
+ok 2 - worker buckets span instances, close on the first request after 1s and flush once on exit
+  ---
+  duration_ms: 2.063166
+  type: 'test'
+  ...
+# Subtest: speculative drops and compacted bodies are counted separately
+ok 3 - speculative drops and compacted bodies are counted separately
+  ---
+  duration_ms: 23.729334
+  type: 'test'
+  ...
+# Subtest: binding excludes compile and retention spans and a broken sink cannot interrupt execution
+ok 4 - binding excludes compile and retention spans and a broken sink cannot interrupt execution
+  ---
+  duration_ms: 0.609792
+  type: 'test'
+  ...
+# Subtest: trace reader waits for publication, strips unsafe names and accounts for wrap
+ok 5 - trace reader waits for publication, strips unsafe names and accounts for wrap
+  ---
+  duration_ms: 1.925542
+  type: 'test'
+  ...
+# Subtest: phase attribution clips CPU slices and distinguishes wake delay from runtime
+ok 6 - phase attribution clips CPU slices and distinguishes wake delay from runtime
+  ---
+  duration_ms: 0.769042
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71.726375

@@ -12,7 +12,7 @@ Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the br
 | Alpine + Node | ARM64 Node, Python, OpenSSL, Git and htop | `node cli.mjs --distro toolbox` |
 | Debian 13 | ARM64 glibc and dash | `node cli.mjs --distro debian` |
 | Ubuntu 26.10 | ARM64 Ubuntu with optional systemd | `node cli.mjs --distro ubuntu --systemd` |
-| [Ubuntu Desktop ISO](userspace/canonical/README.md) | Canonical 26.10 ARM64 files, experimental GNOME Wayland, partial graphics and severe latency | Open `/?distro=ubuntu-iso` for automatic verified downloads |
+| [Ubuntu Desktop ISO](userspace/canonical/README.md) | Canonical 26.10 ARM64 files, experimental GNOME Wayland and GTK WebGL 2, severe latency | Open `/?distro=ubuntu-iso` for automatic verified downloads or add `&gdm=1` for [GDM](userspace/gdm/README.md) |
 | [Ubuntu Desktop](userspace/ubuntu-gui/README.md) | Ubuntu 26.10 desktop packages with a JWM session | Open `/?distro=ubuntu-gui` |
 | Debian X11 | Xvfb, twm, xterm and xclock | Select Debian X11 in the browser |
 
@@ -82,3 +82,5 @@ npm run bench
 Use recent Chrome on macOS or install Chromium with `cd web && npx playwright install chromium`. Hardware tests use synthetic peripheral fixtures. The GPU test uses an actual adapter and can reject software fallback. Systemd and large desktop workloads may take minutes. Set KILN_URL for the deployed browser smoke and network checks.
 
 [Architecture](ARCHITECTURE.md) · [Performance](BENCHMARK_RESULTS.md) · [Compatibility](COMPATIBILITY_MATRIX.md) · [Provenance](PROVENANCE.md)
+
+For Linux task scheduling, JIT, GTK and compositor timing, see [profiling Kiln](PROFILING.md) and the [interactive desktop report](evidence/ubuntu-iso/trace/reports/fastprofile.html). Download and open the report locally to use its phase controls.

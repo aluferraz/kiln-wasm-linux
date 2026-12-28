@@ -83,3 +83,15 @@ The release passed 21 focused Node tests plus 35 additional network, file, mount
 The deployed HTTPS visual test reached GNOME in 185.786 s, opened and closed two actual Nautilus windows and recorded the changed pixels. Screenshots verified manually. The second window appeared before its directory contents completed. The run failed the performance targets. The full desktop remains incomplete. The browser no longer asks for a file unless media=local was explicitly requested.
 
 Continued optimization after 8e0ebc1. Measured cache turnover and dispatch counts in browser workers. Added direct table calls, validated two-way block links, larger per-process main-thread caches for GNOME and Nautilus, and a resident scalar memory path. The first executable-remap test found a stale mmcheck fixture in the incremental build. Repacked it and verified execution after each permission change, rewrite, remap and fork. The page mapper sanitizer run, 58 automated tests, shader and GPU tests passed. The visual test correctly returns failure for the slow desktop despite completing two open/close cycles. See BENCHMARK_RESULTS.md.
+
+## GTK, threaded fork and GDM
+
+Built a matching kernel and ARM64 translator, enabled a separate Wayland EGL library for GTK and deployed the three components together. GDM runs through systemd with virtual-terminal forwarding and the Ubuntu PAM stack. Local session tests reached a real seat0 user session, GNOME Shell and a Wayland socket. The two-CPU managed tailnet run encountered a kernel RCU stall. The direct launcher produced two GTK-rendered Nautilus open and close cycles on the tailnet on one CPU. Strict timing assertions failed.
+
+The regression run passed 63 Node tests, page sanitizer checks, native GTK, Clutter keyboard/pointer, GL and media checks. The corruption check initially sampled xterm before its failure text was painted. It was fixed to wait for the expected message, and the live test then verified rejection after three attempts. See evidence/ubuntu-iso/gtk and BENCHMARK_RESULTS.md.
+
+## Tracing and memory comparison
+
+The opt-in collector now combines kernel scheduling and memory counters with JIT statistics, browser CPU stack samples, process and worker events, image reads, GTK WebGL presentation, guest D-Bus acknowledgements and pixel transitions. Active GDM verification now runs after timing rather than launching runuser and systemctl repeatedly. Systemd commands are still used once to verify an active session when the timed test finishes.
+
+Both matched direct-session pairs completed the real Files open/close workload on the tailnet. They failed the latency gate. A small access optimization reduced median shared-read time in an ABBA browser comparison by about 40%, while launch-to-visible-Files time remained near 169 s across both unprofiled runs. See PROFILING.md and the reports under evidence/ubuntu-iso/trace.

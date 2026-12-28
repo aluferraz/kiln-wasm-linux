@@ -1,0 +1,131 @@
+shell ms 2870
+29344 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+29430 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+29468 Mutter texture limit 16384
+31690 Mutter texture limit 16384
+36709 Mutter texture limit 16384
+85474 Mutter texture limit 16384
+85479 Mutter texture limit 16384
+85490 Mutter texture limit 16384
+112824 Mutter texture limit 16384
+112893 Mutter texture limit 16384
+113238 Mutter texture limit 16384
+113276 Mutter texture limit 16384
+113287 Mutter texture limit 16384
+113295 Mutter texture limit 16384
+113325 Mutter texture limit 16384
+113335 Mutter texture limit 16384
+113342 Mutter texture limit 16384
+113345 Mutter texture limit 16384
+113354 Mutter texture limit 16384
+113359 Mutter texture limit 16384
+113368 Mutter texture limit 16384
+113371 Mutter texture limit 16384
+113539 Mutter texture limit 16384
+113545 Mutter texture limit 16384
+113554 Mutter texture limit 16384
+113561 Mutter texture limit 16384
+113566 Mutter texture limit 16384
+113573 Mutter texture limit 16384
+113975 Mutter texture limit 16384
+second frame ms 114321 { input: 'ready', frames: '2', draws: '28' }
+116595 Mutter texture limit 16384
+116614 Mutter texture limit 16384
+116619 Mutter texture limit 16384
+116627 Mutter texture limit 16384
+116632 Mutter texture limit 16384
+116742 Mutter texture limit 16384
+116877 Mutter texture limit 16384
+135224 Mutter texture limit 16384
+135401 Mutter texture limit 16384
+135581 Mutter texture limit 16384
+135942 Mutter texture limit 16384
+136277 Mutter texture limit 16384
+137172 Mutter texture limit 16384
+137670 Mutter texture limit 16384
+145269 Mutter texture limit 16384
+145365 Mutter texture limit 16384
+145949 Mutter texture limit 16384
+145959 Mutter texture limit 16384
+145986 Mutter texture limit 16384
+149580 Mutter GTK context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+150663 Mutter texture limit 16384
+157090 Mutter texture limit 16384
+157462 Mutter texture limit 16384
+162302 Mutter texture limit 16384
+162329 Mutter texture limit 16384
+162351 Mutter texture limit 16384
+162361 Mutter texture limit 16384
+162367 Mutter texture limit 16384
+162784 Mutter GTK frame {"width":940,"height":600,"draws":41}
+164733 Mutter texture limit 16384
+168213 Mutter texture limit 16384
+168915 Mutter Files shown
+168933 Mutter texture limit 16384
+169002 Mutter texture limit 16384
+shown ms 55503 {
+  input: 'ready',
+  frames: '10',
+  draws: '137',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '41',
+  windowFrame: '8',
+  files: 'shown'
+}
+171009 Mutter Files closed
+171092 Mutter texture limit 16384
+closed ms 1133 {
+  input: 'ready',
+  frames: '11',
+  draws: '152',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '41',
+  windowFrame: '10',
+  files: 'closed'
+}
+174179 Mutter texture limit 16384
+174709 Mutter GTK frame {"width":940,"height":600,"draws":82}
+174758 Mutter texture limit 16384
+180459 Mutter texture limit 16384
+180614 Mutter Files shown
+180632 Mutter texture limit 16384
+shown ms 9521 {
+  input: 'ready',
+  frames: '15',
+  draws: '168',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '82',
+  windowFrame: '13',
+  files: 'shown'
+}
+182353 Mutter Files closed
+182421 Mutter texture limit 16384
+closed ms 1644 {
+  input: 'ready',
+  frames: '16',
+  draws: '172',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '82',
+  windowFrame: '15',
+  files: 'closed'
+}
+{
+  panel: 114321,
+  results: [ { open: 55503, close: 1133 }, { open: 9521, close: 1644 } ],
+  errors: []
+}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+    at userspace/gnome/files.mjs:104:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.22.3

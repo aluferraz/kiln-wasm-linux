@@ -15,9 +15,15 @@
 extern int run_guest(CPU *cpu);
 extern void execution_lock(void), execution_unlock(void);
 extern void jit_after_fork(void);
+extern void signals_before_fork(void), signals_after_fork(bool child);
+extern void threads_after_fork(u64 child_tid);
+extern int kiln_clone(int (*entry)(void *), void *, int, void *, int *);
 static int child(void *ctx) {
-  jit_after_fork();
   CPU *cpu = ctx;
+  threads_after_fork(cpu->x[0] & CLONE_CHILD_CLEARTID ? cpu->x[4] : 0);
+  signals_after_fork(true);
+  jit_after_fork();
+  cpu->excl_valid = false;
   if (cpu->x[0] & CLONE_CHILD_SETTID) {
     int tid = getpid();
     copyout(cpu->x[4], &tid, sizeof tid);
@@ -40,14 +46,6 @@ s64 clone_guest(CPU *cpu) {
     return -ENOSYS;
   if ((flags & CLONE_PIDFD) && (flags & CLONE_PARENT_SETTID))
     return -EINVAL;
-  // The kernel checks for sibling writers only after we enter clone().
-  // Until then a sibling can evict or remap any cached frame during
-  // writeback. Use the same gate as guest stores and mapping changes.
-  execution_lock();
-  bool flushed = flush_pages();
-  execution_unlock();
-  if (!flushed)
-    return -EIO;
   size_t size = 1024 * 1024;
   u8 *stack = malloc(size);
   if (!stack)
@@ -58,13 +56,24 @@ s64 clone_guest(CPU *cpu) {
   if (flags & CLONE_SETTLS)
     saved.tpidr[0] = cpu->x[3];
   int pidfd = -1;
-  int pid =
-      clone(child, stack + size, SIGCHLD | (flags & (namespaces | CLONE_PIDFD)), &saved, &pidfd);
+  // Match signal installation's lock order. Syscalls outside the gate
+  // use per-call staging buffers. Their copyout waits here too, so the
+  // child's private backing and its cached frames agree at COPY time.
+  signals_before_fork();
+  execution_lock();
+  int pid = -1, error = EIO;
+  if (flush_pages()) {
+    pid = kiln_clone(child, stack + size, SIGCHLD | (flags & (namespaces | CLONE_PIDFD)),
+                     &saved, &pidfd);
+    error = errno;
+  }
+  execution_unlock();
+  signals_after_fork(false);
   if (pid > 0 && pidfd >= 0 && !copyout(cpu->x[2], &pidfd, 4))
     close(pidfd);
   if (pid > 0 && (flags & CLONE_PARENT_SETTID))
     copyout(cpu->x[2], &pid, sizeof pid);
-  int result = pid < 0 ? -errno : pid;
+  int result = pid < 0 ? -error : pid;
   free(stack);
   return result;
 }
@@ -346,10 +355,34 @@ s64 process_call(const u64 *x) {
       return -errno;
     return (a && !copyout(a, &cpu, 4)) || (b && !copyout(b, &node, 4)) ? -EFAULT : 0;
   }
-  case 424:
-    if (c)
-      return -EOPNOTSUPP;
-    return syscall(SYS_pidfd_send_signal, (int)a, (int)b, NULL, (int)d) < 0 ? -errno : 0;
+  case 424: {
+    // The udev manager wakes workers with a queued integer. AArch64
+    // aligns the siginfo payload to 8 bytes, wasm32 to 4 bytes.
+    siginfo_t info = {0};
+    if (c) {
+      struct {
+        int number, error, code, pad, pid;
+        u32 uid;
+        u64 value;
+        u8 rest[96];
+      } guest;
+      if (!copyin(&guest, c, sizeof guest))
+        return -EFAULT;
+      if (guest.code != SI_QUEUE && guest.code != SI_USER && guest.code != SI_TKILL)
+        return -EOPNOTSUPP;
+      info.si_signo = guest.number;
+      info.si_errno = guest.error;
+      info.si_code = guest.code;
+      info.si_pid = guest.pid;
+      info.si_uid = guest.uid;
+      if (guest.code == SI_QUEUE) {
+        if (guest.value > 0xffffffffULL)
+          return -EOVERFLOW;
+        info.si_value.sival_int = (int)guest.value;
+      }
+    }
+    return syscall(SYS_pidfd_send_signal, (int)a, (int)b, c ? &info : NULL, (int)d) < 0 ? -errno : 0;
+  }
   case 434:
   case 438:
     result = syscall(x[8] == 434 ? SYS_pidfd_open : SYS_pidfd_getfd, (int)a, (int)b, (int)c);

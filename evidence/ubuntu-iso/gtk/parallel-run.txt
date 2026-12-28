@@ -1,0 +1,46 @@
+shell ms 2928
+28428 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+28550 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+28604 Mutter texture limit 16384
+31266 Mutter texture limit 16384
+35942 Mutter texture limit 16384
+76682 Mutter texture limit 16384
+76683 Mutter texture limit 16384
+76686 Mutter texture limit 16384
+123067 Mutter texture limit 16384
+123422 Mutter texture limit 16384
+123482 Mutter texture limit 16384
+123516 Mutter texture limit 16384
+123523 Mutter texture limit 16384
+123532 Mutter texture limit 16384
+123562 Mutter texture limit 16384
+123573 Mutter texture limit 16384
+123577 Mutter texture limit 16384
+123586 Mutter texture limit 16384
+123591 Mutter texture limit 16384
+123600 Mutter texture limit 16384
+123604 Mutter texture limit 16384
+123745 Mutter texture limit 16384
+123752 Mutter texture limit 16384
+123760 Mutter texture limit 16384
+123768 Mutter texture limit 16384
+123773 Mutter texture limit 16384
+123779 Mutter texture limit 16384
+124925 Mutter texture limit 16384
+124977 Mutter texture limit 16384
+124985 Mutter texture limit 16384
+125010 Mutter texture limit 16384
+125018 Mutter texture limit 16384
+second frame ms 126394 { input: 'ready', frames: '2', draws: '29' }
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+page.waitForFunction: Timeout 300000ms exceeded.
+    at lifecycle (userspace/gnome/files.mjs:63:44)
+    at userspace/gnome/files.mjs:74:11 {
+  log: [],
+  name: 'TimeoutError'
+}
+
+Node.js v22.22.3

@@ -36,11 +36,17 @@ extern void g_dbus_connection_call(void *, const char *, const char *, const cha
 extern void *g_dbus_connection_call_finish(void *, void *, void **);
 extern void g_variant_unref(void *);
 extern void g_error_free(void *);
-static int opening;
+static int opening, profiling;
+static int channel = -1;
+static void trace_step(char step) {
+    if (profiling && channel >= 0)
+        send(channel, &step, 1, MSG_NOSIGNAL | MSG_DONTWAIT);
+}
 static void opened(void *bus, void *result, void *data) {
     (void)data;
     void *error = NULL;
     void *reply = g_dbus_connection_call_finish(bus, result, &error);
+    trace_step(reply ? 'D' : 'E');
     opening = 0;
     if (reply) g_variant_unref(reply);
     if (error) {
@@ -50,6 +56,7 @@ static void opened(void *bus, void *result, void *data) {
 }
 static void open_files(void) {
     if (opening) return;
+    trace_step('O');
     void *bus = g_bus_get_sync(2, NULL, NULL); // G_BUS_TYPE_SESSION
     if (!bus) {
         fputs("Nautilus session bus unavailable\n", stderr);
@@ -57,6 +64,7 @@ static void open_files(void) {
     }
     opening = 1;
     const char *uris[] = {"file:///home/ubuntu", NULL};
+    trace_step('B');
     g_dbus_connection_call(bus, "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
                            "org.freedesktop.FileManager1", "ShowFolders",
                            g_variant_new("(^ass)", uris, ""), NULL, 0, 300000, NULL, opened, NULL);
@@ -65,6 +73,8 @@ static void open_files(void) {
 
 static void forward(unsigned op, unsigned a, unsigned b) {
     int64_t t = g_get_monotonic_time();
+    if (op == 5 && !a && !b) profiling = 1;
+    if (op == 3 && b) trace_step('K');
     if (op == 4 && !a && !b) open_files();
     if (op == 1 && a < 16384 && b < 16384)
         clutter_virtual_input_device_notify_absolute_motion(pointer, t, a, b);
@@ -83,7 +93,6 @@ extern const char *meta_window_get_gtk_application_id(void *);
 extern const char *meta_window_get_wm_class(void *);
 extern unsigned long g_signal_connect_data(void *, const char *, void (*)(void),
                                             void *, void (*)(void *, void *), int);
-static int channel = -1;
 static void window_event(char event) {
     fprintf(stderr, "Nautilus window %c\n", event);
     if (channel >= 0) send(channel, &event, 1, MSG_NOSIGNAL | MSG_DONTWAIT);

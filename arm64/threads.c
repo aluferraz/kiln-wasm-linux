@@ -57,6 +57,16 @@ struct waiter {
   struct waiter *next;
 };
 static struct waiter *queue;
+void threads_after_fork(u64 child_tid){
+  // No parent ticket holders or guest futex waiters exist in this mm.
+  queue=NULL;
+  live=1;
+  clear_tid=child_tid;
+  depth=0;
+  ticket=0;
+  atomic_store(&issued,0);
+  for(unsigned i=0;i<MAX_THREADS;i++)atomic_store(&turn[i],0);
+}
 static int wake(u64 key,unsigned limit,u32 mask){
   unsigned n=0;
   for(struct waiter *w=queue;w&&n<limit;w=w->next){

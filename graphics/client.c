@@ -91,7 +91,7 @@ static uint32_t rpc(uint32_t method, const uint32_t *args, const void *data, siz
   }
   uint32_t request[12] = {n, method}, reply[2];
   memcpy(request + 2, args, 40);
-  if (surfaceless && !n && !output && !received && pipeline_state(method)) {
+  if ((surfaceless || surface) && !n && !output && !received && pipeline_state(method)) {
     memcpy(queued[pending++], request, sizeof request);
     if (pending == PIPE_DEPTH) drain();
     return 0;
@@ -206,7 +206,7 @@ const GLubyte *glGetString(GLenum name) {
     error = GL_INVALID_ENUM;
     return NULL;
   }
-  get_text(M_getString, name, 512, NULL, strings[i]);
+  if (!current || !strings[i][0])get_text(M_getString, name, 512, NULL, strings[i]);
   return (const GLubyte *)strings[i];
 }
 static size_t query(int op, const uint32_t *a, void *out) {
@@ -218,7 +218,7 @@ static size_t query(int op, const uint32_t *a, void *out) {
   }
   return n / 4;
 }
-void glGetIntegerv(GLenum p, GLint *v) { query(M_getParameter, ARGS(p), v); }
+void glGetIntegerv(GLenum p, GLint *v) { if(p==GL_NUM_EXTENSIONS){*v=0;return;} query(M_getParameter, ARGS(p), v); }
 void glGetFloatv(GLenum p, GLfloat *v) { query(M_getFloat, ARGS(p), v); }
 void glGetBooleanv(GLenum p, GLboolean *v) {
   int t[16];
@@ -345,11 +345,17 @@ void glShaderBinary(GLsizei n, const GLuint *s, GLenum format, const void *binar
 void glClearDepth(double d) { glClearDepthf(d); }
 void glDepthRange(double n, double f) { glDepthRangef(n, f); }
 
+#ifdef KILN_WAYLAND
+#include "wayland.inc"
+#else
+#define TRACE(...) ((void)0)
+#endif
 #define DISPLAY ((EGLDisplay) & initialized)
 #define CONFIG ((EGLConfig) & api)
 #define SURFACE ((EGLSurface) & surface)
 #define CONTEXT ((EGLContext) & context)
 static EGLBoolean fail(EGLint e) {
+  TRACE("EGL fail %x\n",e);
   last = e;
   return EGL_FALSE;
 }
@@ -365,8 +371,17 @@ EGLint eglGetError(void) {
   last = EGL_SUCCESS;
   return e;
 }
-EGLDisplay eglGetDisplay(EGLNativeDisplayType native) { return DISPLAY; }
+EGLDisplay eglGetDisplay(EGLNativeDisplayType native) {
+#ifdef KILN_WAYLAND
+  wl_display=(void*)native;
+#endif
+  return DISPLAY;
+}
 EGLDisplay eglGetPlatformDisplayEXT(EGLenum platform, void *native, const EGLint *attrs) {
+  TRACE("platform %x %p\n",platform,native);
+#ifdef KILN_WAYLAND
+  if(platform==EGL_PLATFORM_WAYLAND_KHR && native)return eglGetDisplay(native);
+#endif
   if (platform != EGL_PLATFORM_SURFACELESS_MESA || native) {
     fail(EGL_BAD_PARAMETER);
     return EGL_NO_DISPLAY;
@@ -389,7 +404,11 @@ EGLBoolean eglInitialize(EGLDisplay d, EGLint *major, EGLint *minor) {
 }
 const char *eglQueryString(EGLDisplay d, EGLint name) {
   if (d == EGL_NO_DISPLAY && name == EGL_EXTENSIONS)
+#ifdef KILN_WAYLAND
+    return "EGL_EXT_client_extensions EGL_EXT_platform_base EGL_EXT_platform_wayland EGL_KHR_platform_wayland EGL_EXT_device_query";
+#else
     return "EGL_EXT_client_extensions EGL_EXT_platform_base EGL_MESA_platform_surfaceless";
+#endif
   if (d != DISPLAY || !initialized) {
     fail(d != DISPLAY ? EGL_BAD_DISPLAY : EGL_NOT_INITIALIZED);
     return NULL;
@@ -398,17 +417,32 @@ const char *eglQueryString(EGLDisplay d, EGLint name) {
   case EGL_VENDOR:
     return "Kiln";
   case EGL_VERSION:
+#ifdef KILN_WAYLAND
+    return "1.4 Kiln Wayland subset";
+#else
     return "1.4 Kiln pbuffer subset";
+#endif
   case EGL_EXTENSIONS:
+#ifdef KILN_WAYLAND
+    return "EGL_KHR_create_context EGL_KHR_surfaceless_context EGL_KHR_no_config_context";
+#else
     return "EGL_KHR_surfaceless_context EGL_KHR_no_config_context";
+#endif
   case EGL_CLIENT_APIS:
+#ifdef KILN_WAYLAND
+    return "OpenGL_ES";
+#else
     return "OpenGL_ES OpenGL";
+#endif
   default:
     fail(EGL_BAD_PARAMETER);
     return NULL;
   }
 }
 EGLBoolean eglBindAPI(EGLenum value) {
+#ifdef KILN_WAYLAND
+  if(value==EGL_OPENGL_API)return fail(EGL_BAD_PARAMETER);
+#endif
   if (value != EGL_OPENGL_ES_API && value != EGL_OPENGL_API)
     return fail(EGL_BAD_PARAMETER);
   api = value;
@@ -453,10 +487,24 @@ EGLBoolean eglGetConfigAttrib(EGLDisplay d, EGLConfig c, EGLint key, EGLint *v) 
     *v = 1920 * 1080;
     break;
   case EGL_SURFACE_TYPE:
+#ifdef KILN_WAYLAND
+    *v=EGL_WINDOW_BIT;
+#else
     *v = EGL_PBUFFER_BIT;
+#endif
     break;
   case EGL_RENDERABLE_TYPE:
+#ifdef KILN_WAYLAND
+    *v=EGL_OPENGL_ES2_BIT|EGL_OPENGL_ES3_BIT;
+    break;
+  case EGL_COLOR_BUFFER_TYPE: *v=EGL_RGB_BUFFER; break;
+  case EGL_NATIVE_RENDERABLE: *v=EGL_FALSE; break;
+  case EGL_CONFORMANT: *v=EGL_OPENGL_ES2_BIT|EGL_OPENGL_ES3_BIT; break;
+  case EGL_NATIVE_VISUAL_ID: *v=0; break;
+  case EGL_CONFIG_CAVEAT: *v=EGL_NONE;
+#else
     *v = EGL_OPENGL_ES2_BIT | EGL_OPENGL_ES3_BIT | EGL_OPENGL_BIT;
+#endif
     break;
   default:
     return fail(EGL_BAD_ATTRIBUTE);
@@ -466,7 +514,7 @@ EGLBoolean eglGetConfigAttrib(EGLDisplay d, EGLConfig c, EGLint key, EGLint *v) 
 EGLBoolean eglChooseConfig(EGLDisplay d, const EGLint *a, EGLConfig *out, EGLint n, EGLint *count) {
   if (d != DISPLAY || !initialized)
     return fail(EGL_NOT_INITIALIZED);
-  if (!count || n < 0)
+  if (!count || (out && n < 0))
     return fail(EGL_BAD_PARAMETER);
   *count = 0;
   if (a)
@@ -497,6 +545,10 @@ EGLSurface eglCreatePbufferSurface(EGLDisplay d, EGLConfig c, const EGLint *a) {
     fail(EGL_BAD_CONFIG);
     return NULL;
   }
+#ifdef KILN_WAYLAND
+  fail(EGL_BAD_MATCH);
+  return EGL_NO_SURFACE;
+#endif
   if (surface) {
     fail(EGL_BAD_ALLOC);
     return NULL;
@@ -526,6 +578,20 @@ EGLContext eglCreateContext(EGLDisplay d, EGLConfig c, EGLContext share, const E
     fail(EGL_BAD_CONFIG);
     return NULL;
   }
+#ifdef KILN_WAYLAND
+  int requested=attr(a,EGL_CONTEXT_CLIENT_VERSION,2);
+  TRACE("new context %x %d share %p\n",api,requested,share);
+  uintptr_t parent=(uintptr_t)share;
+  if(parent&&(parent>32||!(contexts&(1u<<(parent-1))))){fail(EGL_BAD_CONTEXT);return NULL;}
+  if(api!=EGL_OPENGL_ES_API||requested<2||requested>3||attr(a,EGL_CONTEXT_MINOR_VERSION_KHR,0)>0||
+     contexts==UINT32_MAX){fail(EGL_BAD_MATCH);return NULL;}
+  unsigned slot=__builtin_ctz(~contexts);
+  contexts|=1u<<slot;
+  client_api=api;
+  no_config=c==EGL_NO_CONFIG_KHR;
+  context=3;
+  return (EGLContext)(uintptr_t)(slot+1);
+#else
   if (context || share) {
     fail(EGL_BAD_MATCH);
     return NULL;
@@ -539,10 +605,16 @@ EGLContext eglCreateContext(EGLDisplay d, EGLConfig c, EGLContext share, const E
   no_config = c == EGL_NO_CONFIG_KHR;
   context = version;
   return CONTEXT;
+#endif
 }
 EGLBoolean eglQueryContext(EGLDisplay d, EGLContext ctx, EGLint key, EGLint *out) {
   if (d != DISPLAY || !initialized) return fail(EGL_BAD_DISPLAY);
+#ifdef KILN_WAYLAND
+  uintptr_t id=(uintptr_t)ctx;
+  if(!id||id>32||!(contexts&(1u<<(id-1))))return fail(EGL_BAD_CONTEXT);
+#else
   if (ctx != CONTEXT || !context) return fail(EGL_BAD_CONTEXT);
+#endif
   if (!out) return fail(EGL_BAD_PARAMETER);
   switch (key) {
     case EGL_CONFIG_ID: *out = no_config ? 0 : 1; break;
@@ -556,6 +628,19 @@ EGLBoolean eglQueryContext(EGLDisplay d, EGLContext ctx, EGLint key, EGLint *out
 // The surfaceless platform has no native window objects. Only pbuffers
 // and GL framebuffer objects are supported by this configuration.
 EGLSurface eglCreateWindowSurface(EGLDisplay d, EGLConfig c, EGLNativeWindowType native, const EGLint *attrs) {
+#ifdef KILN_WAYLAND
+  if(d==DISPLAY && c==CONFIG && native && !window){
+    struct wl_egl_window *w=(void*)native;
+    if(w->version>=3 && w->surface){
+      window=w;
+      w->driver_private=w;
+      w->resize_callback=resize_window;
+      w->destroy_window_callback=destroy_window;
+      surface=1;
+      return SURFACE;
+    }
+  }
+#endif
   fail(d != DISPLAY ? EGL_BAD_DISPLAY : c != CONFIG ? EGL_BAD_CONFIG : EGL_BAD_MATCH);
   return EGL_NO_SURFACE;
 }
@@ -573,6 +658,27 @@ EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLCon
     current = 0;
     return EGL_TRUE;
   }
+#ifdef KILN_WAYLAND
+  uintptr_t id=(uintptr_t)ctx;
+  if(!id||id>32||!(contexts&(1u<<(id-1))))return fail(EGL_BAD_CONTEXT);
+  if(draw!=read || (draw && (draw!=SURFACE||!window)))return fail(EGL_BAD_SURFACE);
+  int w=draw?window->width:width?width:1, h=draw?window->height:height?height:1;
+  if(w<1||w>1920||h<1||h>1080)return fail(EGL_BAD_NATIVE_WINDOW);
+  if(!drain())return fail(EGL_CONTEXT_LOST);
+  current=1;
+  bound=ctx;
+  surfaceless=!draw;
+  if(fd<0||w!=width||h!=height){
+    if((fd<0&&!open_peer())||!call(M_initialize,ARGS(w,h,0,2),NULL,0)){
+      if(fd>=0)close(fd);
+      fd=-1;
+      current=0;
+      return fail(EGL_BAD_ACCESS);
+    }
+    width=w;height=h;
+  }
+  return EGL_TRUE;
+#else
   if (!context || ctx != CONTEXT) return fail(EGL_BAD_CONTEXT);
   if ((draw || read) && (!surface || draw != SURFACE || read != SURFACE))
     return fail(EGL_BAD_MATCH);
@@ -602,18 +708,36 @@ EGLBoolean eglMakeCurrent(EGLDisplay d, EGLSurface draw, EGLSurface read, EGLCon
   pack = unpack = 4;
   error = 0;
   return EGL_TRUE;
+#endif
 }
-EGLContext eglGetCurrentContext(void) { return current ? CONTEXT : NULL; }
+EGLContext eglGetCurrentContext(void) {
+#ifdef KILN_WAYLAND
+  return current?bound:NULL;
+#else
+  return current?CONTEXT:NULL;
+#endif
+}
 EGLDisplay eglGetCurrentDisplay(void) { return current ? DISPLAY : NULL; }
 EGLSurface eglGetCurrentSurface(EGLint which) { return current && !surfaceless ? SURFACE : NULL; }
 EGLBoolean eglSwapBuffers(EGLDisplay d, EGLSurface s) {
   if (!current || surfaceless || d != DISPLAY || s != SURFACE)
     return fail(EGL_BAD_SURFACE);
+#ifdef KILN_WAYLAND
+  return present_window()?EGL_TRUE:fail(EGL_BAD_SURFACE);
+#endif
   return call(M_swap, ARGS(), NULL, 0) ? EGL_TRUE : fail(EGL_CONTEXT_LOST);
 }
 EGLBoolean eglDestroyContext(EGLDisplay d, EGLContext c) {
+#ifdef KILN_WAYLAND
+  uintptr_t id=(uintptr_t)c;
+  if(!id||id>32||!(contexts&(1u<<(id-1))))return fail(EGL_BAD_CONTEXT);
+  contexts&=~(1u<<(id-1));
+  if(bound==c)current=0;
+  if(contexts)return EGL_TRUE;
+#else
   if (d != DISPLAY || c != CONTEXT || !context)
     return fail(EGL_BAD_CONTEXT);
+#endif
   drain();
   if (fd >= 0)
     close(fd);
@@ -625,14 +749,30 @@ EGLBoolean eglDestroySurface(EGLDisplay d, EGLSurface s) {
   if (d != DISPLAY || s != SURFACE || !surface)
     return fail(EGL_BAD_SURFACE);
   if (!drain()) return fail(EGL_CONTEXT_LOST);
+#ifdef KILN_WAYLAND
+  if(window){
+    window->driver_private=NULL;
+    window->resize_callback=NULL;
+    window->destroy_window_callback=NULL;
+    window=NULL;
+  }
+#endif
   surface = current = 0;
   return EGL_TRUE;
 }
 EGLBoolean eglTerminate(EGLDisplay d) {
   if (d != DISPLAY)
     return fail(EGL_BAD_DISPLAY);
-  if (context)
-    eglDestroyContext(d, CONTEXT);
+#ifdef KILN_WAYLAND
+  if(surface)eglDestroySurface(d,SURFACE);
+  while(contexts)eglDestroyContext(d,(EGLContext)(uintptr_t)(__builtin_ctz(contexts)+1));
+  if(shm)wl_shm_destroy(shm);
+  shm=NULL;
+  wl_display=NULL;
+  bound=NULL;
+#else
+  if (context)eglDestroyContext(d, CONTEXT);
+#endif
   initialized = surface = 0;
   return EGL_TRUE;
 }
@@ -645,6 +785,13 @@ __eglMustCastToProperFunctionPointerType eglGetProcAddress(const char *name) {
 #define PROC(fn)                                                                                   \
   if (!strcmp(name, #fn))                                                                          \
     return (__eglMustCastToProperFunctionPointerType)fn;
+#ifdef KILN_WAYLAND
+  PROC(glFenceSync) PROC(glDeleteSync) PROC(glClientWaitSync) PROC(glWaitSync)
+  PROC(eglQueryDisplayAttribEXT)
+  PROC(eglQueryDeviceStringEXT)
+  PROC(eglQueryDeviceAttribEXT)
+#endif
 #include "procs.h"
+  TRACE("missing %s\n",name);
   return NULL;
 }

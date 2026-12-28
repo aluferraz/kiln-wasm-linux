@@ -15,7 +15,7 @@
   },
   "scripts": {
     "build": "node kernel/check.mjs && npm --prefix web run build",
-    "setup": "bash kernel/host.sh && npm run kernel && npm run arm64 && npm run images && npm --prefix web ci && npm run build",
+    "setup": "bash kernel/host.sh && npm run arm64 && npm run kernel && npm run images && npm --prefix web ci && npm run build",
     "test": "node kernel/check.mjs && sh arm64/tests/pages.sh && node --test --test-concurrency=2 test-native/*.mjs network/*.test.mjs tools/*.test.mjs userspace/test-distros.mjs && npm --prefix web test",
     "bench": "node tools/bench.mjs",
     "diff": "node tools/diff.mjs",

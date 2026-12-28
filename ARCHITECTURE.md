@@ -65,3 +65,15 @@ R31 uses a per-worker all-JIT compiler. A cache miss batches same-page successor
 Mutter's surfaceless WebGL renderer upgrades legacy Cogl shaders to GLSL ES 3.00 for uniform loop bounds. The browser sends a fixed Files action to GNOME via the existing Clutter transport. The guest makes a FileManager1 ShowFolders request for the Ubuntu home directory. The reverse channel only conveys Nautilus shown and unmanaged events. The test waits for a subsequent GL presentation. This is a trusted guest integration, not attestation.
 
 R31 dispatch revision. A per-worker Wasm table connects ARM64 translation directly to the generated functions. The host owns slot installation and eviction, and only the guest runtime follows validated successor links. See [runtime invariants](arm64/README.md#direct-wasm-dispatch). The probe and ordinary launch use the same real application and compositor.
+
+## ARM64 fork and managed desktop
+
+The kernel checks the exact translator bytes against a digest fixed at kernel build time before allowing the runtime to copy an address space with sibling threads. Other Wasm programs retain the private clone restriction. The cooperative path holds the guest execution gate across page writeback and snapshot, and orders the musl thread, signal, malloc and memory extent locks across the clone continuation. The child repairs its thread list, signal, futex, CPU and translated-code state before returning to the caller. See arm64/README.md for limitations.
+
+The [GDM option](userspace/gdm/README.md) boots systemd as PID 1, uses Ubuntu's gdm-autologin PAM stack on a guest VT, and starts the Ubuntu user session via its user manager. GDM and the faster direct launcher are mutually exclusive. Both select Mutter's headless virtual monitor. The application uses a separate Wayland EGL client. GTK issues GLES commands via its own GPU channel. WebGL 2 reads the rendered pixels back for a guest Wayland SHM surface. The compositor then presents it. This adds a full-frame round trip and is not a shared GPU texture.
+
+## Measurement path
+
+The command-line profiling harness attaches only to the test browser it launches. A kernel opt-in records TID transitions, wakeups and slow Wasm ABI calls in a bounded shared-memory ring, read by the browser without a guest process. VM operation counters distinguish whole pages and shorter accesses. Window, D-Bus and keyboard acknowledgments pass through the existing input channel. The host correlates worker lifecycle events, compiler work, graphics streams, disk verification, scheduler events and final pixel transitions using the browser clock. See [the profiler guide](PROFILING.md) for collection boundaries and overhead.
+
+In the pinned ARM64 case the kernel caches one leaf table's virtual address per memory context. The fast path retains the leaf PTE read and validation on every access. Creation and exec invalidate the hint. Tiny transfers use a 32-byte stack buffer. No shared user data or page permissions are cached.

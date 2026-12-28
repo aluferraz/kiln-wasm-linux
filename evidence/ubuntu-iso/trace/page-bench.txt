@@ -1,0 +1,32 @@
+build/tracing/reference.wasm [
+  'private 3.540',
+  'private 3.600',
+  'private 3.395',
+  'shared 149.590',
+  'shared 148.590',
+  'shared 148.375'
+]
+build/vmlinux.wasm [
+  'private 3.535',
+  'private 3.555',
+  'private 3.255',
+  'shared 91.340',
+  'shared 92.670',
+  'shared 92.485'
+]
+build/vmlinux.wasm [
+  'private 3.495',
+  'private 3.615',
+  'private 3.690',
+  'shared 90.365',
+  'shared 91.445',
+  'shared 90.780'
+]
+build/tracing/reference.wasm [
+  'private 3.670',
+  'private 3.520',
+  'private 3.470',
+  'shared 154.755',
+  'shared 153.480',
+  'shared 153.080'
+]

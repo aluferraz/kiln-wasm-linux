@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: disabled JIT tracing leaves compiler dispatch and the worker clock alone
+ok 1 - disabled JIT tracing leaves compiler dispatch and the worker clock alone
+  ---
+  duration_ms: 2.11325
+  type: 'test'
+  ...
+# Subtest: worker buckets span instances, close on the first request after 1s and flush once on exit
+ok 2 - worker buckets span instances, close on the first request after 1s and flush once on exit
+  ---
+  duration_ms: 2.512708
+  type: 'test'
+  ...
+# Subtest: speculative drops and compacted bodies are counted separately
+ok 3 - speculative drops and compacted bodies are counted separately
+  ---
+  duration_ms: 33.397125
+  type: 'test'
+  ...
+# Subtest: binding excludes compile and retention spans and a broken sink cannot interrupt execution
+ok 4 - binding excludes compile and retention spans and a broken sink cannot interrupt execution
+  ---
+  duration_ms: 0.531458
+  type: 'test'
+  ...
+# Subtest: runtime requires a block compiler, with no fallback entry point
+ok 5 - runtime requires a block compiler, with no fallback entry point
+  ---
+  duration_ms: 6.6715
+  type: 'test'
+  ...
+# Subtest: register arithmetic and backward branches compile without helpers
+ok 6 - register arithmetic and backward branches compile without helpers
+  ---
+  duration_ms: 1.993666
+  type: 'test'
+  ...
+# Subtest: guest compiles cold code, hot loops, pthreads and shared pages
+ok 7 - guest compiles cold code, hot loops, pthreads and shared pages
+  ---
+  duration_ms: 3512.927875
+  type: 'test'
+  ...
+# Subtest: generated add/sub flags match signed and unsigned arithmetic on boundaries
+ok 8 - generated add/sub flags match signed and unsigned arithmetic on boundaries
+  ---
+  duration_ms: 1.270375
+  type: 'test'
+  ...
+# Subtest: grouped Wasm blocks retain PC and relocate helper indices across LEB boundaries
+ok 9 - grouped Wasm blocks retain PC and relocate helper indices across LEB boundaries
+  ---
+  duration_ms: 32.064667
+  type: 'test'
+  ...
+# Subtest: same-page successors compile together and are checked before execution
+ok 10 - same-page successors compile together and are checked before execution
+  ---
+  duration_ms: 0.924584
+  type: 'test'
+  ...
+# Subtest: direct table dispatch preserves original imports and survives slot reuse and compaction
+ok 11 - direct table dispatch preserves original imports and survives slot reuse and compaction
+  ---
+  duration_ms: 30.608041
+  type: 'test'
+  ...
+# Subtest: desktop table covers the extended set without changing normal table limits
+ok 12 - desktop table covers the extended set without changing normal table limits
+  ---
+  duration_ms: 2.425
+  type: 'test'
+  ...
+# Subtest: conditional selects and signed/unsigned bitfield aliases lower directly
+ok 13 - conditional selects and signed/unsigned bitfield aliases lower directly
+  ---
+  duration_ms: 8.6335
+  type: 'test'
+  ...
+# Subtest: PC literals preserve signed LEB boundaries and full 64-bit addresses
+ok 14 - PC literals preserve signed LEB boundaries and full 64-bit addresses
+  ---
+  duration_ms: 1.215916
+  type: 'test'
+  ...
+# Subtest: logical masks rotate and replicate, and flag-setting forms discard writes to ZR
+ok 15 - logical masks rotate and replicate, and flag-setting forms discard writes to ZR
+  ---
+  duration_ms: 1.046625
+  type: 'test'
+  ...
+# Subtest: helper exits count prior iterations only when the block loops
+ok 16 - helper exits count prior iterations only when the block loops
+  ---
+  duration_ms: 0.436833
+  type: 'test'
+  ...
+# Subtest: cached arithmetic keeps both halves of a word and excludes PC-relative values
+ok 17 - cached arithmetic keeps both halves of a word and excludes PC-relative values
+  ---
+  duration_ms: 0.596917
+  type: 'test'
+  ...
+# Subtest: trace reader waits for publication, strips unsafe names and accounts for wrap
+ok 18 - trace reader waits for publication, strips unsafe names and accounts for wrap
+  ---
+  duration_ms: 2.331458
+  type: 'test'
+  ...
+# Subtest: phase attribution clips CPU slices and distinguishes wake delay from runtime
+ok 19 - phase attribution clips CPU slices and distinguishes wake delay from runtime
+  ---
+  duration_ms: 1.011791
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3740.565875

@@ -1,0 +1,129 @@
+shell ms 2879
+29341 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+29403 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+29441 Mutter texture limit 16384
+31800 Mutter texture limit 16384
+36802 Mutter texture limit 16384
+85414 Mutter texture limit 16384
+85422 Mutter texture limit 16384
+85424 Mutter texture limit 16384
+131814 Mutter texture limit 16384
+131866 Mutter texture limit 16384
+131907 Mutter texture limit 16384
+131938 Mutter texture limit 16384
+131944 Mutter texture limit 16384
+131952 Mutter texture limit 16384
+131975 Mutter texture limit 16384
+131986 Mutter texture limit 16384
+131993 Mutter texture limit 16384
+131996 Mutter texture limit 16384
+132004 Mutter texture limit 16384
+132009 Mutter texture limit 16384
+132018 Mutter texture limit 16384
+132021 Mutter texture limit 16384
+132151 Mutter texture limit 16384
+132156 Mutter texture limit 16384
+132165 Mutter texture limit 16384
+132170 Mutter texture limit 16384
+132174 Mutter texture limit 16384
+132178 Mutter texture limit 16384
+139310 Mutter texture limit 16384
+139367 Mutter texture limit 16384
+139621 Mutter texture limit 16384
+140045 Mutter texture limit 16384
+140048 Mutter texture limit 16384
+140052 Mutter texture limit 16384
+second frame ms 140162 { input: 'ready', frames: '2', draws: '29' }
+140805 Mutter texture limit 16384
+140817 Mutter texture limit 16384
+140823 Mutter texture limit 16384
+140827 Mutter texture limit 16384
+140832 Mutter texture limit 16384
+149155 Mutter texture limit 16384
+149166 Mutter texture limit 16384
+149175 Mutter texture limit 16384
+149196 Mutter texture limit 16384
+149205 Mutter texture limit 16384
+149217 Mutter texture limit 16384
+149223 Mutter texture limit 16384
+149313 Mutter texture limit 16384
+149336 Mutter texture limit 16384
+149344 Mutter texture limit 16384
+149348 Mutter texture limit 16384
+149354 Mutter texture limit 16384
+161845 Mutter GTK context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+161886 Mutter texture limit 16384
+163657 Mutter texture limit 16384
+165876 Mutter GTK frame {"width":940,"height":600,"draws":41}
+165893 Mutter texture limit 16384
+170903 Mutter texture limit 16384
+171797 Mutter Files shown
+171836 Mutter texture limit 16384
+171846 Mutter texture limit 16384
+shown ms 32216 {
+  input: 'ready',
+  frames: '10',
+  draws: '142',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '41',
+  windowFrame: '8',
+  files: 'shown'
+}
+172740 Mutter GTK frame {"width":940,"height":600,"draws":94}
+175890 Mutter Files closed
+175962 Mutter texture limit 16384
+closed ms 3425 {
+  input: 'ready',
+  frames: '12',
+  draws: '172',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '94',
+  windowFrame: '11',
+  files: 'closed'
+}
+178308 Mutter texture limit 16384
+178894 Mutter GTK frame {"width":957,"height":608,"draws":120}
+179012 Mutter texture limit 16384
+184317 Mutter Files shown
+184328 Mutter texture limit 16384
+shown ms 8300 {
+  input: 'ready',
+  frames: '16',
+  draws: '188',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '120',
+  windowFrame: '14',
+  files: 'shown'
+}
+184999 Mutter GTK frame {"width":957,"height":608,"draws":157}
+187245 Mutter Files closed
+187297 Mutter texture limit 16384
+closed ms 2840 {
+  input: 'ready',
+  frames: '17',
+  draws: '192',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '157',
+  windowFrame: '16',
+  files: 'closed'
+}
+{
+  panel: 140162,
+  results: [ { open: 32216, close: 3425 }, { open: 8300, close: 2840 } ],
+  errors: []
+}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+    at userspace/gnome/files.mjs:91:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.22.3

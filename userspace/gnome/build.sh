@@ -2,6 +2,7 @@
 set -eu
 cd "$(dirname "$0")/../.."
 mkdir -p build/extra/opt/gnome
+if [ -f userspace/gdm/setup ]; then mkdir -p build/extra/opt/gdm; install -m755 userspace/gdm/setup build/extra/opt/gdm/setup; fi
 cp userspace/gnome/launch build/extra/opt/gnome/launch
 docker run --rm --network none --entrypoint clang -v "$PWD/userspace/gnome:/src:ro" \
   -v "$PWD/build/extra/opt/gnome:/dest" kiln-arm64-build:llvm22 \

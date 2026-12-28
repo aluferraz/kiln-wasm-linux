@@ -16,6 +16,8 @@ try{
   })
   await page.goto(url.href)
   await page.locator('#status').getByText('Failed',{exact:true}).waitFor()
+  // xterm renders on its next paint, after the status has changed.
+  await page.waitForFunction(()=>document.querySelector('#terminal .xterm-rows').innerText.includes('Chunk checksum mismatch'))
   const consoleText=await page.locator('#terminal .xterm-rows').innerText()
   assert.match(consoleText,/Chunk checksum mismatch/)
   assert.doesNotMatch(consoleText,/KILN_READY/)

@@ -7,6 +7,7 @@
 #include <stdint.h>
 #include <sys/syscall.h>
 #include <unistd.h>
+#include <sys/wait.h>
 
 // Keep evicting dirty pages without voluntary yields. A worker that
 // immediately retakes the execution gate can otherwise starve clone().
@@ -25,8 +26,20 @@ static int check_clone(void){
   while(!atomic_load(&started))sched_yield();
   for(int i=0;i<8;i++){
     long pid=syscall(SYS_clone,SIGCHLD,0,0,0,0);
-    if(!pid)_exit(1);
-    if(pid!=-1||errno!=EOPNOTSUPP)return 1;
+    if(!pid){
+      // A snapshot of this ascending writer is a prefix of the new
+      // value followed by a suffix of the previous value (mod 256).
+      unsigned char first=pages[0][0];
+      int suffix=0;
+      for(unsigned j=1;j<384;j++){
+        if(pages[j][0]!=first)suffix=1;
+        if(pages[j][0]!=(unsigned char)(first-suffix))_exit(1);
+      }
+      pages[383][0]+=5;
+      _exit(0);
+    }
+    int status;
+    if(pid<0||waitpid(pid,&status,0)!=pid||status)return 1;
   }
   atomic_store(&stop,1);
   if(pthread_join(t,NULL))return 1;

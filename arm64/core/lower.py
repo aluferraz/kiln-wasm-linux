@@ -20,11 +20,13 @@ def group(s, name):
     return s[s.index('{',start)+1:s.index('\n}',start)]
 
 def handler(name, body, init=''):
+    # The resident memory intrinsics in pages.c call these on a miss.
+    scope='' if name in ('ldst_register','ldst_pair') else 'static '
     return f'''
 static void operation_{name}(CPU *c,u32 insn) {{
 {body}
 }}
-static int emit_{name}(CPU *c,u32 operands) {{
+{scope}int emit_{name}(CPU *c,u32 operands) {{
     unsigned before=code_epoch();
     c->cur_insn_pc=c->pc;
     c->pc+=4;
@@ -82,13 +84,17 @@ for i,(kind,start,end) in enumerate([('trap','if (BITS(31, 24) == 0xd4)','if (BI
     d+=handler(kind,body)
 d+='''
 extern Intrinsic lower_fp(u32 insn);
+extern Intrinsic lower_data(u32 insn);
 __attribute__((export_name("kiln_lower")))
 Intrinsic lower(u32 insn){
     unsigned t=BITS(28,23),op24=BITS(28,24);
     switch(BITS(28,25)){
       case 8: case 9: {'''+imm_sel+'''}break;
       case 5: case 13: {'''+reg_sel+'''}break;
-      case 4: case 6: case 12: case 14: {'''+ld+'''}break;
+      case 4: case 6: case 12: case 14: {
+        Intrinsic op=lower_data(insn);
+        if(op)return op;
+'''+ld+'''}break;
       case 7: case 15:return lower_fp(insn);
       case 10:case 11:
         if(BITS(31,24)==0xd4)return emit_trap;

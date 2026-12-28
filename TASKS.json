@@ -615,7 +615,7 @@
       ],
       "status": "partial",
       "accept": "R28 GNOME shell rendering and input verified under Wasm",
-      "verified": "Mutter rendered the top bar and moved the pointer on ISO media. The next motion missed the one-second redraw test."
+      "verified": "Mutter and GTK each reported separate WebGL contexts backed by Metal. Direct desktop displayed Files and processed Ctrl+W. Latency target missed."
     },
     {
       "id": "ubuntu-media",
@@ -635,7 +635,7 @@
       ],
       "status": "partial",
       "accept": "R29 Ubuntu Shell frame, virtual input and Nautilus latency under Kiln",
-      "verified": "Real Nautilus windows shown and closed twice with Ctrl+W. GNOME panel and input visible. Startup and interaction exceed targets. Multithreaded private fork unavailable."
+      "verified": "Direct desktop displays Nautilus via GTK GL. Opt-in GDM user manager and session reached locally. Live GDM encountered RCU stall."
     },
     {
       "id": "ubuntu-stream",
@@ -687,7 +687,7 @@
       ],
       "status": "partial",
       "accept": "R31 GNOME second frame under 30s, Files open under 2s and close under 1s twice",
-      "verified": "Direct dispatch release. Live second frame 102.833 s. First window 33.971 s, close 7.747 s. Repeat 9.278 s and 1.021 s. Performance gate failed."
+      "verified": "Current direct control on tailnet 142.517s panel, 26.723s and 6.314s opens, 2.598s and 3.073s closes. Targets not reached."
     },
     {
       "id": "wasm-fork",
@@ -695,9 +695,9 @@
       "depends": [
         "fair-gate"
       ],
-      "status": "blocked",
+      "status": "partial",
       "accept": "Coherent memory snapshots across live worker threads with safe child runtime state, loader sandbox and desktop icon tests",
-      "verified": "Kernel rejects private clones with siblings. Wasm libc omits fork. No permission checks removed."
+      "verified": "Pinned translator passed threaded fork, exec and allocation tests on tailnet. External image decoder sandbox still fails."
     },
     {
       "id": "jit-dispatch",
@@ -708,6 +708,118 @@
       "status": "done",
       "accept": "R31 Direct Wasm cache-hit calls, executable invalidation, fork isolation, and real browser comparison",
       "verified": "58 regression tests passed. Two visual cycles completed. Remaining latency tracked separately."
+    },
+    {
+      "id": "arm64-fork",
+      "owner": "forkruntime",
+      "depends": [
+        "fair-gate"
+      ],
+      "status": "done",
+      "accept": "R32 Coherent private fork from a live ARM64 worker and guard for other modules",
+      "verified": "Tailnet browser passed all four guest programs. Ordinary Wasm guard and glibc credential tests passed."
+    },
+    {
+      "id": "gtk-wayland",
+      "owner": "root",
+      "depends": [
+        "gnome-gpu"
+      ],
+      "status": "done",
+      "accept": "R33 GTK GL context and draw submission, real window in guest Wayland, two visible browser cycles",
+      "verified": "Native compatibility probe and tailnet one-CPU run, ANGLE Metal."
+    },
+    {
+      "id": "gdm-session",
+      "owner": "displaymgr",
+      "depends": [
+        "arm64-fork",
+        "gtk-wayland"
+      ],
+      "status": "partial",
+      "accept": "R34 GDM, PAM, user manager, GNOME Shell, frames and two Files cycles",
+      "verified": "Local PAM user session and GNOME target. On live passive probes no second frame before timeout. RCU stalls at 131.527 and 140.377 s."
+    },
+    {
+      "id": "jit-load-store",
+      "owner": "startupjit",
+      "depends": [
+        "jit-dispatch"
+      ],
+      "status": "done",
+      "accept": "Direct integer operations and specialized scalar memory primitives with tests for remap, alias and fault paths",
+      "verified": "Guest probes, JIT suite and sanitizer passed."
+    },
+    {
+      "id": "image-sandbox",
+      "owner": "root",
+      "depends": [
+        "arm64-fork"
+      ],
+      "status": "blocked",
+      "accept": "Sandboxed image decoding with wallpaper, thumbnails and shell icons",
+      "verified": "Bubblewrap failed and Glycin selected unsandboxed decoding. Excluded external decoders for the affected applications."
+    },
+    {
+      "id": "timeline",
+      "owner": "root",
+      "status": "done",
+      "depends": [
+        "gtk-wayland",
+        "arm64-fork"
+      ],
+      "accept": "R35 Correlate guest scheduling, workers, JIT, disk, input delivery and GTK and Mutter frames in a local timeline",
+      "verified": "Two direct-session control/profile pairs and passive GDM boot trace. Quality counters included."
+    },
+    {
+      "id": "worker-visibility",
+      "owner": "forkruntime",
+      "status": "done",
+      "depends": [
+        "arm64-fork"
+      ],
+      "accept": "R35 Worker lifecycle, copy, handoff waits and opt-in control",
+      "verified": "Isolated on/off test and live browser capture"
+    },
+    {
+      "id": "stack-sampling",
+      "owner": "startupjit",
+      "status": "done",
+      "depends": [
+        "worker-visibility"
+      ],
+      "accept": "R35 JIT cost buckets and opt-in CDP samples across dedicated workers",
+      "verified": "Worker and page profiles, raw time bins, lost-window counts"
+    },
+    {
+      "id": "service-observer",
+      "owner": "displaymgr",
+      "status": "partial",
+      "depends": [
+        "gdm-session"
+      ],
+      "accept": "R35 Remove repeated guest commands from timed startup and check service membership once afterward",
+      "verified": "Polling removed. GDM boot timed out before post-check."
+    },
+    {
+      "id": "vm-small-access",
+      "owner": "root",
+      "status": "done",
+      "depends": [
+        "timeline"
+      ],
+      "accept": "R36 Compare pinned-guest memory access optimization in alternating controlled runs",
+      "verified": "Shared integer loads median 151.335 to 91.393 ms. Launch to first visible window remained about 169s."
+    },
+    {
+      "id": "wasm-module-latency",
+      "owner": "root",
+      "depends": [
+        "timeline"
+      ],
+      "status": "blocked",
+      "accept": "Avoid late browser compiler latency collapse during managed login, demonstrate an interactive GDM desktop and repeat timing checks.",
+      "verified": "19.892 s in WebAssembly.Module during a 20-second observation window. Browser-internal attribution remains unresolved."
     }
   ]
 }

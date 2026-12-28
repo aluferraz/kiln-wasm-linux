@@ -143,6 +143,7 @@ function selectCPUs(){
 selectCPUs()
 el('#safe').checked=params.get('safe')==='1'
 el('#systemd').checked=params.get('systemd')==='1'
+el('#gdm').checked=params.get('gdm')==='1'
 const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrimary:(cols,rows)=>machine?.resize(cols,rows),ready:()=>!!machine&&!busy})
 let io,camera,ble,usb,closeUbuntu,closeDesktop,closePlayback,closeMenu,playing=false,menuReady=false
 let ubuntuSurface
@@ -225,6 +226,8 @@ function release(){
   delete el('#gnomeOutput').dataset.files
   delete el('#gnomeOutput').dataset.frames
   delete el('#gnomeOutput').dataset.draws
+  delete el('#gnomeOutput').dataset.gtkDraws
+  delete el('#gnomeOutput').dataset.gtkRenderer
   el('#ubuntuCPU').hidden=true
   el('#ubuntuOutput').hidden=true
   delete el('#ubuntuOutput').dataset.frames
@@ -385,14 +388,22 @@ async function boot() {
   const monitor=gnome?{
     canvas:el('#gnomeOutput'),
     event(type,data){
+      globalThis.__kilnTrace?.('graphics-'+type.replaceAll(' ','-'),typeof data==='object'?data:{value:String(data).slice(0,150)})
       if(type==='context'){
         el('#gpuStatus').textContent='WebGL 2 · Mutter'
         el('#gpuStatus').title=data
       }
-      console.info('Mutter',type,data)
+      if(type==='GTK context')this.canvas.dataset.gtkRenderer=data
+      if(type==='GTK frame'&&data.draws>0){
+        this.canvas.dataset.gtkDraws=data.draws
+        el('#gpuStatus').textContent='WebGL 2 · GTK + Mutter'
+        el('#gpuStatus').title=this.canvas.dataset.gtkRenderer
+      }
+      console.info('Mutter',type,typeof data==='object'?JSON.stringify(data):data)
     },
     frame(stats){
       const canvas=this.canvas
+      globalThis.__kilnTrace?.('mutter-frame',{frame:stats.frames,draws:stats.draws})
       canvas.dataset.frames=stats.frames
       canvas.dataset.draws=stats.draws
       el('#scene').title=stats.renderer+' · '+stats.frames+' frames · '+stats.draws+' draws'
@@ -425,8 +436,13 @@ async function boot() {
           const events=await stream.read()
           if(!events.length)break
           for(const code of events){
+            if(globalThis.__kilnTrace){
+              const step={79:'open-received',66:'dbus-call',68:'dbus-reply',69:'dbus-error',75:'key-received'}[code]
+              if(step)globalThis.__kilnTrace('files-'+step)
+            }
             const state={43:'shown',45:'closed'}[code]
             if(state){
+              globalThis.__kilnTrace?.('files-'+state)
               monitor.canvas.dataset.windowFrame=monitor.canvas.dataset.frames||'0'
               monitor.canvas.dataset.files=state
               el('#scene').textContent=state==='shown'?'GNOME · Files':'GNOME · Wayland'
@@ -463,10 +479,11 @@ async function boot() {
     if(!playing)preview.hidden=true
   })
   if(profile==='chiaki')closePlayback=listenPlayback(graphics.device,el('#streamOutput'),playbackStatus)
+  const gdm=fromISO&&el('#gdm').checked
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
-    args:['kiln.tabs=9','kiln.hardware=1',...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
+    args:['kiln.tabs=9','kiln.hardware=1',...(gdm?['kiln.gdm=1']:[]),...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
     memoryMiB:params.has('mem')?Number(params.get('mem')):fromISO?3072:['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     ubuntuISO:fromISO?isoFile:undefined,
@@ -493,12 +510,12 @@ async function boot() {
   })
   started = performance.now()
   tabs.resize()
-  if(systemd)terminal.writeln('Ubuntu systemd is starting. The local shell will appear when ready.')
-  if(!systemd)await vm.write('uname -srmo; id\r')
+  if(systemd||gdm)terminal.writeln('Ubuntu systemd is starting. The local shell will appear when ready.')
+  if(!systemd&&!gdm)await vm.write('uname -srmo; id\r')
   status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
   if(profile==='chiaki')watchLaunch(vm)
   if((profile==='ubuntu-gui'||fromISO)&&!menuReady){
-    if(gnome)watchGnome(vm)
+    if(gnome&&!gdm&&!globalThis.__kilnBenchmark)watchGnome(vm)
     status(gnome?'Starting GNOME':'Starting X11')
     detail.textContent=gnome?'Starting the experimental GNOME Wayland compositor. Check /run/desktop.log for progress.':'Linux is ready. The desktop will open automatically. You can use the shell while it starts.'
   }
@@ -609,6 +626,7 @@ function launcher(){
     const files=()=>{
       if(menuReady&&preview.hidden)showQt.click()
       if(display.dataset.files!=='shown')el('#scene').textContent='GNOME · Opening Files…'
+      globalThis.__kilnTrace?.('files-click')
       display.dispatchEvent(new Event('kiln-files'))
       display.focus()
     }

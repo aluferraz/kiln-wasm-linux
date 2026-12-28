@@ -1,0 +1,22 @@
+{
+  type: 'object',
+  value: [
+    '/?distro=ubuntu-iso&data=0&net=0&gdm=1&cpus=2',
+    'cess_times (/guest/vmlinux.wasm:wasm-function[2483]:0xabd\n' +
+      '75)\n' +
+      '    at vmlinux.o.tick_nohz_handler (/guest/vmlinux.wasm:wasm-function[2864]:0xbbf0e)\n' +
+      '    at vmlinux.o.__hrtimer_run_queues (/guest/vmlinux.wasm:wasm-function[2523]:0xad9\n' +
+      '70)\n' +
+      '    at vmlinux.o.hrtimer_interrupt (/guest/vmlinux.wasm:wasm-function[2522]:0xad776)\n' +
+      '0)\n' +
+      'rcu: Stack dump where RCU GP kthread last ran:\n' +
+      'syscall=0 args=0x0,0x0,0x0,0x0,0x0,0x0 user=0\n' +
+      'colord.service: start operation timed out. Terminating.\n' +
+      "dbus-daemon[285]: dbus-daemon[285]: [system] Failed to activate service 'org.freedesktop.ColorManager': timed out (service_start_tim\n" +
+      'eout=25000ms)\n' +
+      "colord.service: State 'stop-sigterm' timed out. Killing.\n" +
+      ' ',
+    'Starting GNOME',
+    { input: 'ready' }
+  ]
+}

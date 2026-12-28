@@ -1,0 +1,84 @@
+{
+  "bootMs": 2541,
+  "absent": [
+    "cpu_step",
+    "exec_a64",
+    "exec_fpsimd",
+    "kiln_step"
+  ],
+  "observations": [
+    {
+      "file": "hot",
+      "ms": 127,
+      "output": "748b1260ef498e34",
+      "counters": [
+        "kiln jit blocks=6 retired=8000074"
+      ]
+    },
+    {
+      "file": "share",
+      "ms": 191,
+      "output": "shared anonymous and file mappings passed",
+      "counters": [
+        "kiln jit blocks=40 retired=1504",
+        "kiln jit blocks=357 retired=4696"
+      ]
+    },
+    {
+      "file": "mmcheck",
+      "ms": 372,
+      "output": "Resident data access, writeback, faults and code invalidation passed\nChanged branch destination and executable remap passed\nAArch64 signals, files, events, socket messages and pidfd exec passed\nAArch64 demand paging, eviction and fork isolation passed",
+      "counters": [
+        "kiln jit blocks=8 retired=13840",
+        "kiln jit blocks=255 retired=72812"
+      ]
+    },
+    {
+      "file": "threads",
+      "ms": 802,
+      "output": "threads: total=4000 mutex=4000 tls=99,21,24",
+      "counters": [
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=11 retired=5006",
+        "kiln jit blocks=63 retired=541675",
+        "kiln jit blocks=161 retired=112594",
+        "kiln jit blocks=216 retired=118737",
+        "kiln jit blocks=585 retired=11939"
+      ]
+    },
+    {
+      "file": "fork",
+      "ms": 1591,
+      "output": "worker fork, staged I/O, allocator, futex, TLS, child pthread and exec passed",
+      "counters": [
+        "kiln jit blocks=224 retired=26327",
+        "kiln jit blocks=61 retired=182",
+        "kiln jit blocks=278 retired=8691",
+        "kiln jit blocks=226 retired=26334",
+        "kiln jit blocks=76 retired=1023",
+        "kiln jit blocks=278 retired=8691",
+        "kiln jit blocks=226 retired=26334",
+        "kiln jit blocks=61 retired=182",
+        "kiln jit blocks=278 retired=8691",
+        "kiln jit blocks=61 retired=182",
+        "kiln jit blocks=209 retired=25479",
+        "kiln jit blocks=61 retired=182",
+        "kiln jit blocks=278 retired=8691",
+        "kiln jit blocks=76 retired=1023",
+        "kiln jit blocks=226 retired=26334",
+        "kiln jit blocks=76 retired=1023",
+        "kiln jit blocks=278 retired=8691",
+        "kiln jit blocks=159 retired=4657",
+        "kiln jit blocks=76 retired=7169882",
+        "kiln jit blocks=82 retired=1907",
+        "kiln jit blocks=494 retired=6652"
+      ]
+    }
+  ]
+}

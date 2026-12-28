@@ -11,7 +11,11 @@ if ! echo "$hash  build/linux.tar.gz" | shasum -a 256 -c - 2>/dev/null; then
 fi
 docker build -t kiln-kbuild:llvm19 kernel
 out=$(mktemp -d "$PWD/build/kernel.XXXXXXXX")
-docker run --rm --network none -e JOBS="${JOBS:-8}" \
+runtime=()
+if [[ -f arm64/a64.wasm ]]; then
+  runtime=(-v "$PWD/arm64/a64.wasm:/a64.wasm:ro")
+fi
+docker run --rm --network none ${runtime[@]+"${runtime[@]}"} -e JOBS="${JOBS:-8}" \
   -v "$PWD/build/linux.tar.gz:/src.tar.gz:ro" -v "$out:/out" kiln-kbuild:llvm19
 mv "$out/vmlinux.wasm" "$out/linux.config" build/
 rmdir "$out"

@@ -45,5 +45,6 @@ docker run --rm --platform linux/arm64 \
   apk add -q gcc musl-dev
   gcc -O2 -I/gl/include /src/demo.c -L/gl/lib -lEGL -lGLESv2 -o /gl/bin/gl-demo-arm64
   chmod 755 /gl/bin/gl-demo-arm64'
+bash graphics/wayland-build.sh
 bash graphics/vulkan-build.sh
 bash graphics/video-build.sh

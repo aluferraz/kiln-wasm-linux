@@ -1,0 +1,127 @@
+shell ms 2868
+28610 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+28657 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+28696 Mutter texture limit 16384
+30765 Mutter texture limit 16384
+35709 Mutter texture limit 16384
+83201 Mutter texture limit 16384
+83205 Mutter texture limit 16384
+83206 Mutter texture limit 16384
+139606 Mutter texture limit 16384
+140277 Mutter texture limit 16384
+140374 Mutter texture limit 16384
+140425 Mutter texture limit 16384
+140441 Mutter texture limit 16384
+140449 Mutter texture limit 16384
+140507 Mutter texture limit 16384
+140527 Mutter texture limit 16384
+140530 Mutter texture limit 16384
+140548 Mutter texture limit 16384
+140555 Mutter texture limit 16384
+140575 Mutter texture limit 16384
+140579 Mutter texture limit 16384
+140838 Mutter texture limit 16384
+140844 Mutter texture limit 16384
+140865 Mutter texture limit 16384
+140873 Mutter texture limit 16384
+140877 Mutter texture limit 16384
+140891 Mutter texture limit 16384
+141995 Mutter texture limit 16384
+142206 Mutter texture limit 16384
+142257 Mutter texture limit 16384
+142297 Mutter texture limit 16384
+142301 Mutter texture limit 16384
+second frame ms 142517 { input: 'ready', frames: '2', draws: '29' }
+143033 Mutter texture limit 16384
+143062 Mutter texture limit 16384
+143067 Mutter texture limit 16384
+143078 Mutter texture limit 16384
+143086 Mutter texture limit 16384
+151820 Mutter texture limit 16384
+151838 Mutter texture limit 16384
+151844 Mutter texture limit 16384
+151858 Mutter texture limit 16384
+151863 Mutter texture limit 16384
+151878 Mutter texture limit 16384
+151882 Mutter texture limit 16384
+151955 Mutter texture limit 16384
+151971 Mutter texture limit 16384
+151986 Mutter texture limit 16384
+151991 Mutter texture limit 16384
+151995 Mutter texture limit 16384
+158853 Mutter GTK context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+158879 Mutter texture limit 16384
+161397 Mutter texture limit 16384
+163954 Mutter GTK frame {"width":940,"height":600,"draws":41}
+163974 Mutter texture limit 16384
+168237 Mutter texture limit 16384
+169101 Mutter Files shown
+169164 Mutter texture limit 16384
+169170 Mutter texture limit 16384
+shown ms 26723 {
+  input: 'ready',
+  frames: '10',
+  draws: '142',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '41',
+  windowFrame: '8',
+  files: 'shown'
+}
+169427 Mutter GTK frame {"width":940,"height":600,"draws":94}
+171918 Mutter Files closed
+171986 Mutter texture limit 16384
+closed ms 2598 {
+  input: 'ready',
+  frames: '13',
+  draws: '175',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '94',
+  windowFrame: '12',
+  files: 'closed'
+}
+174361 Mutter texture limit 16384
+175227 Mutter GTK frame {"width":957,"height":608,"draws":120}
+175236 Mutter texture limit 16384
+178343 Mutter Files shown
+178355 Mutter texture limit 16384
+shown ms 6314 {
+  input: 'ready',
+  frames: '17',
+  draws: '191',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '120',
+  windowFrame: '15',
+  files: 'shown'
+}
+178737 Mutter GTK frame {"width":957,"height":608,"draws":157}
+181504 Mutter Files closed
+181551 Mutter texture limit 16384
+closed ms 3073 {
+  input: 'ready',
+  frames: '18',
+  draws: '195',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '157',
+  windowFrame: '17',
+  files: 'closed'
+}
+{
+  panel: 142517,
+  results: [ { open: 26723, close: 2598 }, { open: 6314, close: 3073 } ],
+  errors: []
+}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+    at userspace/gnome/files.mjs:104:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.22.3

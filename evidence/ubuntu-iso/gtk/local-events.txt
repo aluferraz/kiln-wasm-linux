@@ -1,0 +1,19 @@
+open 46618
+frame 1 123580
+frame 4 125671
+frame 5 129755
+frame 6 130842
+frame 7 140959
+Browser 144217 Mutter GTK context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+frame 8 147064
+frame 9 148141
+Browser 149717 Mutter GTK frame {"width":940,"height":600,"draws":41}
+Browser 155666 Mutter Files shown
+frame 11 156285
+Browser 156501 Mutter GTK frame {"width":940,"height":600,"draws":94}
+frame 12 159441
+Browser 159634 Mutter GTK frame {"width":957,"height":608,"draws":131}
+close 165548
+frame 13 166552
+Browser 167682 Mutter Files closed
+frame 15 168628

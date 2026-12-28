@@ -16,7 +16,7 @@ for (const pkg of ['xterm', 'addon-fit']) {
 }
 
 // Avoid rewriting TypeScript modules while a CLI guest is loading them.
-const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:2'
+const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:4'
 if (await readFile('.lowland/.version', 'utf8').catch(() => '') !== stamp) {
 await cp(source + '/src', '.lowland', {recursive:true, filter: file => !file.endsWith('.test.ts')})
 // Use Vite's TS pipeline instead of invoking the upstream Nix/TypeScript build.
@@ -41,6 +41,27 @@ await patch('machine/wasm.ts', 'const supported_user_module_imports = new Set(['
 await patch('machine/wasm.ts', 'return new Map([', 'return new Map([\n    ["kiln\\0run", "i32,i32,i32,i32,i32->i32"],')
 await patch('machine/worker.ts', 'import { platform }', 'import { compiler } from "../../recompiler.js"\nimport { platform }')
 await patch('machine/worker.ts', 'env: { memory: context.memory },', 'env: { memory: context.memory },\n      kiln: { run: compiler(context.memory, () => created) },')
+// Trace only existing host lifecycle boundaries. The syscall import must
+// stay a direct Wasm-to-Wasm call, including on exec and signal unwind.
+const worker = 'machine/worker.ts'
+await patch(worker, 'import { platform }', 'import { workerTrace } from "../../worker-trace.js"\nimport { platform }')
+await patch(worker, 'export interface InitMessage {', 'export interface InitMessage {\n  traceId?: string;')
+await patch(worker, 'function start(init: InitMessage) {', 'function start(init: InitMessage) {\n  workerTrace?.start(init);')
+await patch(worker, 'direct.port2.postMessage({', 'direct.port2.postMessage({\n          traceId: workerTrace?.spawn(name, user_memory),')
+await patch(worker, 'const source = memory_bytes(user.memory, 0);', 'workerTrace?.copying();\n    const source = memory_bytes(user.memory, 0);')
+await patch(worker, 'destination.set(source);', 'destination.set(source);\n    workerTrace?.copied(source.byteLength);')
+await patch(worker, '    user.prepare();', '    user.prepare();\n    workerTrace?.ready();')
+await patch(worker, '      Atomics.wait(exec.control, EXEC_HANDOFF, HANDOFF_WAIT);', `      workerTrace?.beforeWait();
+      const outcome = Atomics.wait(exec.control, EXEC_HANDOFF, HANDOFF_WAIT);
+      workerTrace?.afterWait(outcome === "ok");`)
+await patch(worker, '    instance.exports.__indirect_function_table.get(fn >>> 0)!(arg);', '    workerTrace?.enter();\n    instance.exports.__indirect_function_table.get(fn >>> 0)!(arg);')
+await patch(worker, '          call_entry();', '          workerTrace?.user();\n          call_entry();')
+await patch(worker, '      exec_prepare() {', '      exec_prepare() {\n        workerTrace?.prepareExec();')
+await patch(worker, '      exec_instantiate() {', '      exec_instantiate() {\n        workerTrace?.exec();')
+await patch(worker, '        release_successor(HANDOFF_RUN);', '        workerTrace?.handoff();\n        release_successor(HANDOFF_RUN);')
+await patch(worker, 'function quit(): void {', 'function quit(): void {\n  workerTrace?.exit();')
+await patch('machine/boot.ts','    const machine: Machine = {',`    const machine: Machine = {
+      profileAddress: () => instance.exports.kiln_profile?.(),`)
 await writeFile('.lowland/.version',stamp)
 }
 if (!process.argv.includes('--host')) {

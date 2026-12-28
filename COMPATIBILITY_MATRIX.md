@@ -47,3 +47,13 @@ R28/R29 update • Partial compositor output verified on the ISO profile via ANG
 | R31 execution | Guest JIT tests passed and four commands improved. Open and close were observed in the browser | Strict startup and Files latency targets fail |
 
 R31 direct dispatch update • Validated dynamic executable changes, direct slot rebinding, Linux fork child dispatch, scalar memory operations and two visible Nautilus cycles. All performance trials still exceed the acceptance gate. [Regression test output](evidence/ubuntu-iso/dispatch/tests.txt).
+
+| Requirement | Current result | Open issues |
+| --- | --- | --- |
+| R32 ARM64 threaded fork | [Passed on the tailnet](evidence/ubuntu-iso/gtk/browser-fork.log), including a child thread, TLS, exec, dirty writes, concurrent I/O and the separate ordinary-Wasm guard test | Requires an exact matching kernel and runtime. Full signal restart semantics remain incomplete. |
+| R33 GTK application acceleration | Browser recorded a distinct Metal WebGL context and GTK draws during two visible Nautilus cycles | Shared context state, one active window per process, SHM readback, missing external decoders, slow interactions |
+| R34 GDM | [PAM session, user manager and GNOME target](evidence/ubuntu-iso/gtk/managed-session.txt) observed in the local build. Managed mode is separate from direct login. | Initial managed tailnet attempt stalled before the desktop. No interactive password greeter test. |
+
+R35 • Captured direct-session control and traced runs, hardware frames and actual pixel transitions. CPU profiles are sampled. Boot ring and clock-quality counters are reported. The managed timeout trace records an incomplete boot. See [the viewer](evidence/ubuntu-iso/trace/reports/fastprofile.html).
+
+R36 • Matched shared-memory read benchmark improved from 151.335 ms to 91.393 ms. The improvement does not establish usable desktop latency.

@@ -40,14 +40,19 @@ export async function chunkStore(url,{fetcher=fetch,parallel=6,cacheMiB=96,onPro
     for(let attempt=0;;attempt++){
       cancel.signal.throwIfAborted()
       try {
+        const trace=globalThis.__kilnTrace
+        const started=trace?performance.now():0
         const signal=AbortSignal.any([cancel.signal,AbortSignal.timeout(30000)])
         const packed=await bytes(await fetcher(src,{signal,cache:attempt?'reload':'force-cache'}),p.size)
         if(packed.length!==p.size)throw Error('Incomplete chunk')
+        const downloaded=trace?performance.now():0
         const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',packed))
         if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==p.hash)
           throw Error('Chunk checksum mismatch')
         const data=p.gzip?await bytes(new Response(packed),rawSize(i),true):packed
         if(data.length!==rawSize(i))throw Error('Incorrect expanded chunk size')
+        trace?.('disk-chunk',{index:i,bytes:packed.length,cachedBefore:loaded.has(i),attempt,
+          durationMs:performance.now()-started,verifyAndExpandMs:performance.now()-downloaded})
         if(!loaded.has(i)){
           loaded.add(i)
           received+=packed.length

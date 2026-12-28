@@ -4,6 +4,10 @@ static volatile int caught;
 static void handler(int sig, const int *info, void *context) {
   if (sig == 10 && info[0] == sig && context)
     caught = sig;
+  if (sig == 33 && info[0] == sig && info[2] == -6 && context)
+    caught = sig;
+  if (sig == 10 && info[2] == -1 && info[6] == 0x5137)
+    caught = info[6];
   if (sig == 11 && info[0] == sig && context) {
     // ucontext.uc_mcontext.pc is 440 bytes from ucontext's base.
     // Resume after the faulting load to test the guest-editable frame.
@@ -23,6 +27,20 @@ static void syscall_tests(void) {
   check(call(134, 10, (word)act, 0, 8, 0, 0) == 0);
   check(sc(129, sc(172, 0, 0, 0), 10, 0) == 0);
   check(caught == 10);
+  long self = sc(172, 0, 0, 0);
+  int self_fd = sc(434, self, 0, 0);
+  check(self_fd >= 0);
+  int queued[32] = {10, 0, -1, 0, self, sc(174, 0, 0, 0), 0x5137};
+  check(sc(424, self_fd, 10, queued) == 0);
+  check(caught == 0x5137);
+  check(sc(57, self_fd, 0, 0) == 0);
+  check(call(134, 33, (word)act, 0, 8, 0, 0) == 0);
+  word bit = 1ul << 32, saved = 0;
+  check(call(135, 0, (word)&bit, 0, 8, 0, 0) == 0);
+  check(sc(131, self, sc(178, 0, 0, 0), 33) == 0);
+  check(caught == 0x5137);
+  check(call(135, 1, (word)&bit, (word)&saved, 8, 0, 0) == 0);
+  check((saved & bit) && caught == 33);
   check(call(134, 11, (word)act, 0, 8, 0, 0) == 0);
   asm volatile("ldr xzr, [%0]" ::"r"((word)0) : "memory");
   check(caught == 11);

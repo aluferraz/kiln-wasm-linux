@@ -329,8 +329,8 @@ char *readpath(char *dst, u64 src) {
 // Scalar loads and stores dominate translated GUI code. Keep the common
 // case to one lookup and one fixed-width unaligned Wasm operation. The
 // general path handles faults, shared pages and executable invalidation.
-static inline u8 *resident_scalar(u64 address,unsigned n,unsigned access) {
-  if (!n || n>8 || n>PAGE-address%PAGE) return NULL;
+static inline __attribute__((always_inline)) u8 *resident_scalar(u64 address,unsigned n,unsigned access) {
+  if (!n || n>16 || n>PAGE-address%PAGE) return NULL;
   Page *p=find_page(address);
   if (!p || !p->data || p->shared || !(p->perm&access)) return NULL;
   if (access==W) {
@@ -340,9 +340,68 @@ static inline u8 *resident_scalar(u64 address,unsigned n,unsigned access) {
   p->recent=true;
   return p->data+address%PAGE;
 }
+
+#ifdef __wasm__
+// Width and direction are fixed at translation, never decoded in the
+// resident path. Preserve the complete intrinsic for all slow paths.
+typedef int (*Intrinsic)(CPU *,u32);
+extern int emit_ldst_register(CPU *,u32), emit_ldst_pair(CPU *,u32);
+#define SCALAR(NAME,TYPE,LOAD) \
+static int NAME(CPU *c,u32 insn) { \
+    u64 address=reg_xsp(c,(insn>>5)&31)+(((insn>>10)&4095)*sizeof(TYPE)); \
+    u8 *p=resident_scalar(address,sizeof(TYPE),LOAD?R:W); \
+    if (!p) return emit_ldst_register(c,insn); \
+    unsigned rt=insn&31; \
+    TYPE value; \
+    if (LOAD) { memcpy(&value,p,sizeof value); set_x(c,rt,value); } \
+    else { value=reg_x(c,rt); memcpy(p,&value,sizeof value); } \
+    c->cur_insn_pc=c->pc; c->pc+=4; \
+    return 0; \
+}
+SCALAR(ld8,u8,1)
+SCALAR(ld16,uint16_t,1)
+SCALAR(ld32,u32,1)
+SCALAR(ld64,u64,1)
+SCALAR(st8,u8,0)
+SCALAR(st16,uint16_t,0)
+SCALAR(st32,u32,0)
+SCALAR(st64,u64,0)
+#undef SCALAR
+
+static inline __attribute__((always_inline)) int pair64(CPU *c,u32 insn,bool load){
+    const unsigned rt=insn&31,rn=(insn>>5)&31,rt2=(insn>>10)&31,mode=(insn>>23)&3;
+    const u64 base=reg_xsp(c,rn);
+    // Signed scaled imm7, with post-index using the original base.
+    const u64 updated=base+(u64)((int32_t)(insn<<10)>>25)*8;
+    u8 *p=resident_scalar(mode==1?base:updated,16,load?R:W);
+    if (!p) return emit_ldst_pair(c,insn);
+    u64 a,b;
+    if(load){
+        memcpy(&a,p,8); memcpy(&b,p+8,8);
+        set_x(c,rt,a); set_x(c,rt2,b);
+    }else{
+        a=reg_x(c,rt); b=reg_x(c,rt2);
+        memcpy(p,&a,8); memcpy(p+8,&b,8);
+    }
+    if(mode&1)set_xsp(c,rn,updated);
+    c->cur_insn_pc=c->pc; c->pc+=4;
+    return 0;
+}
+static int ldp64(CPU *c,u32 insn){return pair64(c,insn,true);}
+static int stp64(CPU *c,u32 insn){return pair64(c,insn,false);}
+Intrinsic lower_data(u32 insn){
+    static Intrinsic const scalar[2][4]={{st8,st16,st32,st64},{ld8,ld16,ld32,ld64}};
+    // Only unsigned immediate scalar LDR/STR and integer 64-bit pairs.
+    // Signed, SIMD, exclusive, and atomic forms keep their own handlers.
+    if((insn&0x3f800000)==0x39000000)return scalar[(insn>>22)&1][insn>>30];
+    if((insn&0xfe000000)==0xa8000000)return insn&(1<<22)?ldp64:stp64;
+    return NULL;
+}
+#endif
+
 bool mem_read(CPU *c, u64 a, unsigned n, u64 *v) {
   *v=0;
-  const u8 *p=resident_scalar(a,n,R);
+  const u8 *p=n<=8?resident_scalar(a,n,R):NULL;
   if(p){
     switch(n){
       case 1: *v=*p; return true;
@@ -354,7 +413,7 @@ bool mem_read(CPU *c, u64 a, unsigned n, u64 *v) {
   return n<=8 && transfer(c,a,v,n,R);
 }
 bool mem_write(CPU *c,u64 a,unsigned n,u64 v) {
-  u8 *p=resident_scalar(a,n,W);
+  u8 *p=n<=8?resident_scalar(a,n,W):NULL;
   if(p){
     switch(n){
       case 1: *p=(u8)v; return true;

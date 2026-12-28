@@ -1,0 +1,81 @@
+--- a/arch/wasm/include/asm/mmu.h
++++ b/arch/wasm/include/asm/mmu.h
+@@ -37,6 +37,10 @@
+ 
+ typedef struct {
+ 	unsigned long end_brk;
++	/* Set by the loader from the compiled bytes, inherited by dup_mm. */
++	bool kiln_translator;
++	unsigned long kiln_leaf_table;
++	unsigned long kiln_leaf_key;
+ 
+ #ifdef CONFIG_BINFMT_ELF_FDPIC
+ 	unsigned long exec_fdpic_loadmap;
+--- a/arch/wasm/kernel/binfmt_wasm.c
++++ b/arch/wasm/kernel/binfmt_wasm.c
+@@ -377,8 +377,14 @@
+ 	       atomic_read(&current->mm->mm_users) > 1;
+ }
+ 
++#include <crypto/sha2.h>
++#include "kiln-runtime.h"
++
+ static int load_wasm_binary(struct linux_binprm *bprm)
+ {
++	struct sha256_ctx hash;
++	u8 digest[SHA256_DIGEST_SIZE];
++	bool candidate;
+ 	loff_t offset = 0;
+ 	u8 *chunk = NULL;
+ 	int ret;
+@@ -405,6 +411,9 @@
+ 	if (ret)
+ 		goto err;
+ 	compiling = true;
++	candidate = filesize == KILN_RUNTIME_SIZE;
++	if (candidate)
++		sha256_init(&hash);
+ 
+ 	while (offset < filesize) {
+ 		u32 size = min_t(loff_t, filesize - offset, chunk_size);
+@@ -419,6 +428,8 @@
+ 			ret = -EIO;
+ 			goto err;
+ 		}
++		if (candidate)
++			sha256_update(&hash, chunk, read);
+ 		ret = wasm_user_compile_write(chunk, (u32)chunk_offset,
+ 					      (u32)read);
+ 		if (ret)
+@@ -436,6 +447,15 @@
+ 	ret = copy_args(bprm);
+ 	if (ret)
+ 		goto err;
++
++	/* Authenticate the bytes just compiled, never a path, task name
++	 * or a userspace-supplied flag. A fresh exec drops the old bit. */
++	bprm->mm->context.kiln_translator = false;
++	if (candidate) {
++		sha256_final(&hash, digest);
++		bprm->mm->context.kiln_translator =
++			!memcmp(digest, kiln_runtime_sha256, sizeof(digest));
++	}
+ 
+ 	in_place = exec_in_place();
+ 	if (in_place) {
+--- a/arch/wasm/kernel/fork.c
++++ b/arch/wasm/kernel/fork.c
+@@ -83,8 +83,12 @@
+ 	 * Copying WebAssembly memory is synchronous, but there is no way to
+ 	 * stop other workers while taking the snapshot.  Refuse to produce an
+ 	 * incoherent address space when another task shares this one.
++	 * Only the build-pinned translator synchronizes every guest write,
++	 * mapping, signal action and allocator across COPY. Sibling syscall
++	 * results are staged in their own scratch buffers until gate entry.
+ 	 */
+-	if (!(clone_flags & CLONE_VM) && wasm_mm_shared(current->mm))
++	if (!(clone_flags & CLONE_VM) && !current->mm->context.kiln_translator &&
++	    wasm_mm_shared(current->mm))
+ 		return -EOPNOTSUPP;
+ 
+ 	kargs = (struct kernel_clone_args) {

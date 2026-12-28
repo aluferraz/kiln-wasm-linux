@@ -19,6 +19,7 @@ export function canvasInput(canvas,stream,x11=false){
   const queue=[]
   let writing=false
   async function send(op,a,b){
+    if(op!==1)globalThis.__kilnTrace?.('input-enqueue',{op,queued:queue.length})
     if(op===1&&queue.at(-1)?.[0]===1)queue.pop()
     if(queue.length>512){stream.close();return}
     const packet=new Uint8Array(12)
@@ -29,9 +30,15 @@ export function canvasInput(canvas,stream,x11=false){
     queue.push(packet)
     if(writing)return
     writing=true
-    try{while(queue.length)await stream.write(queue.shift())}
+    try{while(queue.length){
+      const packet=queue.shift()
+      const start=globalThis.__kilnTrace?performance.now():0
+      await stream.write(packet)
+      if(packet[0]!==1)globalThis.__kilnTrace?.('input-sent',{op:packet[0],durationMs:performance.now()-start})
+    }}
     catch{stream.close()}finally{writing=false}
   }
+  if(!x11&&globalThis.__kilnTrace)void send(5,0,0)
   if(!x11)listen('kiln-files',()=>send(4,0,0))
   const keys={Enter:0xff0d,Tab:0xff09,Backspace:0xff08,Escape:0xff1b,Delete:0xffff,
     ArrowLeft:0xff51,ArrowUp:0xff52,ArrowRight:0xff53,ArrowDown:0xff54,
