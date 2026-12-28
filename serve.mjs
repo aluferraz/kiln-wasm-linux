@@ -18,6 +18,20 @@ const address = process.env.KILN_BIND || '127.0.0.1'
 const hosts = new Set([address + ':' + port])
 if (address === '127.0.0.1') hosts.add('localhost:' + port)
 if (process.env.KILN_HOST) hosts.add(process.env.KILN_HOST)
+
+function imageEncodings(header = '') {
+  const weights = new Map()
+  for (const entry of header.toLowerCase().split(',')) {
+    const [name, ...params] = entry.trim().split(/\s*;\s*/)
+    const q = params.join(';').match(/^q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)$/)
+    weights.set(name, params.length ? Number(q?.[1] ?? 0) : 1)
+  }
+  const gzip = weights.get('gzip') ?? weights.get('x-gzip') ?? weights.get('*') ?? 0
+  // Identity is an implicit fallback unless explicitly excluded.
+  const identity = weights.get('identity') ?? (weights.get('*') === 0 ? 0 : 1)
+  return { gzip: gzip > 0 && gzip >= (weights.get('identity') ?? 0), identity: identity > 0 }
+}
+
 let getConsoles, closeRelay
 const server = createServer(async (req, res) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin')
@@ -46,15 +60,31 @@ const server = createServer(async (req, res) => {
         'Content-Security-Policy',
         "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://assets.low.land wss:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       )
-    const info = await stat(file)
+    let body = file
+    let info = await stat(file)
     if (!info.isFile()) return res.writeHead(404).end()
+    if (file === join(root, 'guest/chiaki.erofs')) {
+      res.setHeader('Vary', 'Accept-Encoding')
+      const accepted = imageEncodings(req.headers['accept-encoding'])
+      if (accepted.gzip) {
+        const compressed = file + '.gz'
+        const target = await realpath(compressed).catch(() => null)
+        const sidecar = target === compressed && await stat(target).catch(() => null)
+        if (sidecar && sidecar.isFile() && sidecar.mtimeMs >= info.mtimeMs) {
+          res.setHeader('Content-Encoding', 'gzip')
+          body = compressed
+          info = sidecar
+        }
+      }
+      if (body === file && !accepted.identity) return res.writeHead(406).end()
+    }
     res.writeHead(200, {
       'Content-Length': info.size,
       'Content-Type': types[extname(file)] || 'application/octet-stream',
       'Cache-Control': 'no-cache',
     })
     if (req.method === 'HEAD') return res.end()
-    await pipeline(createReadStream(file), res)
+    await pipeline(createReadStream(body), res)
   } catch {
     if (!res.headersSent) res.writeHead(404).end()
     else res.destroy()
@@ -71,7 +101,7 @@ if (process.env.KILN_NETWORK === '1') {
   getConsoles = headers => listConsoles(headers, options)
 }
 server.listen(port, address, () =>
-  console.log('Kiln listening on http://' + address + ':' + port),
+  console.log('Kiln listening on http://' + address + ':' + server.address().port),
 )
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () => { closeRelay?.(); server.close() })

@@ -68,3 +68,27 @@ test('generated add/sub flags match signed and unsigned arithmetic on boundaries
     }
   }
 })
+
+test('grouped Wasm blocks retain PC and relocate helper indices across LEB boundaries',async()=>{
+  const {compiler}=await import('../web/recompiler.js')
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const view=new DataView(memory.buffer)
+  let next=0, actual=[]
+  const exports={
+    kiln_lower:()=>next++,
+    __indirect_function_table:{get:id=>(cpu,ins)=>{actual.push(id);return 0}}
+  }
+  const run=compiler(memory,()=>({exports}))
+  // Two helper calls per block, 256 distinct imported functions in one group.
+  new Uint32Array(memory.buffer,1024,2).set([0xf9400020,0xf9400421])
+  for(let i=0;i<128;i++){
+    view.setBigUint64(248,BigInt(i*8),true)
+    assert.equal(run(0,i+1,1024,2,2),2)
+  }
+  actual=[]
+  for(let i=0;i<128;i++){
+    assert.equal(run(0,i+1,0,0,2),2)
+    assert.equal(view.getBigUint64(248,true),BigInt(i*8+8))
+  }
+  assert.deepEqual(actual,Array.from({length:256},(_,i)=>i))
+})

@@ -185,3 +185,7 @@ select { border: 1px solid #ccccc8; background: #fff; padding: 9px 10px; border-
 }
 #streamOutput {width:100%;min-height:0;object-fit:contain;background:black}
 #preview canvas[hidden] {display:none}
+#qtOutput {width:100%;min-height:0;object-fit:contain;touch-action:none;background:#1c1b1f}
+@media(min-width:821px) {
+  #preview:has(#qtOutput:not([hidden])) {flex-basis:72%; min-height:0}
+}

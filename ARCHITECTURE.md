@@ -31,3 +31,9 @@ The [browser client](userspace/chiaki/README.md) runs the direct LAN transport o
 The chiaki profile has its own Debian overlay. An Xvfb display with GLX and guest Mesa softpipe runs the Linux executable from the official ARM64 AppImage. The X11 bridge feeds the browser framebuffer and forwards input. The guest does not use the separate library client. See [the build instructions](userspace/chiaki-gui/README.md).
 
 R21 adds an optional Linux Qt build with link-time wrappers around Chiaki session initialization, startup and finalization. The session uses Chiaki's media callbacks to pass compressed H.264 and Opus over virtio-vsock to WebCodecs. A texture_external WebGPU shader presents video. Browser controls travel in the reverse direction. The software-rendered X11 interface remains available during streaming. See [the output integration](userspace/chiaki-accel/README.md).
+
+## R22 • Qt menus
+
+The accelerated Linux profile uses an offscreen Qt window with a custom QPaintDevice. Qt handles layout, focus and interaction. Kiln serializes its drawing operations over vsock 4296. The browser replays commands on an accelerated Canvas 2D surface, retaining content outside each damaged region. Keyboard, pointer and wheel events return in guest logical pixels. The drawing surface is 1280×800. WebGPU gameplay continues on its own canvas. See userspace/chiaki-accel/README.md for modes and limits.
+
+Executed ARM64 JIT blocks are packed in groups of 128 into shared Wasm instances. Only recorded helper-call indices are relocated. Each worker checks serial numbers and full block tags when compiling and bounds resident groups to 512. Stale entries are invalidated on group eviction. The server can serve a precompressed read-only image with gzip, preserving uncompressed access for other clients.

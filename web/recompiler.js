@@ -52,6 +52,7 @@ function conditional(code){
 }
 
 export function emitBlock(words,address,lower) {
+  const calls=[]
   const ids=[]
   const body=[1,1,I,0x03,0x40] // local 2 counts retires across loop backedges
   let direct=0
@@ -144,25 +145,61 @@ export function emitBlock(words,address,lower) {
     const id=lower(ins)
     let index=ids.indexOf(id)
     if(index<0){index=ids.length;ids.push(id)}
-    body.push(...setPC(const64(here)),...base,...const32(ins),0x10,index,0x04,0x40,...count(i+1),0x0f,0x0b)
+    body.push(...setPC(const64(here)),...base,...const32(ins),0x10)
+    calls.push(body.length)
+    body.push(index,0x04,0x40,...count(i+1),0x0f,0x0b)
   }
   body.push(...setPC(const64(address+4n*BigInt(words.length))),...count(words.length),0x0f,0x0b,0,0x0b)
   const binary=new Uint8Array([...modulePrefix(ids),...section(10,[1,...leb(body.length),...body])])
-  return {binary,direct,ids}
+  return {binary,direct,ids,body,calls}
+}
+
+// Group already executed translations into a single Wasm instance. Keeping
+// thousands of single-function instances alive costs much more than the
+// generated code itself. Relocate only the helper calls emitted above.
+function pack(entries, memory, exports) {
+  const imports=new Map()
+  const code=[...leb(entries.length)]
+  for(const entry of entries){
+    const {body,ids,calls}=entry.source
+    const fn=[]
+    let offset=0
+    for(const at of calls){
+      const helper=ids[body[at]]
+      if(!imports.has(helper))imports.set(helper,imports.size)
+      fn.push(...body.slice(offset,at),...leb(imports.get(helper)))
+      offset=at+1
+    }
+    fn.push(...body.slice(offset))
+    code.push(...leb(fn.length),...fn)
+  }
+  const u={memory},names=[]
+  for(const [helper,index] of imports){
+    u[index]=exports.__indirect_function_table.get(helper)
+    names.push(...name('u'),...name(String(index)),0,0)
+  }
+  const n=entries.length
+  const binary=new Uint8Array([
+    0,97,115,109,1,0,0,0,
+    ...section(1,[1,...signature(I,I)]),
+    ...section(2,[...leb(imports.size+1),...name('u'),...name('memory'),2,3,0,...leb(65536),...names]),
+    ...section(3,[...leb(n),...entries.map(()=>0)]),
+    ...section(7,[...leb(n),...entries.flatMap((_,i)=>[...name(String(i)),0,...leb(imports.size+i)])]),
+    ...section(10,code)
+  ])
+  const group=new WebAssembly.Instance(new WebAssembly.Module(binary),{u}).exports
+  for(let i=0;i<n;i++){
+    entries[i].run=group[i]
+    entries[i].source=null
+  }
 }
 
 export function compiler(memory,instance){
-  // Each worker retains Wasm instances for its own hot blocks. Bound
-  // aggregate browser memory when Qt starts many guest threads.
-  const browserWorker=typeof WorkerGlobalScope!=='undefined'
-  const blocks=new Array(browserWorker?8192:32768)
+  const blocks=new Array(65536)
   const versions=new Int32Array(blocks.length)
-  const tags=new Array(blocks.length/2)
-  let insertion=0
-  // A mapping change invalidates the in-process PC cache. Reuse a compiled
-  // module only when the complete block and its location match byte for byte.
   const programs=new Map()
-
+  const pending=[]
+  const groups=[]
   return (cpu,key,ptr,length,budget)=>{
     const slot=key & (blocks.length-1)
     let block=versions[slot]===key?blocks[slot]:null
@@ -174,21 +211,30 @@ export function compiler(memory,instance){
       const tag=address.toString(16)+':'+words.join(',')
       block=programs.get(tag)
       if(!block){
-      const exports=instance().exports
-      const {binary,ids}=emitBlock(words,address,exports.kiln_lower)
-
-      const module=new WebAssembly.Module(binary)
-      const imports={u:{memory}}
-      for (const [index,id] of ids.entries())imports.u[index]=exports.__indirect_function_table.get(id)
-      block=new WebAssembly.Instance(module,imports).exports.run
-      const victim=insertion++ & (tags.length-1)
-      if(tags[victim]!==undefined)programs.delete(tags[victim])
-      tags[victim]=tag
-      programs.set(tag,block)
+        const exports=instance().exports
+        const source=emitBlock(words,address,exports.kiln_lower)
+        const u={memory}
+        for(const [index,id] of source.ids.entries())u[index]=exports.__indirect_function_table.get(id)
+        const run=new WebAssembly.Instance(new WebAssembly.Module(source.binary),{u}).exports.run
+        block={tag,run,source}
+        programs.set(tag,block)
+        pending.push(block)
+        if(pending.length===128){
+          pack(pending,memory,exports)
+          groups.push(pending.splice(0))
+          if(groups.length>512){
+            for(const retired of groups.shift()){
+              programs.delete(retired.tag)
+              // An old serial can still refer to the group. Invalidate it
+              // so one stale entry does not retain the entire instance.
+              retired.run=null
+            }
+          }
+        }
       }
       blocks[slot]=block
       versions[slot]=key
     }
-    return block?block(cpu,budget):0
+    return block?.run ? block.run(cpu,budget) : 0
   }
 }

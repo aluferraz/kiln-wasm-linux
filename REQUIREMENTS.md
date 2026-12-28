@@ -35,3 +35,5 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 - R20 requires the unmodified upstream ARM64 Chiaki-ng desktop binary installed on guest Debian. Verify a useful rendered Qt window and input in the browser before accepting the GUI. A separate client built on libchiaki does not satisfy this requirement.
 
 - R21 requires the Linux Chiaki-ng Qt application to deliver its live media through browser hardware graphics with controller input. Separate the 720p60 generated workload from end-to-end play on a paired console.
+
+- R22 requires hardware-assisted browser rendering of the actual Chiaki-ng Qt menu, including a complete toolbar and usable pointer and keyboard navigation. Measure from page load to visible controls and separately check manual-host navigation without pairing.

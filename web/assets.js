@@ -1,4 +1,7 @@
-import { cp, copyFile, readFile, writeFile, mkdir } from 'node:fs/promises'
+import { cp, copyFile, readFile, writeFile, mkdir, rename, rm } from 'node:fs/promises'
+import { createReadStream, createWriteStream } from 'node:fs'
+import { pipeline } from 'node:stream/promises'
+import { createGzip } from 'node:zlib'
 import wabt from 'wabt'
 
 const dir = 'public/guest/'
@@ -46,5 +49,25 @@ if (!process.argv.includes('--host')) {
   for (const file of ['vmlinux.wasm','init.cpio','dev.cpio','data.img.gz','alpine.erofs','debian.erofs','ubuntu.erofs','desktop.erofs','toolbox.erofs']) {
     await copyFile('../build/' + file, dir + file)
   }
+  await prepareChiaki()
 }
-if (!process.argv.includes('--host')) await copyFile('../build/chiaki.erofs',dir+'chiaki.erofs').catch(e=>{if(e.code!=='ENOENT')throw e})
+
+async function prepareChiaki() {
+  const image = dir + 'chiaki.erofs'
+  const compressed = image + '.gz'
+  await rm(compressed, { force: true })
+  try {
+    await copyFile('../build/chiaki.erofs', image)
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error
+    await rm(image, { force: true })
+    return
+  }
+  const temp = compressed + '.' + process.pid + '.tmp'
+  try {
+    await pipeline(createReadStream(image), createGzip({ level: 3 }), createWriteStream(temp))
+    await rename(temp, compressed)
+  } finally {
+    await rm(temp, { force: true })
+  }
+}

@@ -1,3 +1,4 @@
+import {listenMenu} from './qt-menu.js'
 import {listenPlayback} from './playback.js'
 import {listenBLE} from './ble.js'
 import {usbBridge} from './usb.js'
@@ -30,7 +31,7 @@ el('#expand').onclick=async()=>{
   if(document.fullscreenElement)await document.exitFullscreen()
   else if(preview.requestFullscreen)await preview.requestFullscreen()
   else preview.classList.toggle('expanded')
-  el(playing && !el('#streamOutput').hidden?'#streamOutput':'#gpuOutput').focus()
+  ;(playing && !el('#streamOutput').hidden?el('#streamOutput'):desktopCanvas()).focus()
 }
 el('#hidePreview').onclick=()=>{preview.hidden=true; tabs.focus()}
 function graphicsStatus(info){
@@ -39,7 +40,7 @@ function graphicsStatus(info){
   status.title=info?.description||''
 }
 function showGraphics(title){
-  if(playing)return
+  if(playing || menuReady)return
   el('#scene').textContent=['desktop','chiaki'].includes(profile)&&title==='Linux framebuffer'?'Debian · X11':title
   preview.hidden=false
 }
@@ -53,13 +54,30 @@ el('#cpus').value=String(cpus)
 el('#safe').checked=params.get('safe')==='1'
 el('#systemd').checked=params.get('systemd')==='1'
 const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrimary:(cols,rows)=>machine?.resize(cols,rows),ready:()=>!!machine&&!busy})
-let io,camera,ble,usb,closeDesktop,closePlayback,playing=false
+let io,camera,ble,usb,closeDesktop,closePlayback,closeMenu,playing=false,menuReady=false
+const desktopCanvas=()=>el(menuReady?'#qtOutput':'#gpuOutput')
+function menuFrame(){
+  const first=!menuReady
+  menuReady=true
+  el('#gpuOutput').hidden=true
+  const surface=el('#qtOutput')
+  surface.dataset.frames=String(1+Number(surface.dataset.frames||0))
+  if(!playing){
+    el('#scene').textContent='Chiaki-ng · Qt Quick'
+    surface.hidden=false
+    if(first){
+      status('Running')
+      preview.hidden=false
+      surface.focus()
+    }
+  }
+}
 function playbackStatus(title,active) {
   const video=el('#streamOutput')
-  el('#scene').textContent=title
+  el('#scene').textContent=menuReady && title==='Debian · X11'?'Chiaki-ng · Qt Quick':title
   if(!active || !playing) {
     video.hidden=!active
-    el('#gpuOutput').hidden=active
+    desktopCanvas().hidden=active
     el('#streamToggle').hidden=!active
     el('#streamToggle').textContent='Desktop'
   }
@@ -70,7 +88,7 @@ function playbackStatus(title,active) {
   playing=active
 }
 el('#streamToggle').onclick=()=>{
-  const video=el('#streamOutput'), desktop=el('#gpuOutput')
+  const video=el('#streamOutput'), desktop=desktopCanvas()
   video.hidden=!video.hidden
   desktop.hidden=!video.hidden
   el('#streamToggle').textContent=video.hidden?'Game':'Desktop'
@@ -78,6 +96,9 @@ el('#streamToggle').onclick=()=>{
 }
 function pressed(id,on){el('#'+id).setAttribute('aria-pressed',String(on))}
 function release(){
+  closeMenu?.();closeMenu=null;menuReady=false
+  el('#qtOutput').hidden=true
+  delete el('#qtOutput').dataset.frames
   closePlayback?.();closePlayback=null
   playbackStatus('Debian · X11',false)
   closeDesktop?.();closeDesktop=null
@@ -168,7 +189,7 @@ async function stop() {
 async function boot() {
   status('Booting')
   el('#qtSource').hidden=profile!=='chiaki'
-  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',chiaki:'Chiaki-ng · Debian X11',desktop:'Debian X11'})[profile]
+  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
@@ -184,6 +205,15 @@ async function boot() {
   ble=listenBLE(graphics.device,{onChange:on=>pressed('ble',on)})
   usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
   if(['desktop','chiaki'].includes(profile))closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
+  if(profile==='chiaki')closeMenu=listenMenu(graphics.device,el('#qtOutput'),menuFrame,e=>{
+    status('Qt error')
+    terminal.writeln('Qt menu: '+e.message)
+  },()=>{
+    menuReady=false
+    el('#qtOutput').hidden=true
+    el('#gpuOutput').hidden=playing
+    if(!playing)preview.hidden=true
+  })
   if(profile==='chiaki')closePlayback=listenPlayback(graphics.device,el('#streamOutput'),playbackStatus)
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
@@ -208,7 +238,7 @@ async function boot() {
   tabs.resize()
   if(systemd)terminal.writeln('Ubuntu systemd is starting. The local shell will appear when ready.')
   if(!systemd)await vm.write('uname -srmo; id\r')
-  status('Running')
+  status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
 }
 
 function confirmStop(prompt) {
@@ -307,7 +337,7 @@ function launcher(){
   ]
   if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
   if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
-  if(profile==='chiaki')programs.unshift(['Chiaki-ng','chiaki-ng --opengl &'],['Stock AppImage','chiaki-stock --opengl &'],['Chiaki log','tail /run/kiln-x11/chiaki.log'])
+  if(profile==='chiaki')programs.unshift(['Chiaki-ng','chiaki-ng --opengl &'],['Stock AppImage','stock-desktop &'],['Chiaki log','tail /run/kiln-x11/chiaki.log'])
   if(['desktop','chiaki'].includes(profile))programs.unshift(['New X terminal','xterm &'],['X clock','xclock &'],['Calculator','xcalc &'])
   if(profile==='base'||profile==='dev')programs.unshift(['JIT and memory self-test','/opt/arm64/mmcheck'],['Lua','lua'])
   if(profile==='ubuntu')programs.unshift(['Service status','systemctl is-system-running'])

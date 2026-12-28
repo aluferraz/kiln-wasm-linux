@@ -34,3 +34,17 @@ Chrome on the authenticated tailnet URL ran the original ARM64 chiaki-cli discov
 The Chrome harness using the deployed HTTPS kernel and Chiaki Debian image received 180 of 180 generated frames through the ARM64 probe over vsock. It submitted 180 decoded textures to the Apple WebGPU device, scheduled 144000 audio samples per channel and returned Cross to the probe. The producer submitted 2295639 bytes of framed data including its size prefix over approximately 2.985 seconds. The first-to-last GPU submission interval yielded 61.43 fps because the first decoder output lagged input. The source rate was 60 fps. GPU submission is not a display refresh measurement. The test uses local playback modules with the deployed guest. See evidence/chiaki/webgpu-test.log and webgpu-test.png.
 
 The initial cold run dropped 21 frames and missed input. Focus, a readiness handshake, bounded queuing and GPU warmup fixed those issues in the recorded run. An intermediate desktop trial dropped one frame. The benchmark excludes live transport, decryption, session initiation, physical gamepad and actual gameplay. The browser accepted prefer-hardware decoding and reported a non-fallback Apple Metal adapter. Hardware decoder use is not independently confirmed.
+
+## R22 • Accelerated Qt menu
+
+Fresh Chrome sessions on the Mac using the deployed Tailscale HTTPS URL and temporary guest storage. Two CPUs, 2048 MiB, no saved accounts. The last acceptance run reported Apple M3 Max via ANGLE Metal with hardware Canvas 2D enabled. A prior test also verified GPU compositing and rasterization. Timings include navigation, download and guest startup. These are individual measurements, not guarantees for other devices.
+
+| Check | Elapsed |
+| --- | ---: |
+| Linux shell after navigation | 6.882 s |
+| Visible Qt toolbar after navigation | 58.475 s |
+| Click to manual-host form title | 4.605 s |
+| Focus, type a test IPv4 address and see field content | 1.849 s |
+| Back to toolbar | 1.385 s |
+
+Two other compressed-image runs reached the toolbar in 58.95 and 58.96 s. The old 8.5-minute X11 measurement was local and only showed a partial frame. A local R22 toolbar check took 51.94 s. Gzip reduced the 1,151,897,600-byte guest image to 449,908,693 bytes. Only the final acceptance run checked both the exact dialog title region and toolbar text region. Earlier pixel checks could incorrectly count the discovered console row or the active Add button. See evidence/chiaki/qt-menu.log and qt-input.png.

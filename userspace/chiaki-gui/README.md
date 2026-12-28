@@ -1,5 +1,7 @@
 # Original Chiaki-ng desktop application
 
+This page describes the legacy X11 build. For the deployed GPU-assisted menu and WebGPU playback, use [the accelerated build](../chiaki-accel/README.md).
+
 Build after the standard Kiln prerequisites and base images, using Docker with Linux arm64 support.
 
 sh
@@ -18,5 +20,3 @@ The build checks the SHA-256 of the [upstream ARM64 AppImage](https://github.com
 The separate /chiaki.html library client does not participate in this path. Pairings in that page are separate. Only run the desktop in a trusted browser profile. Check source distribution, notices and bundled dependency obligations before redistributing the assembled Debian image.
 
 The builder runs the application once without networking to generate a QML cache. Fontconfig uses a prebuilt cache for DejaVu. The browser JIT retains 8192 block entries and 4096 source tags per worker. On the tested Mac, first visible app content took about 8.5 minutes with two CPUs and 2048 MiB of guest memory. The guest desktop initially appears as a blue background, followed by a window frame with an empty interior. The app window may extend outside the 800 by 600 display. This is experimental and slow. Do not expect real-time playback.
-
-Run KILN_URL=https://your-private-host:4174 node web/chiaki-gui.test.mjs to capture the first detailed window interior. Check the resulting build/chiaki-desktop.png manually to identify the contents. The test avoids account entry and pairing.

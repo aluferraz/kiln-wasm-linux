@@ -26,3 +26,5 @@ R20 is partial. Chrome rendered [the upstream Qt screen](evidence/chiaki/linux-g
 R20 UDP discovery passed with the original ARM64 CLI in Chrome and a PS5 in standby. PS4 broadcast routing has packet-level coverage only. No live gameplay measurements.
 
 R21 is partial. A generated 720p60 video workload reached WebGPU in Chrome and keyboard input reached the guest. Real Chiaki session processing, live audio/video synchronization, sustained latency and playability are unverified.
+
+R22 passed on Chrome with Apple Metal. The actual Linux Qt application displayed the discovered console and accepted mouse and keyboard navigation. Verified manual-host form and Back. Live pairing, gameplay and other platforms remain unverified.

@@ -553,6 +553,16 @@
       "status": "partial",
       "accept": "R21 real paired console gameplay, acceleration and controls",
       "verified": "ARM64 producer to browser WebGPU, 180 frames, Opus and Cross"
+    },
+    {
+      "id": "qt-menu",
+      "owner": "root",
+      "depends": [
+        "chiaki-webgpu"
+      ],
+      "status": "done",
+      "accept": "R22 browser GPU-assisted Qt menu and interactive manual host navigation",
+      "verified": "Chrome over Tailscale. Toolbar 58.475 s, form 4.605 s, keyboard 1.849 s, back 1.385 s."
     }
   ]
 }
