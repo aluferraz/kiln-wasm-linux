@@ -15,6 +15,8 @@ await writeFile(join(out,'_headers'),`/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https://assets.low.land wss:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'
+/ubuntu/chunks/*
+  Cache-Control: public, max-age=31536000, immutable
 /guest/chunks/*
   Cache-Control: public, max-age=31536000, immutable
 `)

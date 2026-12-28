@@ -22,3 +22,7 @@ Use the contents of **web/pages/** as the static publishing directory, including
 The output retains the 25 MiB Pages per-asset ceiling. Guest images use a manifest of independently compressed 2 MiB blocks. The browser starts six reads, then requests additional blocks as Linux accesses them. It verifies the SHA-256 of each encoded object, retries twice on failure, decodes within declared size limits, and caches up to 96 MiB of uncompressed disk data per guest. Larger initramfs and source downloads are assembled separately from 8 MiB parts. The kernel and base initramfs already fit under the upload ceiling. Preserve the manifest and chunk paths together. Users still need network access to fetch an uncached block in a regular browser tab.
 
 Before any public distribution, check the applicable source, license and notice requirements for the OS images, application and bundled dependencies. Never distribute build/iwa/dev.pem or android/.signing. Keep the direct builds on trusted devices.
+
+## Ubuntu Desktop payload
+
+The normal web build stages Ubuntu Desktop automatically. Allow about 4.6 GB for installation media and 4.1 GB per uncoupled copy of the two filesystem layers. `node userspace/canonical/stage.mjs web/dist` verifies the extents and can populate an existing distribution with hard links. The site requires the index and the ubuntu/chunks directory. Files are individually below 25 MiB. The full site exceeds 5 GB. Check your host's aggregate limits and distribution obligations. The application does not fetch an entire ISO on page load.

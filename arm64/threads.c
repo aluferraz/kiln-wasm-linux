@@ -8,18 +8,47 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <sched.h>
+#include <stdatomic.h>
 #include <sys/syscall.h>
 #include <unistd.h>
 #include <time.h>
 
 extern int run_guest(CPU *);
 extern void jit_start(void),jit_report(void);
-static pthread_mutex_t gate=PTHREAD_MUTEX_INITIALIZER;
+// Each live worker can have only one outstanding ticket. A dedicated
+// futex per slot lets the owner wake just its successor, even if other
+// workers are sleeping. MAX_THREADS divides the unsigned wrap interval.
+enum { MAX_THREADS = 128, FUTEX_WAIT_PRIVATE = 128, FUTEX_WAKE_PRIVATE = 129 };
+static _Atomic unsigned issued, turn[MAX_THREADS];
+static _Thread_local unsigned ticket;
 static _Thread_local int depth;
 static _Thread_local u64 clear_tid;
 static unsigned live=1;
-void execution_lock(void){if(!depth++)pthread_mutex_lock(&gate);}
-void execution_unlock(void){if(!--depth)pthread_mutex_unlock(&gate);}
+void execution_lock(void){
+  if(depth++)return;
+  ticket=atomic_fetch_add(&issued,1);
+  _Atomic unsigned *slot=&turn[ticket%MAX_THREADS];
+  unsigned seen=atomic_load(slot);
+  if(seen==ticket)return;
+  int saved=errno;
+  do {
+    syscall(SYS_futex,slot,FUTEX_WAIT_PRIVATE,seen,NULL,NULL,0);
+  } while((seen=atomic_load(slot))!=ticket);
+  errno=saved;
+}
+void execution_unlock(void){
+  if(--depth)return;
+  unsigned next=ticket+1;
+  _Atomic unsigned *slot=&turn[next%MAX_THREADS];
+  // Sequential consistency pairs with fetch_add then load above. Either
+  // the waiter sees its turn or we see its ticket and issue the wake.
+  atomic_store(slot,next);
+  if(atomic_load(&issued)!=next){
+    int saved=errno;
+    syscall(SYS_futex,slot,FUTEX_WAKE_PRIVATE,1,NULL,NULL,0);
+    errno=saved;
+  }
+}
 
 struct waiter {
   u64 key;
@@ -149,7 +178,7 @@ static int create(CPU *cpu){
   unsigned flags=cpu->x[0];
   if(!(flags&CLONE_THREAD)||!(flags&CLONE_SIGHAND)||!cpu->x[1])return -ENOTSUP;
   execution_lock();
-  if(live>=128){execution_unlock();return -EAGAIN;}
+  if(live>=MAX_THREADS){execution_unlock();return -EAGAIN;}
   if(((flags&CLONE_PARENT_SETTID)&&!mem_host_ptr(cpu,cpu->x[2],4,ACC_WRITE))||
      ((flags&CLONE_CHILD_SETTID)&&!mem_host_ptr(cpu,cpu->x[4],4,ACC_WRITE))){
     execution_unlock();return -EFAULT;

@@ -77,3 +77,37 @@ Two disposable browser boots with two virtual CPUs reached the SDK shell in 1.98
 Before GL command pipelining, Chrome with 3072 MiB on this Mac showed the first cursor-only frame at 474.537 s on one CPU and 518.127 s on two CPUs with worker profiling active. The next captured frames at 675.133 s and 610.401 s showed a partial panel and clock. The pointer position changed. Another motion on one CPU produced no frame within 1000 ms. GNOME is unusable at these timings. Concurrent processes, profiling and different initramfs revisions prevent attributing the difference solely to CPU count. The updated driver completed a separate 129-draw EGL test with correct center and edge colors, without establishing a desktop speedup.
 
 The two-CPU run presented a third frame at 656.556 s. [Single-CPU panel screenshot](evidence/ubuntu-iso/partial-panel.png). The final static build regression reached Qt in 58.606 s. [Site checks](evidence/ubuntu-iso/site.txt) and [GL probe](evidence/ubuntu-iso/egl.txt).
+
+### Automatic media and revised ARM64 compiler
+
+Chrome on Apple M3 Max, two virtual CPUs. Automatic media with a clean browser context requested 40 distinct chunks through a save and reload test, with up to 11 concurrent requests. This is a shell and persistence workload. Loading GNOME and apps fetches additional content.
+
+The compiler now batches blocks and uses the execution gate and page caches described in ARCHITECTURE.md. Measured on the same Wasm kernel with real Debian ARM64 executables, five new processes per command. The baseline used revision 16fdca5 of the translator and recompiler. Concurrent browser workloads were running, so results are indicative. Run `node tools/desktop-bench.mjs`. [Raw baseline](evidence/ubuntu-iso/before.jsonl) and [updated samples](evidence/ubuntu-iso/after.jsonl).
+
+| Command | Earlier median ms | Updated median ms |
+| --- | ---: | ---: |
+| id -u | 781 | 408 |
+| seq 1 10000 | 676 | 341 |
+| dpkg-query -W libc6 | 1219 | 643 |
+| sha256sum /usr/bin/dpkg | 814 | 519 |
+
+The earlier automatic launcher with generic Mesa probes exceeded 300 seconds waiting for a window in one test. With incompatible Vulkan probing skipped, the browser recorded [two actual open and close cycles](evidence/ubuntu-iso/interactive.txt). First launch began at 46.505 s during GNOME startup and was shown at 266.765 s. The next open took 58.402 s. Mutter reported closure 4.779 s and 3.530 s after Ctrl+W. [Home](evidence/ubuntu-iso/nautilus.png), [closed](evidence/ubuntu-iso/nautilus-closed.png), [second window](evidence/ubuntu-iso/nautilus-repeat.png). These timings precede the D-Bus shortcut.
+
+With FileManager1 activation and no preloading, time to a second frame was 209.080 s. The two window shown events took about 74 and 17 seconds. Close events took about 6 and 3 seconds. Screenshots exposed a timing race. The test now requires a presentation after each window signal.
+
+The preloaded service run reached a second compositor frame in 202.485 seconds. Mutter signaled open in 55.642 s and 21.146 s and close in 5.899 s and 3.620 s. A subsequent check found that even after waiting for a flush following the window event, an initial dock repaint could be mistaken for a fully displayed window. Treat these results as event timings only. The visual acceptance test now checks the central 320 × 224 area of the desktop in addition to the signal and frame number.
+
+### Deployed tailnet visual acceptance
+
+Tested on Chrome, Apple M3 Max, 2 guest CPUs, disposable overlay, guest network off. The browser loaded the release over Tailscale with no file selection. A first frame can contain only a pointer. The measured second frame showed a GNOME panel. Both cycles used Apps → Files, Ctrl+W, lifecycle signals and a check for actual changes in the center of the screen. Open means the window is visible. Loading the directory can take longer. The strict test exited with a failed startup assertion. Neither open nor close met its latency target.
+
+| Observation | Time |
+| --- | ---: |
+| Shell | 2.868 s |
+| [Second GNOME frame](evidence/ubuntu-iso/live/panel.png) | 185.786 s |
+| [First window](evidence/ubuntu-iso/live/files-0.png) | 42.810 s |
+| [First close](evidence/ubuntu-iso/live/closed-0.png) | 13.083 s |
+| [Second window](evidence/ubuntu-iso/live/files-1.png) | 16.893 s |
+| [Second close](evidence/ubuntu-iso/live/closed-1.png) | 4.672 s |
+
+[Full visual test log](evidence/ubuntu-iso/live/browser.log.txt). The prior 610.401 s second-frame measurement was a profiled run with local ISO selection. The approximately 70% reduction is an observed difference across builds and conditions, not a controlled estimate for the JIT alone.

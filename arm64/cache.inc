@@ -4,9 +4,12 @@
 #ifdef __wasm__
 #include <sys/syscall.h>
 #include <unistd.h>
-enum { KILN_PAGES = 253, CACHE_PAGES = 256 };
-static _Alignas(16) u8 frame[CACHE_PAGES][4096];
-static Page *owner[CACHE_PAGES];
+enum { KILN_PAGES = 253 };
+// Small utilities retain a 1 MiB working set. GUI applications fault
+// thousands of pages just to initialize the toolkit and language runtime.
+static unsigned cache_pages = 256;
+static u8 (*frame)[4096];
+static Page **owner;
 static unsigned hand;
 static u32 allocated[MAX_PAGES / 32];
 static unsigned next_word;
@@ -16,6 +19,15 @@ static bool kernel_io(unsigned operation, void *buffer, u32 offset) {
   return syscall(KILN_PAGES, operation, buffer, offset, 4096) == 0;
 }
 bool start_paging(void) {
+  const char *size = getenv("KILN_CACHE_MIB");
+  if (size) {
+    char *end;
+    unsigned long mib = strtoul(size, &end, 10);
+    if (!*end && mib >= 1 && mib <= 64) cache_pages = mib * 256;
+  }
+  frame = malloc(cache_pages * sizeof *frame);
+  owner = calloc(cache_pages, sizeof *owner);
+  if (!frame || !owner) return false;
   paging = syscall(KILN_PAGES, 0, 0, 0, 0) == 0 && syscall(254,0,0,0,0,0,0)==0;
   return paging;
 }
@@ -28,7 +40,7 @@ static bool writeback(Page *p) {
   return true;
 }
 bool flush_pages(void) {
-  for (unsigned i = 0; i < CACHE_PAGES; i++) {
+  for (unsigned i = 0; i < cache_pages; i++) {
     Page *p = owner[i];
     if (p && !writeback(p))
       return false;
@@ -71,8 +83,8 @@ static bool fault(Page *p) {
       return false;
     }
   }
-  for (unsigned n = 0; n < CACHE_PAGES * 2; n++) {
-    unsigned i = hand++ % CACHE_PAGES;
+  for (unsigned n = 0; n < cache_pages * 2; n++) {
+    unsigned i = hand++ % cache_pages;
     Page *old = owner[i];
     if (old) {
       if (old->pin)

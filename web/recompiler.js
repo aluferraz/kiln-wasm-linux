@@ -10,6 +10,15 @@ function leb(n) {
   return bytes
 }
 function signed(n) {
+  if(typeof n==='number'){
+    const bytes=[]
+    for(;;){
+      const b=n&127
+      n>>=7
+      if((n===0&&!(b&64))||(n===-1&&(b&64))){bytes.push(b);return bytes}
+      bytes.push(b|128)
+    }
+  }
   let v=BigInt(n)
   const bytes=[]
   for(;;){
@@ -34,12 +43,14 @@ function modulePrefix(ids){
   ]
 }
 const const32=n=>[0x41,...signed(n|0)]
-const const64=n=>[0x42,...signed(BigInt.asIntN(64,BigInt(n)))]
+const const64=n=>[0x42,...signed(typeof n==="number"?n:BigInt.asIntN(64,n))]
 const local=n=>[0x20,n]
 const base=local(0)
 const pc=248, nzcv=256, sp=272
 const load=(off,wide)=>[...base,wide?0x29:0x28,wide?3:2,...leb(off)]
-const reg=(n,wide,stack=false)=>n===31&&!stack?(wide?const64(0):const32(0)):load(n===31?sp:n*8,wide)
+const registers=[false,true].map(wide=>Array.from({length:33},(_,n)=>
+  n===31?(wide?const64(0):const32(0)):load(n===32?sp:n*8,wide)))
+const reg=(n,wide,stack=false)=>registers[+wide][n===31&&stack?32:n]
 const write=(n,value,wide,stack=false)=>n===31&&!stack?[]:
   [...base,...value,...(wide?[]:[0xad]),0x37,3,...leb(n===31?sp:n*8)]
 const setPC=value=>[...base,...value,0x37,3,...leb(pc)]
@@ -51,9 +62,18 @@ function conditional(code){
   return [...choices[code>>1],...(code&1&&code!==15?[0x45]:[])]
 }
 
+const conditions=Array.from({length:16},(_,i)=>conditional(i))
+
 export function emitBlock(words,address,lower) {
-  const calls=[]
+  const source=translate(words,address,lower)
+  const {ids,body}=source
+  const binary=new Uint8Array([...modulePrefix(ids),...section(10,[1,...leb(body.length),...body])])
+  return {...source,binary}
+}
+
+function translate(words,address,lower) {
   const ids=[]
+  const calls=[]
   const body=[1,1,I,0x03,0x40] // local 2 counts retires across loop backedges
   let direct=0
   const count=n=>[...local(2),...const32(n),0x6a]
@@ -111,7 +131,7 @@ export function emitBlock(words,address,lower) {
       if(wide)body.push(...write(30,const64(here+4n),true))
       target=here+BigInt(bits(ins,26)*4)
     }else if(match(0xff000010,0x54000000)){
-      cond=conditional(ins&15)
+      cond=conditions[ins&15]
       target=here+BigInt(bits(ins>>>5,19)*4)
     }else if(match(0x7e000000,0x34000000)){
       cond=[...reg(rd,wide),op(0x45,0x50),...(ins&0x01000000?[0x45]:[])]
@@ -131,14 +151,16 @@ export function emitBlock(words,address,lower) {
       }else{
         body.push(...setPC(cond?[...const64(target),...const64(here+4n),...cond,0x1b]:const64(target)),...count(i+1),0x0f)
       }
-      break
+      body.push(0x0b,0,0x0b)
+      return {direct,ids,body,calls}
     }
     if (match(0xfffffc1f,0xd61f0000)||match(0xfffffc1f,0xd63f0000)||match(0xfffffc1f,0xd65f0000)){
       body.push(...setPC(reg(rn,true)))
       if(match(0xfffffc1f,0xd63f0000))body.push(...write(30,const64(here+4n),true))
       body.push(...count(i+1),0x0f)
       direct++
-      break
+      body.push(0x0b,0,0x0b)
+      return {direct,ids,body,calls}
     }
     // Resolve an operation-specific Wasm intrinsic once, at compilation.
     // No instruction fetch or runtime opcode dispatch occurs at this call.
@@ -150,47 +172,109 @@ export function emitBlock(words,address,lower) {
     body.push(index,0x04,0x40,...count(i+1),0x0f,0x0b)
   }
   body.push(...setPC(const64(address+4n*BigInt(words.length))),...count(words.length),0x0f,0x0b,0,0x0b)
-  const binary=new Uint8Array([...modulePrefix(ids),...section(10,[1,...leb(body.length),...body])])
-  return {binary,direct,ids,body,calls}
+  return {direct,ids,body,calls}
 }
 
-// Group already executed translations into a single Wasm instance. Keeping
-// thousands of single-function instances alive costs much more than the
-// generated code itself. Relocate only the helper calls emitted above.
+// Discover successors only inside the same resident executable page. The
+// execution lock remains held during translation. No successor runs until
+// the guest dispatcher checks execution permission, budget and code version.
+function successors(queue,offset,word){
+  if((word&0x7c000000)===0x14000000){
+    if(word>>>31)queue.add(offset+1)
+    queue.add(offset+bits(word,26))
+  }else if((word&0x7e000000)===0x34000000 || (word&0xff000010)===0x54000000){
+    queue.add(offset+1)
+    queue.add(offset+bits(word>>>5,19))
+  }else if((word&0x7e000000)===0x36000000){
+    queue.add(offset+1)
+    queue.add(offset+bits(word>>>5,14))
+  }else if((word&0x1c000000)!==0x14000000 || (word>>>10)===(0xd63f0000>>>10)){
+    queue.add(offset+1)
+  }
+}
+
+function blockLength(page,start){
+  let end=start
+  while(end<page.length && end<start+32){
+    const word=page[end]
+    if(end>start && word>>>20===0xd53)break
+    end++
+    if((word&0x1c000000)===0x14000000)break
+  }
+  return end-start
+}
+
+function tagFor(address,words){
+  return address.toString(16)+':'+words.join(',')
+}
+
+function compileGroup(memory,exports,programs,page,start,length,address,tag){
+  const queue=new Set([start]), entries=[]
+  let instructions=0
+  for(const at of queue){
+    if(at<0 || at>=page.length)continue
+    const size=at===start?length:blockLength(page,at)
+    const words=page.subarray(at,at+size)
+    const pc=address+BigInt((at-start)*4)
+    const key=at===start?tag:tagFor(pc,words)
+    if(programs.has(key))continue
+    const source=translate(words,pc,exports.kiln_lower)
+    entries.push({tag:key,source,run:null,used:false})
+    instructions+=size
+    if(entries.length===16 || instructions>=48)break
+    successors(queue,at+size-1,words[size-1])
+  }
+  pack(entries,memory,exports)
+  for(const entry of entries)programs.set(entry.tag,entry)
+  return entries
+}
+
+// Local helper indices fit in a byte because each block is limited to
+// 32 instructions. Group indices can need more than one LEB byte.
 function pack(entries, memory, exports) {
-  const imports=new Map()
-  const code=[...leb(entries.length)]
+  const u={memory}, names=[], functions=[], code=[], ids=new Map()
+  const n=entries.length
+  const count=leb(n)
+  let size=0
   for(const entry of entries){
-    const {body,ids,calls}=entry.source
-    const fn=[]
+    const {body,ids:helpers,calls}=entry.source
+    const fn=calls.length?[]:body
     let offset=0
     for(const at of calls){
-      const helper=ids[body[at]]
-      if(!imports.has(helper))imports.set(helper,imports.size)
-      fn.push(...body.slice(offset,at),...leb(imports.get(helper)))
-      offset=at+1
+      const id=helpers[body[at]]
+      if(!ids.has(id))ids.set(id,ids.size)
+      for(;offset<at;offset++)fn.push(body[offset])
+      fn.push(...leb(ids.get(id)))
+      offset++
     }
-    fn.push(...body.slice(offset))
-    code.push(...leb(fn.length),...fn)
+    if(calls.length)for(;offset<body.length;offset++)fn.push(body[offset])
+    const prefix=leb(fn.length)
+    code.push(prefix,fn)
+    size+=prefix.length+fn.length
   }
-  const u={memory},names=[]
-  for(const [helper,index] of imports){
-    u[index]=exports.__indirect_function_table.get(helper)
-    names.push(...name('u'),...name(String(index)),0,0)
+  for(const [id,index] of ids){
+    u[index]=exports.__indirect_function_table.get(id)
+    names.push(1,117,...name(String(index)),0,0)
   }
-  const n=entries.length
-  const binary=new Uint8Array([
+  for(let i=0;i<n;i++)functions.push(...name(String(i)),0,...leb(ids.size+i))
+  const header=[
     0,97,115,109,1,0,0,0,
     ...section(1,[1,...signature(I,I)]),
-    ...section(2,[...leb(imports.size+1),...name('u'),...name('memory'),2,3,0,...leb(65536),...names]),
-    ...section(3,[...leb(n),...entries.map(()=>0)]),
-    ...section(7,[...leb(n),...entries.flatMap((_,i)=>[...name(String(i)),0,...leb(imports.size+i)])]),
-    ...section(10,code)
-  ])
+    ...section(2,[...leb(ids.size+1),...name('u'),...name('memory'),2,3,0,...leb(65536),...names]),
+    ...section(3,[...count,...new Array(n).fill(0)]),
+    ...section(7,[...count,...functions]),
+    10,...leb(size+count.length),...count
+  ]
+  const binary=new Uint8Array(header.length+size)
+  binary.set(header)
+  let offset=header.length
+  for(const part of code){
+    binary.set(part,offset)
+    offset+=part.length
+  }
   const group=new WebAssembly.Instance(new WebAssembly.Module(binary),{u}).exports
   for(let i=0;i<n;i++){
     entries[i].run=group[i]
-    entries[i].source=null
   }
 }
 
@@ -198,40 +282,54 @@ export function compiler(memory,instance){
   const blocks=new Array(65536)
   const versions=new Int32Array(blocks.length)
   const programs=new Map()
-  const pending=[]
-  const groups=[]
+  // Retain a short window of speculative code. Compact executed functions
+  // into larger modules to bound Wasm instance overhead on large desktops.
+  const recent=new Array(128), groups=new Array(512), pending=[]
+  let head=0, cursor=0
+  function remember(entries,exports){
+    const old=recent[head]
+    recent[head]=entries
+    head=(head+1)%recent.length
+    if(!old)return
+    for(const entry of old){
+      if(!entry.used){programs.delete(entry.tag);continue}
+      pending.push(entry)
+      if(pending.length<128)continue
+      const batch=pending.splice(0)
+      pack(batch,memory,exports)
+      for(const block of batch)block.source=null
+      const expired=groups[cursor]
+      if(expired)for(const retired of expired){
+        programs.delete(retired.tag)
+        retired.run=null
+      }
+      groups[cursor]=batch
+      cursor=(cursor+1)%groups.length
+    }
+  }
   return (cpu,key,ptr,length,budget)=>{
     const slot=key & (blocks.length-1)
     let block=versions[slot]===key?blocks[slot]:null
     if(ptr){
-      if(!length||length>32||length>budget)throw Error("Invalid block length")
-      const view=new DataView(memory.buffer)
-      const address=view.getBigUint64((cpu>>>0)+pc,true)
-      const words=new Uint32Array(memory.buffer,ptr>>>0,length).slice()
-      const tag=address.toString(16)+':'+words.join(',')
+      // Bit 6 identifies a pointer into a full executable page (arm64/jit.c).
+      // Older callers provide only the requested instruction words.
+      const resident=!!(length&64)
+      length&=~64
+      if(length<1||length>32||length>budget)throw Error("Invalid block length")
+      const buffer=memory.buffer
+      const address=new DataView(buffer).getBigUint64((cpu>>>0)+pc,true)
+      const start=resident?Number(address&4095n)>>>2:0
+      const page=new Uint32Array(buffer,(ptr>>>0)-start*4,resident?1024:length)
+      if(start+length>page.length)throw Error("Block crosses page")
+      const tag=tagFor(address,page.subarray(start,start+length))
       block=programs.get(tag)
       if(!block){
         const exports=instance().exports
-        const source=emitBlock(words,address,exports.kiln_lower)
-        const u={memory}
-        for(const [index,id] of source.ids.entries())u[index]=exports.__indirect_function_table.get(id)
-        const run=new WebAssembly.Instance(new WebAssembly.Module(source.binary),{u}).exports.run
-        block={tag,run,source}
-        programs.set(tag,block)
-        pending.push(block)
-        if(pending.length===128){
-          pack(pending,memory,exports)
-          groups.push(pending.splice(0))
-          if(groups.length>512){
-            for(const retired of groups.shift()){
-              programs.delete(retired.tag)
-              // An old serial can still refer to the group. Invalidate it
-              // so one stale entry does not retain the entire instance.
-              retired.run=null
-            }
-          }
-        }
+        const entries=compileGroup(memory,exports,programs,page,start,length,address,tag)
+        block=entries[0]
+        remember(entries,exports)
       }
+      block.used=true
       blocks[slot]=block
       versions[slot]=key
     }

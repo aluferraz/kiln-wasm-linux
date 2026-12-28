@@ -6,6 +6,9 @@ cp userspace/gnome/launch build/extra/opt/gnome/launch
 docker run --rm --network none --entrypoint clang -v "$PWD/userspace/gnome:/src:ro" \
   -v "$PWD/build/extra/opt/gnome:/dest" kiln-arm64-build:llvm22 \
   -fuse-ld=lld -shared -fPIC -O2 -Wall -Wextra -Werror /src/input.c -o /dest/input.so -ldl
+docker run --rm --network none --entrypoint clang -v "$PWD/userspace/gnome:/src:ro" \
+  -v "$PWD/build/extra/opt/gnome:/dest" kiln-arm64-build:llvm22 \
+  -fuse-ld=lld -shared -fPIC -O2 -Wall -Wextra -Werror /src/idle.c -o /dest/idle.so -ldl
 # The Ubuntu ISO ships dbus-broker for systemd, while the direct headless
 # launcher needs a session daemon. Isolate its version-matched private ABI.
 docker build --platform linux/arm64 -t kiln-ubuntu:26.10 -f userspace/ubuntu.Dockerfile userspace

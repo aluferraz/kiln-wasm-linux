@@ -1,10 +1,7 @@
 import {chromium} from '../../web/node_modules/playwright/index.mjs'
 import assert from 'node:assert/strict'
-import {resolve} from 'node:path'
 
-// Never run commands against a user's real disk. A fresh context owns the
-// test overlay and drops it on exit. The ISO remains a read-only File.
-const image=resolve(process.env.KILN_ISO||'build/canonical/ubuntu-26.10-desktop-arm64.iso')
+// The temporary browser context owns the test overlay and drops it on exit.
 const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage()
@@ -13,14 +10,19 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   const terminal=page.locator('#terminal .xterm-rows')
   const input=page.locator('#isoFile')
-  await page.goto(url.href)
+  const chunks=new Set()
+  let active=0,peak=0
+  page.on('request',req=>{if(req.url().includes('/ubuntu/chunks/')){
+    chunks.add(req.url());peak=Math.max(peak,++active)
+  }})
+  page.on('requestfinished',req=>{if(req.url().includes('/ubuntu/chunks/'))active--})
+  await page.goto(url.href+'&media=local')
   await input.setInputFiles({name:'invalid.iso',mimeType:'application/octet-stream',buffer:Buffer.alloc(2048)})
   await page.locator('#status').getByText('Failed',{exact:true}).waitFor()
-  await page.locator('#restart').click()
-  await input.waitFor({state:'visible'})
+  await page.goto(url.href)
   for(let pass=0;pass<2;pass++){
     if(pass)await page.reload()
-    await input.setInputFiles(image)
+    assert.equal(await input.isVisible(),false)
     await page.locator('#stop:enabled').waitFor({timeout:60000})
     await page.locator('#terminal').click()
     const cmd=pass?'cat /home/ubuntu/kiln-test':'echo ISO_OVERLAY_OK >/home/ubuntu/kiln-test && sync && echo SAVED'
@@ -31,5 +33,7 @@ try{
       .catch(async e=>{console.error((await terminal.innerText()).slice(-600));throw e})
     console.log('Ubuntu ISO',match)
   }
+  console.log({chunks:chunks.size,peak})
+  assert.ok(chunks.size>0&&chunks.size<1941&&peak>1)
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

@@ -48,3 +48,7 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 - R28 requires the Ubuntu GNOME Shell / Mutter Wayland session itself to use an accelerated driver and produce a visible interactive desktop.
 
 R29 • Mount verified Canonical Ubuntu Desktop 26.10 ARM64 media in the browser, preserve changes over reload, run its GNOME Shell on the guest GPU path, and verify input and timed Nautilus open/close. The Kiln Wasm kernel remains in use.
+
+R30 • Kiln fetches the official Ubuntu Desktop ARM64 content without any manual download or file dialog. Verify integrity, bounded concurrent reads, and persistence across reloads. Preserve an explicit local-file mode.
+
+R31 • Measure ARM64 JIT performance with real Linux commands. Exercise consecutive Files open and close cycles from the browser through the Ubuntu session. Report failures even when frames or windows appear. The current engineering targets are 30 seconds to a second compositor frame, 2 seconds to open and 1 second to close.

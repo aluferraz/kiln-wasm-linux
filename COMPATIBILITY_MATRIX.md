@@ -39,3 +39,9 @@ R28 is partial. The native ARM64 GNOME input test and the Wasm guest surfaceless
 R29 • Official Ubuntu Desktop 26.10 ARM64 ISO | Verified manifest and filesystem layers, interactive shell, GNOME and Nautilus executables, isolated persistent overlay after reload, Mutter 51 Wayland socket, independent hardware EGL probe. Full desktop and file management responsiveness pending. No installer, GDM or native kernel boot.
 
 R28/R29 update • Partial compositor output verified on the ISO profile via ANGLE Metal. Top bar, time and pointer visible. One-second redraw failed, icons and wallpaper incomplete, Nautilus window unverified. The earlier no-frame observation concerns the container-based profile.
+
+| Requirement | Verification | Remaining gap |
+| --- | --- | --- |
+| R29 Ubuntu GNOME | Chrome displayed Home and the Ubuntu Dock, processed Ctrl+W and repeated both actions | Incomplete shell icons and wallpaper, missing session services |
+| R30 automatic download | Tailnet test verified on-demand reads and reload. Corrupted first block rejected | Builder needs the verified ARM64 release, which is fetched automatically |
+| R31 execution | Guest JIT tests passed and four commands improved. Open and close were observed in the browser | Strict startup and Files latency targets fail |

@@ -1,3 +1,4 @@
+import {monitorShader} from './monitor-shader.js'
 import {virtualMonitor} from './mutter.js'
 import { listenVideo } from './gl-video.js'
 import { listenVulkan } from './gl-vulkan.js'
@@ -146,6 +147,7 @@ function context(present,monitor) {
     if (method === 'shaderSource') {
       if (data.length > 1024 * 1024) throw Error('Shader too large')
       a[1] = glsl(a[1], desktop)
+      if(monitorCommand)a[1]=monitorShader(a[1],gl.getShaderParameter(a[0],gl.SHADER_TYPE)===gl.FRAGMENT_SHADER)
     }
     if (method === 'getUniformLocation') {
       const key = u[2] + '-' + a[1]

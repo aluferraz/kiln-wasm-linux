@@ -10,7 +10,7 @@ _Static_assert(offsetof(CPU,pc)==248 && offsetof(CPU,nzcv)==256 && offsetof(CPU,
 __attribute__((import_module("kiln"),import_name("run")))
 extern int compiled(CPU *,unsigned,const u32 *,unsigned,unsigned);
 
-enum { BUCKETS=65536, WAYS=8, LIMIT=32 };
+enum { BUCKETS=65536, WAYS=8, LIMIT=32, RESIDENT_PAGE=64 };
 typedef struct { u64 pc; u32 epoch; unsigned len,id; } Block;
 static _Thread_local Block *cache;
 static _Thread_local unsigned serial,way;
@@ -31,7 +31,6 @@ void jit_report(void){
 }
 
 static int translate(CPU *c,Block *b,unsigned budget){
-  u32 words[LIMIT];
   unsigned n=0;
   // Stay within one executable page. Translation never probes beyond the
   // mapped page and never makes a speculative guest access fault visible.
@@ -47,13 +46,15 @@ static int translate(CPU *c,Block *b,unsigned budget){
     memcpy(&word,page+4*n,4);
     // System-register reads observe the retired count at block entry.
     if(n && (word&0xfff00000u)==0xd5300000u)break;
-    words[n++]=word;
+    n++;
     if((word&0x1c000000)==0x14000000)break;
   }
   if(!n)return 0;
   b->len=(n==budget && n<LIMIT)?0:n;
   b->id=++serial;
-  return compiled(c,b->id,words,n,budget);
+  // The execution lock keeps the page resident until compilation is
+  // complete. Bit 6 allows the compiler to batch same-page successors.
+  return compiled(c,b->id,(const u32 *)page,n|RESIDENT_PAGE,budget);
 }
 unsigned jit_execute(CPU *c,unsigned budget){
   if(c->pc%4){

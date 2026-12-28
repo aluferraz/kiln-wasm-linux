@@ -1,6 +1,12 @@
+{"bytes":8498308,"sha256":"58da37511f4f1900acfa2bdd9179fc8c43acd5e1fb2605505e621d60b496bda6","exports":["trigger_irq_for_cpu","trigger_irq","boot","copy_siginfo","clear_siginfo","syscall","get_thread_area"]}
 ready
 Ubuntu ISO SAVED
 Ubuntu ISO ISO_OVERLAY_OK
-Static build pages { largest: 14661099, total: 1641399122 }
-Boot 2039 { count: 24, peak: 6, bytes: 19655554, missing: [] }
-Qt 58606 { count: 272, peak: 6, bytes: 226073374, missing: [] }
+{ chunks: 40, peak: 11 }
+Rejected corrupted download after 3 attempts
+Static build pages { largest: 14669746, total: 5709055932 }
+Boot 1892 { count: 22, peak: 6, bytes: 17816114, missing: [] }
+Qt 46469 { count: 273, peak: 6, bytes: 226525041, missing: [] }
+internet 2 Starting GNOME
+Files · Nautilus
+Open Home via GNOME ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)

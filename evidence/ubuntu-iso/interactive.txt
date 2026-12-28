@@ -1,0 +1,26 @@
+Browser 29022 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+Browser 29114 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+open 46505
+frame 1 208740
+frame 4 211049
+frame 6 223169
+frame 7 224241
+frame 8 237371
+frame 9 244488
+Browser 266765 Mutter Files shown
+frame 10 267828
+frame 12 268905
+frame 13 275011
+close 276090
+Browser 280869 Mutter Files closed
+frame 14 283114
+frame 15 284186
+open 294342
+frame 16 342537
+frame 17 343619
+Browser 352744 Mutter Files shown
+frame 19 353747
+frame 20 356830
+close 365939
+Browser 369469 Mutter Files closed
+frame 21 370963

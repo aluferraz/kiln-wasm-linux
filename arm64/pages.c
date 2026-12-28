@@ -42,9 +42,21 @@ static void code_changed(Page *p){
   p->version=generation;
 }
 
+// The execution lock protects this direct-mapped cache of 2 MiB leaves.
+// Retain only table addresses, never translated frames or permissions.
+// prune() invalidates the slot before returning the table to the allocator.
+enum { LEAVES = 256 };
+typedef struct { u64 tag; Table *table; } LeafEntry;
+static LeafEntry leaves[LEAVES];
+static inline LeafEntry *entry_for(u64 va) {
+  u64 tag = va >> 21;
+  return &leaves[(tag ^ (tag >> 8) ^ (tag >> 16)) & (LEAVES - 1)];
+}
 static Table *find_leaf(u64 va, bool create) {
   if (va >= TOP)
     return NULL;
+  LeafEntry *entry = entry_for(va);
+  if (entry->table && entry->tag == va >> 21) return entry->table;
   Table *t = &root;
   for (int shift = 39; shift > 12; shift -= 9) {
     Table **slot = &t->child[(va >> shift) & 511];
@@ -59,6 +71,7 @@ static Table *find_leaf(u64 va, bool create) {
     }
     t = *slot;
   }
+  *entry = (LeafEntry){va >> 21, t};
   return t;
 }
 
@@ -81,6 +94,10 @@ static void prune(Table *t, u64 va, unsigned shift) {
   if (shift > 21)
     prune(*slot, va, shift - 9);
   if (!(*slot)->used) {
+    if (shift == 21) {
+      LeafEntry *entry = entry_for(va);
+      if (entry->table == *slot) entry->table = NULL;
+    }
     free(*slot);
     *slot = NULL;
     t->used--;

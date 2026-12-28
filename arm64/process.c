@@ -13,6 +13,7 @@
 #include <unistd.h>
 
 extern int run_guest(CPU *cpu);
+extern void execution_lock(void), execution_unlock(void);
 static int child(void *ctx) {
   CPU *cpu = ctx;
   if (cpu->x[0] & CLONE_CHILD_SETTID) {
@@ -37,7 +38,13 @@ s64 clone_guest(CPU *cpu) {
     return -ENOSYS;
   if ((flags & CLONE_PIDFD) && (flags & CLONE_PARENT_SETTID))
     return -EINVAL;
-  if (!flush_pages())
+  // The kernel checks for sibling writers only after we enter clone().
+  // Until then a sibling can evict or remap any cached frame during
+  // writeback. Use the same gate as guest stores and mapping changes.
+  execution_lock();
+  bool flushed = flush_pages();
+  execution_unlock();
+  if (!flushed)
     return -EIO;
   size_t size = 1024 * 1024;
   u8 *stack = malloc(size);

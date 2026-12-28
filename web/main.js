@@ -58,7 +58,9 @@ function watchGnome(vm){
         detail.textContent='Open Apps → GNOME log for details. The Linux console remains available.'
         return
       }
-      detail.textContent=stdout.includes('Using Wayland display')?
+      detail.textContent=stdout.includes('GNOME Shell started at')?
+        'GNOME Shell started. Waiting for Mutter to present the desktop.':
+        stdout.includes('Using Wayland display')?
         'Wayland is listening. Waiting for the first GNOME Shell frame.':
         'Linux is ready. Starting the Ubuntu session bus and Mutter.'
     }catch{
@@ -117,7 +119,7 @@ function showGraphics(title){
 let busy = false
 let started
 const params=new URL(location.href).searchParams
-if(el('#profile option[value="ubuntu-gui"]'))el('#profile').add(new Option('Ubuntu ISO · GNOME lab','ubuntu-iso'))
+if(el('#profile option[value="ubuntu-gui"]'))el('#profile').add(new Option('Ubuntu 26.10 · GNOME (experimental)','ubuntu-iso'))
 let isoFile
 function chooseISO(){
   return new Promise(resolve=>{
@@ -219,6 +221,8 @@ function release(){
   closeUbuntu?.();closeUbuntu=null
   ubuntuSurface=null
   el('#gnomeOutput').hidden=true
+  delete el('#gnomeOutput').dataset.windowFrame
+  delete el('#gnomeOutput').dataset.files
   delete el('#gnomeOutput').dataset.frames
   delete el('#gnomeOutput').dataset.draws
   el('#ubuntuCPU').hidden=true
@@ -343,7 +347,7 @@ async function stop() {
 async function boot() {
   const fromISO=profile==='ubuntu-iso'
   if(fromISO && !isoFile){
-    isoFile=await chooseISO()
+    isoFile=params.get('media')==='local'?await chooseISO():true
     if(!isoFile){status('Stopped');return}
   }
   if(network==='direct'&&!consoleIP){
@@ -353,7 +357,7 @@ async function boot() {
   el('#networkNote').hidden=!(standalone && !direct && profile==='chiaki' && network==='offline')
   status('Booting')
   el('#qtSource').hidden=profile!=='chiaki'
-  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-gui':'Ubuntu 26.10 · Desktop',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
+  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-gui':'Ubuntu 26.10 · Desktop','ubuntu-iso':'Ubuntu 26.10 · GNOME',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
@@ -366,12 +370,12 @@ async function boot() {
   showQt.textContent=(profile==='ubuntu-gui'||fromISO)?'Show Ubuntu desktop':'Show Chiaki-ng'
   if(profile==='ubuntu-gui'||fromISO){
     launch.querySelector('strong').textContent='Starting Ubuntu Desktop'
-    detail.textContent=fromISO?'Checking the Ubuntu ISO and starting Wayland…':'Loading the Linux image and starting X11…'
+    detail.textContent=fromISO?'Loading Ubuntu Desktop and starting Wayland…':'Loading the Linux image and starting X11…'
     launch.hidden=false
   }
   if(profile==='chiaki'){
     launch.querySelector('strong').textContent='Opening Chiaki-ng'
-    detail.textContent=fromISO?'Checking the Ubuntu ISO and starting Wayland…':'Loading the Linux image and starting the guest…'
+    detail.textContent='Loading the Linux image and starting the guest…'
     launch.hidden=false
   }
   io=browserIO({target:el('#gpuOutput'),onSerialChange:connected=>pressed('serial',connected)})
@@ -410,7 +414,27 @@ async function boot() {
   if(gnome){
     const input=graphics.device.listen(4293,async stream=>{
       const detach=canvasInput(monitor.canvas,stream)
-      try{await stream.read()}finally{detach()}
+      monitor.canvas.dataset.input='ready'
+      const shortcut=el('#appList [data-gnome-files]')
+      if(shortcut){
+        shortcut.disabled=false
+        shortcut.querySelector('code').textContent='Open Home via GNOME'
+      }
+      try{
+        for(;;){
+          const events=await stream.read()
+          if(!events.length)break
+          for(const code of events){
+            const state={43:'shown',45:'closed'}[code]
+            if(state){
+              monitor.canvas.dataset.windowFrame=monitor.canvas.dataset.frames||'0'
+              monitor.canvas.dataset.files=state
+              el('#scene').textContent=state==='shown'?'GNOME · Files':'GNOME · Wayland'
+              console.info('Mutter Files',state)
+            }
+          }
+        }
+      }finally{delete monitor.canvas.dataset.input;detach()}
     })
     closeDesktop=()=>input.close()
   }else if(profile==='ubuntu-gui'){
@@ -442,9 +466,9 @@ async function boot() {
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
-    args:['kiln.tabs=9','kiln.hardware=1',...(gnome?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
+    args:['kiln.tabs=9','kiln.hardware=1',...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
     memoryMiB:params.has('mem')?Number(params.get('mem')):fromISO?3072:['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
-    storage:params.get('data')==='0'?false:'persistent', profile:fromISO?'ubuntu-gui':profile, cpus,
+    storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     ubuntuISO:fromISO?isoFile:undefined,
     onDownload: ({received,loaded})=>{
       if((fromISO||['ubuntu-gui','chiaki'].includes(profile))&&!machine&&!launch.hidden)
@@ -581,11 +605,15 @@ function launcher(){
   if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
   if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
   if(profile==='ubuntu-iso'||(profile==='ubuntu-gui'&&params.get('gnome')==='1')){
-    const session='runuser -u ubuntu -- env -u LD_LIBRARY_PATH -u VK_DRIVER_FILES -u VK_ICD_FILENAMES '+
-      'XDG_RUNTIME_DIR=/run/user/1000 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus '+
-      'WAYLAND_DISPLAY=wayland-0 XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME GDK_BACKEND=wayland '
-    programs.unshift(['Files · Nautilus',session+'nautilus --new-window /home/ubuntu >/run/files.log 2>&1 &',null,true],
-      ['GNOME log','/run/busybox tail -60 /run/desktop.log'],['Files log','/run/busybox tail -30 /run/files.log'])
+    const display=el('#gnomeOutput')
+    const files=()=>{
+      if(menuReady&&preview.hidden)showQt.click()
+      if(display.dataset.files!=='shown')el('#scene').textContent='GNOME · Opening Files…'
+      display.dispatchEvent(new Event('kiln-files'))
+      display.focus()
+    }
+    programs.unshift(['Files · Nautilus','Open Home via GNOME',null,files],
+      ['GNOME log','/run/busybox tail -60 /run/desktop.log'],['Files log','/run/busybox grep -i nautilus /run/desktop.log'])
   }else if(profile==='ubuntu-gui'){
     const apps=[['Terminal','kiln-terminal'],['Files','xfe /home/ubuntu'],['Text editor','xfwrite'],['Clock','xclock'],['Calculator','xcalc']]
     programs.unshift(...apps.map(([label,cmd])=>[label,'runuser -u ubuntu -- env -u LD_LIBRARY_PATH '+cmd+' &',null,true]))
@@ -605,12 +633,17 @@ function launcher(){
       const label=document.createElement('span'),detail=document.createElement('code')
       label.textContent=title;detail.textContent=cmd
       button.append(label,detail)
+      if(typeof gui==='function'&&!el('#gnomeOutput').dataset.input){
+        button.dataset.gnomeFiles=''
+        button.disabled=true
+        detail.textContent='Waiting for Wayland'
+      }
       button.onclick=()=>{
         dialog.close()
         if(distro){
           el('#profile').value=distro
           el('#profile').dispatchEvent(new Event('change'))
-        }else if(gui){
+        }else if(typeof gui==='function'){gui()}else if(gui){
           if(preview.hidden && menuReady)showQt.click()
           tabs.write(cmd+'\r')
           desktopCanvas().focus()

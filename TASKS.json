@@ -633,9 +633,71 @@
         "ubuntu-media",
         "gnome-gpu"
       ],
-      "status": "blocked",
+      "status": "partial",
       "accept": "R29 Ubuntu Shell frame, virtual input and Nautilus latency under Kiln",
-      "verified": "Wayland, logind UID, GPU panel and clock. Multithreaded fork rejected by arch/wasm. Nautilus process observed without a usable window."
+      "verified": "Real Nautilus windows shown and closed twice with Ctrl+W. GNOME panel and input visible. Startup and interaction exceed targets. Multithreaded private fork unavailable."
+    },
+    {
+      "id": "ubuntu-stream",
+      "owner": "root",
+      "depends": [
+        "ubuntu-media"
+      ],
+      "status": "done",
+      "accept": "R30 Automatic hashed media, parallel loading, corruption rejection and overlay reload",
+      "verified": "Tailscale test fetched 40 chunks during persistence check. Corrupted first chunk rejected after 3 attempts."
+    },
+    {
+      "id": "arm64-batches",
+      "owner": "jitperf",
+      "depends": [
+        "ubuntu-media"
+      ],
+      "status": "done",
+      "accept": "R31 Batch successor compilation, retain JIT-only operation, lower command latency",
+      "verified": "JIT tests and four Debian ARM64 benchmarks passed."
+    },
+    {
+      "id": "fair-gate",
+      "owner": "spawnfix",
+      "depends": [
+        "arm64-batches"
+      ],
+      "status": "done",
+      "accept": "Avoid starving a clone caller under continuous page writes",
+      "verified": "Dirty writer, clone rejection and thread TLS regression passed."
+    },
+    {
+      "id": "session-activation",
+      "owner": "gnomesession",
+      "depends": [
+        "ubuntu-media"
+      ],
+      "status": "done",
+      "accept": "Start D-Bus, logind, PolicyKit and UPower and support Nautilus activation",
+      "verified": "Two native window open/close cycles. Browser FileManager1 activation and close events."
+    },
+    {
+      "id": "files-latency",
+      "owner": "root",
+      "depends": [
+        "session-activation",
+        "arm64-batches",
+        "fair-gate"
+      ],
+      "status": "partial",
+      "accept": "R31 GNOME second frame under 30s, Files open under 2s and close under 1s twice",
+      "verified": "Tailnet visual test captured both cycles. Panel 185.786 s. Open 42.810 and 16.893 s, close 13.083 and 4.672 s. Performance gate failed."
+    },
+    {
+      "id": "wasm-fork",
+      "owner": "root",
+      "depends": [
+        "fair-gate"
+      ],
+      "status": "blocked",
+      "accept": "Coherent memory snapshots across live worker threads with safe child runtime state, loader sandbox and desktop icon tests",
+      "verified": "Kernel rejects private clones with siblings. Wasm libc omits fork. No permission checks removed."
     }
   ]
 }

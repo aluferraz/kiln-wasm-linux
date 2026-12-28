@@ -1,0 +1,220 @@
+TAP version 13
+# Subtest: guest image negotiates gzip without changing the decoded bytes
+ok 1 - guest image negotiates gzip without changing the decoded bytes
+  ---
+  duration_ms: 69.248417
+  type: 'test'
+  ...
+# Subtest: Direct Sockets requires Chrome IWA and one exact private address
+ok 2 - Direct Sockets requires Chrome IWA and one exact private address
+  ---
+  duration_ms: 1.777583
+  type: 'test'
+  ...
+# Subtest: connected console UDP wraps messages and enforces the guest MTU
+ok 3 - connected console UDP wraps messages and enforces the guest MTU
+  ---
+  duration_ms: 2.757083
+  type: 'test'
+  ...
+# Subtest: TCP reads continue after guest FIN and host shutdown cancels reads
+ok 4 - TCP reads continue after guest FIN and host shutdown cancels reads
+  ---
+  duration_ms: 0.453917
+  type: 'test'
+  ...
+# Subtest: abort during open releases late sockets and failed opens propagate
+ok 5 - abort during open releases late sockets and failed opens propagate
+  ---
+  duration_ms: 0.52425
+  type: 'test'
+  ...
+# Subtest: reject local, metadata, special-use and noncanonical addresses before socket creation
+ok 6 - reject local, metadata, special-use and noncanonical addresses before socket creation
+  ---
+  duration_ms: 2.658667
+  type: 'test'
+  ...
+# Subtest: relay requires exact origin and a named Tailscale identity for remote clients
+ok 7 - relay requires exact origin and a named Tailscale identity for remote clients
+  ---
+  duration_ms: 0.101542
+  type: 'test'
+  ...
+# Subtest: relay refuses cross-origin upgrades, validates loopback targets, and survives bad input
+ok 8 - relay refuses cross-origin upgrades, validates loopback targets, and survives bad input
+  ---
+  duration_ms: 12.7105
+  type: 'test'
+  ...
+# Subtest: DHCP acknowledges the guest reservation only
+ok 9 - DHCP acknowledges the guest reservation only
+  ---
+  duration_ms: 0.294
+  type: 'test'
+  ...
+# Subtest: UDP and TCP apply the same destination filters before contacting the host
+ok 10 - UDP and TCP apply the same destination filters before contacting the host
+  ---
+  duration_ms: 0.628125
+  type: 'test'
+  ...
+# Subtest: Wisp endpoints reject insecure remote, credential-bearing or malformed URLs
+ok 11 - Wisp endpoints reject insecure remote, credential-bearing or malformed URLs
+  ---
+  duration_ms: 11.115541
+  type: 'test'
+  ...
+# Subtest: console access requires explicitly configured private IPs and Chiaki ports
+ok 12 - console access requires explicitly configured private IPs and Chiaki ports
+  ---
+  duration_ms: 0.493958
+  type: 'test'
+  ...
+# Subtest: console list requires a named Tailscale user and same-origin request
+ok 13 - console list requires a named Tailscale user and same-origin request
+  ---
+  duration_ms: 0.215667
+  type: 'test'
+  ...
+# Subtest: only authenticated relay flows get the console exception, independent of guest fields
+ok 14 - only authenticated relay flows get the console exception, independent of guest fields
+  ---
+  duration_ms: 10.051542
+  type: 'test'
+  ...
+# Subtest: no network by default, forwards explicitly gated
+ok 15 - no network by default, forwards explicitly gated
+  ---
+  duration_ms: 2307.904542
+  type: 'test'
+  ...
+# Subtest: Linux DHCP, guest HTTP, stream connection, localhost forwarding and cleanup
+ok 16 - Linux DHCP, guest HTTP, stream connection, localhost forwarding and cleanup
+  ---
+  duration_ms: 2584.0625
+  type: 'test'
+  ...
+# Subtest: CLI delayed console chunks, safe-mode argument, and literal --run stdin
+ok 17 - CLI delayed console chunks, safe-mode argument, and literal --run stdin
+  ---
+  duration_ms: 5251.224917
+  type: 'test'
+  ...
+# Subtest: discovery replies preserve source IP and port for both forms of broadcast
+ok 18 - discovery replies preserve source IP and port for both forms of broadcast
+  ---
+  duration_ms: 1.714041
+  type: 'test'
+  ...
+# Subtest: no broadcast wake, arbitrary datagrams or guest-local forwarding
+ok 19 - no broadcast wake, arbitrary datagrams or guest-local forwarding
+  ---
+  duration_ms: 0.2025
+  type: 'test'
+  ...
+# Subtest: memory tree isolates byte storage and rejects invalid paths and cycles
+ok 20 - memory tree isolates byte storage and rejects invalid paths and cycles
+  ---
+  duration_ms: 1.264084
+  type: 'test'
+  ...
+# Subtest: boot 9P mappings preserve interactive hvc0 and support independent SDK commands
+ok 21 - boot 9P mappings preserve interactive hvc0 and support independent SDK commands
+  ---
+  duration_ms: 3078.759667
+  type: 'test'
+  ...
+# Subtest: runtime mount, read-only server enforcement, channel reuse and path checks
+ok 22 - runtime mount, read-only server enforcement, channel reuse and path checks
+  ---
+  duration_ms: 3578.221167
+  type: 'test'
+  ...
+# Subtest: virtio-gpu presents writes to the Linux framebuffer across page boundaries
+ok 23 - virtio-gpu presents writes to the Linux framebuffer across page boundaries
+  ---
+  duration_ms: 2939.752208
+  type: 'test'
+  ...
+# Subtest: Wasm guest binary file helpers preserve permissions and literal paths
+ok 24 - Wasm guest binary file helpers preserve permissions and literal paths
+  ---
+  duration_ms: 3766.737167
+  type: 'test'
+  ...
+# Subtest: virtiofs read/write, host-side read-only enforcement and containment
+ok 25 - virtiofs read/write, host-side read-only enforcement and containment
+  ---
+  duration_ms: 3165.8815
+  type: 'test'
+  ...
+# Subtest: invalid, overlapping and reserved shares fail before boot
+ok 26 - invalid, overlapping and reserved shares fail before boot
+  ---
+  duration_ms: 4.140334
+  type: 'test'
+  ...
+# Subtest: offline Wasm CLI separates binary streams, status and cwd
+ok 27 - offline Wasm CLI separates binary streams, status and cwd
+  ---
+  duration_ms: 2358.06925
+  type: 'test'
+  ...
+# Subtest: interactive delayed input and Ctrl-] shutdown
+ok 28 - interactive delayed input and Ctrl-] shutdown
+  ---
+  duration_ms: 5424.997125
+  type: 'test'
+  ...
+# Subtest: deadline, failure to launch and signal statuses
+ok 29 - deadline, failure to launch and signal statuses
+  ---
+  duration_ms: 7740.730959
+  type: 'test'
+  ...
+# Subtest: commands share one guest, preserve bytes and keep argv literal
+ok 30 - commands share one guest, preserve bytes and keep argv literal
+  ---
+  duration_ms: 2696.985625
+  type: 'test'
+  ...
+# Subtest: identical observations, sanitized differences and missing executable
+ok 31 - identical observations, sanitized differences and missing executable
+  ---
+  duration_ms: 1023.713667
+  type: 'test'
+  ...
+# Subtest: benchmark validates output and excludes warmup from measurements
+ok 32 - benchmark validates output and excludes warmup from measurements
+  ---
+  duration_ms: 332.125584
+  type: 'test'
+  ...
+# Subtest: runner preserves output and distinguishes harness failures from CLI status
+ok 33 - runner preserves output and distinguishes harness failures from CLI status
+  ---
+  duration_ms: 97.810584
+  type: 'test'
+  ...
+# Subtest: alpine ARM64 shell and persistent root
+ok 34 - alpine ARM64 shell and persistent root
+  ---
+  duration_ms: 12441.911292
+  type: 'test'
+  ...
+# Subtest: debian ARM64 shell and persistent root
+ok 35 - debian ARM64 shell and persistent root
+  ---
+  duration_ms: 11836.372
+  type: 'test'
+  ...
+1..35
+# tests 35
+# suites 0
+# pass 35
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71674.452375

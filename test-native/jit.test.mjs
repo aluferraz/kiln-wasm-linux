@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {createKernel} from '../native.mjs'
-import {emitBlock} from '../web/recompiler.js'
+import {compiler,emitBlock} from '../web/recompiler.js'
 
 test('runtime requires a block compiler, with no fallback entry point',async()=>{
   const bytes=await readFile(new URL('../build/extra/usr/bin/a64',import.meta.url))
@@ -70,7 +70,6 @@ test('generated add/sub flags match signed and unsigned arithmetic on boundaries
 })
 
 test('grouped Wasm blocks retain PC and relocate helper indices across LEB boundaries',async()=>{
-  const {compiler}=await import('../web/recompiler.js')
   const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
   const view=new DataView(memory.buffer)
   let next=0, actual=[]
@@ -79,9 +78,10 @@ test('grouped Wasm blocks retain PC and relocate helper indices across LEB bound
     __indirect_function_table:{get:id=>(cpu,ins)=>{actual.push(id);return 0}}
   }
   const run=compiler(memory,()=>({exports}))
-  // Two helper calls per block, 256 distinct imported functions in one group.
+  // The first 128 blocks become a single compacted module once the
+  // next 128 displace them. Each contributes two distinct helpers.
   new Uint32Array(memory.buffer,1024,2).set([0xf9400020,0xf9400421])
-  for(let i=0;i<128;i++){
+  for(let i=0;i<256;i++){
     view.setBigUint64(248,BigInt(i*8),true)
     assert.equal(run(0,i+1,1024,2,2),2)
   }
@@ -91,4 +91,38 @@ test('grouped Wasm blocks retain PC and relocate helper indices across LEB bound
     assert.equal(view.getBigUint64(248,true),BigInt(i*8+8))
   }
   assert.deepEqual(actual,Array.from({length:256},(_,i)=>i))
+})
+
+test('same-page successors compile together and are checked before execution',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const view=new DataView(memory.buffer)
+  const page=new Uint32Array(memory.buffer,65536-4096)
+  const lowered=[],executed=[]
+  const exports={
+    kiln_lower:ins=>{lowered.push(ins);return ins},
+    __indirect_function_table:{get:id=>()=>{executed.push(id);return 0}}
+  }
+  const run=compiler(memory,()=>({exports}))
+  const base=0xaaaa12345000n
+  function enter(index,key,size,budget=size){
+    view.setBigUint64(248,base+BigInt(index*4),true)
+    return run(0,key,page.byteOffset+index*4,64|size,budget)
+  }
+  // CBZ W0,+12, then two paths ending in RET or the page boundary.
+  page.set([0x34000060,0xf9400020,0xd65f03c0,0xf9400421,0xf9400822],1019)
+  assert.equal(enter(1019,1,1),1)
+  assert.deepEqual(lowered,[0xf9400020,0xf9400421,0xf9400822])
+  assert.deepEqual(executed,[])
+  assert.equal(view.getBigUint64(248,true),base+4088n)
+  assert.equal(enter(1022,2,2),2)
+  assert.equal(lowered.length,3)
+  assert.deepEqual(executed,[0xf9400421,0xf9400822])
+  assert.equal(view.getBigUint64(248,true),base+4096n)
+  // A budget truncation or code modification must miss the speculative entry.
+  assert.equal(enter(1022,3,1),1)
+  assert.deepEqual(executed.slice(2),[0xf9400421])
+  page[1020]=0xf9400c23
+  assert.equal(enter(1020,4,2),2)
+  assert.equal(executed.at(-1),0xf9400c23)
+  assert.throws(()=>enter(1023,5,2),/crosses page/)
 })

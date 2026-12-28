@@ -31,7 +31,7 @@ test('ARM64 working set exceeds the page cache and survives fork',{timeout:60000
   const vm=await createKernel({tty:false})
   t.after(()=>vm.stop())
   const maps=await vm.exec('/opt/arm64/busybox',['cat','/proc/self/maps'])
-  assert.match(maps.stdout,/30000000-50000000 rw-p/)
+  assert.match(maps.stdout,/30000000-70000000 rw-p/)
   const result=await vm.exec('/opt/arm64/mmcheck')
   assert.equal(result.exitCode,0,result.stderr)
   assert.match(result.stdout,/demand paging, eviction and fork isolation passed/)

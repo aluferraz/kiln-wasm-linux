@@ -1,0 +1,114 @@
+shell ms 2868
+30197 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+30305 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+30367 Mutter texture limit 16384
+33930 Mutter texture limit 16384
+42897 Mutter texture limit 16384
+117243 Mutter texture limit 16384
+117244 Mutter texture limit 16384
+117249 Mutter texture limit 16384
+183216 Mutter texture limit 16384
+183275 Mutter texture limit 16384
+183334 Mutter texture limit 16384
+183372 Mutter texture limit 16384
+183382 Mutter texture limit 16384
+183397 Mutter texture limit 16384
+183437 Mutter texture limit 16384
+183450 Mutter texture limit 16384
+183531 Mutter texture limit 16384
+183552 Mutter texture limit 16384
+183557 Mutter texture limit 16384
+183573 Mutter texture limit 16384
+183576 Mutter texture limit 16384
+183742 Mutter texture limit 16384
+183758 Mutter texture limit 16384
+183767 Mutter texture limit 16384
+183775 Mutter texture limit 16384
+183781 Mutter texture limit 16384
+183789 Mutter texture limit 16384
+185695 Mutter texture limit 16384
+185706 Mutter texture limit 16384
+185713 Mutter texture limit 16384
+185718 Mutter texture limit 16384
+185723 Mutter texture limit 16384
+second frame ms 185786 { input: 'ready', frames: '2', draws: '29' }
+186043 Mutter texture limit 16384
+186063 Mutter texture limit 16384
+186069 Mutter texture limit 16384
+186075 Mutter texture limit 16384
+186081 Mutter texture limit 16384
+196180 Mutter texture limit 16384
+196212 Mutter texture limit 16384
+196220 Mutter texture limit 16384
+196225 Mutter texture limit 16384
+196229 Mutter texture limit 16384
+196236 Mutter texture limit 16384
+196239 Mutter texture limit 16384
+196294 Mutter texture limit 16384
+196303 Mutter texture limit 16384
+196310 Mutter texture limit 16384
+196316 Mutter texture limit 16384
+196322 Mutter texture limit 16384
+206864 Mutter texture limit 16384
+216388 Mutter texture limit 16384
+222292 Mutter texture limit 16384
+227783 Mutter Files shown
+227974 Mutter texture limit 16384
+227994 Mutter texture limit 16384
+shown ms 42810 {
+  input: 'ready',
+  frames: '10',
+  draws: '141',
+  windowFrame: '8',
+  files: 'shown'
+}
+231843 Mutter texture limit 16384
+240621 Mutter Files closed
+241728 Mutter texture limit 16384
+closed ms 13083 {
+  input: 'ready',
+  frames: '11',
+  draws: '145',
+  windowFrame: '10',
+  files: 'closed'
+}
+250151 Mutter texture limit 16384
+252582 Mutter texture limit 16384
+258288 Mutter Files shown
+258511 Mutter texture limit 16384
+shown ms 16893 {
+  input: 'ready',
+  frames: '14',
+  draws: '157',
+  windowFrame: '12',
+  files: 'shown'
+}
+263152 Mutter Files closed
+263536 Mutter texture limit 16384
+closed ms 4672 {
+  input: 'ready',
+  frames: '16',
+  draws: '164',
+  windowFrame: '15',
+  files: 'closed'
+}
+{
+  panel: 185786,
+  results: [ { open: 42810, close: 13083 }, { open: 16893, close: 4672 } ],
+  errors: []
+}
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+    at userspace/gnome/files.mjs:76:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v22.22.3

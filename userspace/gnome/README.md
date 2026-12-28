@@ -9,3 +9,9 @@ The launcher starts the system and session buses and logind, then runs the compo
 The Linux guest created a Wayland socket and an Apple Metal-backed browser context. A four-CPU run then reported a kernel RCU stall. A one-CPU run reached the notification and screencast services but did not deliver a shell frame. A standalone guest EGL probe validates rendering, not GNOME readiness. Check /run/desktop.log and browser diagnostics when debugging.
 
 On the ISO profile, the one-CPU and two-CPU Chrome runs both reached a partial shell panel and clock. Wallpaper decoding failed at multithreaded fork, icons were missing, and neither run established a usable desktop. Use the desktop log and the frame counter in the scene title to distinguish startup from interactive use.
+
+## Files and startup diagnostics
+
+The [automatic ISO profile](../canonical/README.md) starts GNOME Shell 51, logind, D-Bus and installed PolicyKit and UPower services directly. It has no GDM session or user service manager. The transient Dconf profile preserves user values while disabling desktop icon extensions, animations and selected background features. The session skips calendar, portal and indexer activation. The Files shortcut issues an asynchronous FileManager1 ShowFolders call in the guest. The launcher starts the Nautilus service when the Wayland socket appears. A GApplication hook holds the service for five minutes during startup and requests five minutes of inactivity time after the last window closes. Quit still exits the process. The guest uses temporary session files in /run.
+
+The native test `sh userspace/gnome/test-session.sh` checks D-Bus service ownership, file manager registration and two shown/unmanaged pairs through the GNOME input bridge. Run `node userspace/gnome/files.mjs` for browser testing. This test distinguishes presentation from process creation. It is intentionally strict and will fail when the desktop is slow.

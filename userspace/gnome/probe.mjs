@@ -8,7 +8,8 @@ try{
   const p=await browser.newPage({viewport:{width:1420,height:910}})
   const url=new URL('/',process.env.KILN_URL||'http://127.0.0.1:4173/')
   url.search='distro=ubuntu-gui&data=0&mem=3072&gnome=1&net=0'
-  if(process.env.KILN_ISO)url.searchParams.set('distro','ubuntu-iso')
+  url.searchParams.set('distro','ubuntu-iso')
+  if(process.env.KILN_ISO)url.searchParams.set('media','local')
   url.searchParams.set('cpus',process.env.KILN_CPUS||'1')
   const start=Date.now()
   p.on('console',m=>{if(m.text().startsWith('Mutter'))console.log(m.text().slice(0,300))})

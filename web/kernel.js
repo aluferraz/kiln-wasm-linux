@@ -15,6 +15,11 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
   if ((!globalThis.crossOriginIsolated && !isAndroid()) || typeof SharedArrayBuffer === 'undefined') {
     throw Error('Shared memory is unavailable. Use localhost or HTTPS with COOP and COEP headers.')
   }
+  if(profile==='ubuntu-iso'){
+    profile='ubuntu-gui'
+    ubuntuISO=ubuntuISO||true
+    memoryMiB??=3072
+  }
   const distro = distributions.includes(profile)
   if (!distro && !['base','dev'].includes(profile)) throw RangeError('Invalid profile')
   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 8) throw RangeError('Expected 1–8 CPUs')

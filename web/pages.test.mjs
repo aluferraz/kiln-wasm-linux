@@ -9,7 +9,7 @@ import {join,extname} from 'node:path'
 const root=fileURLToPath(new URL(process.argv.includes('--candidate')?'pages-candidate/':'pages/',import.meta.url))
 const files=new Set(await readdir(root,{recursive:true}))
 const rules=await readFile(join(root,'_headers'),'utf8')
-const headers=Object.fromEntries(rules.split('/guest/chunks/')[0].trim().split('\n').slice(1).map(line=>line.trim().split(': ')))
+const headers=Object.fromEntries(rules.split('/ubuntu/chunks/')[0].trim().split('\n').slice(1).map(line=>line.trim().split(': ')))
 const types={'.js':'text/javascript','.css':'text/css','.wasm':'application/wasm','.html':'text/html','.svg':'image/svg+xml'}
 let active=0,peak=0,bytes=0,count=0
 const missing=[]

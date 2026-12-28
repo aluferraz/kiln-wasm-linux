@@ -1,7 +1,39 @@
+#define _GNU_SOURCE
+#include <errno.h>
 #include <pthread.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdatomic.h>
 #include <stdint.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+// Keep evicting dirty pages without voluntary yields. A worker that
+// immediately retakes the execution gate can otherwise starve clone().
+static volatile unsigned char pages[384][4096];
+static _Atomic int started, stop;
+static void *writer(void *unused){
+  do {
+    for(unsigned i=0;i<384;i++)pages[i][0]++;
+    atomic_store(&started,1);
+  } while(!atomic_load(&stop));
+  return NULL;
+}
+static int check_clone(void){
+  pthread_t t;
+  if(pthread_create(&t,NULL,writer,NULL))return 1;
+  while(!atomic_load(&started))sched_yield();
+  for(int i=0;i<8;i++){
+    long pid=syscall(SYS_clone,SIGCHLD,0,0,0,0);
+    if(!pid)_exit(1);
+    if(pid!=-1||errno!=EOPNOTSUPP)return 1;
+  }
+  atomic_store(&stop,1);
+  if(pthread_join(t,NULL))return 1;
+  for(unsigned i=1;i<384;i++)if(pages[i][0]!=pages[0][0])return 1;
+  return 0;
+}
+
 static _Atomic int total;
 static _Thread_local int value;
 static pthread_mutex_t mutex=PTHREAD_MUTEX_INITIALIZER;
@@ -27,6 +59,7 @@ static void *worker(void *ptr){
   return (void*)(intptr_t)(value*3);
 }
 int main(void){
+  if(check_clone())return 4;
   pthread_t a,b;
   value=99;
   if(pthread_create(&a,0,worker,(void*)7)||pthread_create(&b,0,worker,(void*)8))return 2;

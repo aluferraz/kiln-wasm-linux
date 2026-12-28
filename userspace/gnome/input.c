@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdint.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/socket.h>
@@ -25,8 +26,46 @@ extern unsigned g_unix_fd_add(int, unsigned, int (*)(int, unsigned, void *), voi
 
 static void *pointer, *keyboard;
 
+// Run the same session-bus action as a desktop shortcut. The browser
+// supplies no path, command, arguments or environment to this operation.
+extern void *g_bus_get_sync(int, void *, void **);
+extern void *g_variant_new(const char *, ...);
+extern void g_dbus_connection_call(void *, const char *, const char *, const char *,
+                                   const char *, void *, const void *, int, int,
+                                   void *, void (*)(void *,void *,void *), void *);
+extern void *g_dbus_connection_call_finish(void *, void *, void **);
+extern void g_variant_unref(void *);
+extern void g_error_free(void *);
+static int opening;
+static void opened(void *bus, void *result, void *data) {
+    (void)data;
+    void *error = NULL;
+    void *reply = g_dbus_connection_call_finish(bus, result, &error);
+    opening = 0;
+    if (reply) g_variant_unref(reply);
+    if (error) {
+        fputs("Nautilus ShowFolders failed on the session bus\n", stderr);
+        g_error_free(error);
+    }
+}
+static void open_files(void) {
+    if (opening) return;
+    void *bus = g_bus_get_sync(2, NULL, NULL); // G_BUS_TYPE_SESSION
+    if (!bus) {
+        fputs("Nautilus session bus unavailable\n", stderr);
+        return;
+    }
+    opening = 1;
+    const char *uris[] = {"file:///home/ubuntu", NULL};
+    g_dbus_connection_call(bus, "org.freedesktop.FileManager1", "/org/freedesktop/FileManager1",
+                           "org.freedesktop.FileManager1", "ShowFolders",
+                           g_variant_new("(^ass)", uris, ""), NULL, 0, 300000, NULL, opened, NULL);
+    g_object_unref(bus);
+}
+
 static void forward(unsigned op, unsigned a, unsigned b) {
     int64_t t = g_get_monotonic_time();
+    if (op == 4 && !a && !b) open_files();
     if (op == 1 && a < 16384 && b < 16384)
         clutter_virtual_input_device_notify_absolute_motion(pointer, t, a, b);
     if (op == 2 && a >= 1 && a <= 3 && b <= 1)
@@ -37,8 +76,41 @@ static void forward(unsigned op, unsigned a, unsigned b) {
         clutter_virtual_input_device_notify_keyval(keyboard, t, a, b);
 }
 
-// The GLib main loop owns both devices. Keep partial LE u32 triples
-// across callbacks and yield to the compositor between batches.
+// Report window lifecycle from Mutter, independently of process startup.
+// Only a one-byte event goes back. Never forward window titles or paths.
+extern void *meta_context_get_display(void *);
+extern const char *meta_window_get_gtk_application_id(void *);
+extern const char *meta_window_get_wm_class(void *);
+extern unsigned long g_signal_connect_data(void *, const char *, void (*)(void),
+                                            void *, void (*)(void *, void *), int);
+static int channel = -1;
+static void window_event(char event) {
+    fprintf(stderr, "Nautilus window %c\n", event);
+    if (channel >= 0) send(channel, &event, 1, MSG_NOSIGNAL | MSG_DONTWAIT);
+}
+static void unmanaged(void *window, void *data) {
+    (void)window; (void)data;
+    window_event('-');
+}
+static void shown(void *window, void *data) {
+    (void)data;
+    const char *app = meta_window_get_gtk_application_id(window);
+    const char *name = meta_window_get_wm_class(window);
+#ifdef KILN_INPUT_TEST
+    fprintf(stderr, "window mapped %s %s\n", app ? app : "-", name ? name : "-");
+#endif
+    if ((app && !strcmp(app, "org.gnome.Nautilus")) ||
+        (name && (!strcmp(name, "org.gnome.Nautilus") || !strcasecmp(name, "nautilus")))) {
+        g_signal_connect_data(window, "unmanaged", (void (*)(void))unmanaged, NULL, NULL, 0);
+        window_event('+');
+    }
+}
+static void created(void *display, void *window, void *data) {
+    (void)display; (void)data;
+    g_signal_connect_data(window, "shown", (void (*)(void))shown, NULL, NULL, 0);
+}
+// Keep partial LE u32 triples across callbacks. Yield to the GLib
+// compositor loop between input batches.
 static int receive(int fd, unsigned condition, void *data) {
     (void)condition;
     (void)data;
@@ -48,6 +120,7 @@ static int receive(int fd, unsigned condition, void *data) {
         ssize_t n = read(fd, (char *)msg + have, sizeof msg - have);
         if (n < 0 && (errno == EAGAIN || errno == EINTR)) return 1;
         if (n <= 0) {
+            channel = -1;
             close(fd);
             g_object_unref(pointer);
             g_object_unref(keyboard);
@@ -95,6 +168,9 @@ int meta_context_start(void *context, void **error) {
         fputs("GNOME virtual devices unavailable\n", stderr);
         return 1;
     }
+    channel = fd;
+    void *display = meta_context_get_display(context);
+    if (display) g_signal_connect_data(display, "window-created", (void (*)(void))created, NULL, NULL, 0);
     g_unix_fd_add(fd, 1 | 8 | 16, receive, NULL); // G_IO_IN | G_IO_ERR | G_IO_HUP
     fputs("GNOME canvas input ready\n", stderr);
     return 1;

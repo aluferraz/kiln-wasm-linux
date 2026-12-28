@@ -195,7 +195,28 @@ static void capacity(void) {
     assert(unmap_pages(2*PAGE, size)==0);
 }
 
+// These two 2 MiB regions collide in the leaf cache. Remapping or
+// pruning one must never expose the other's contents or permissions.
+static void leaf_collision(void) {
+    const u64 a=PAGE, b=(257ULL<<21)+PAGE;
+    for(unsigned i=0;i<32;i++){
+        assert(map_pages(a,PAGE,R|W));
+        assert(map_pages(b,PAGE,R|W));
+        u64 v;
+        assert(mem_read(&cpu,a,8,&v)&&v==0);
+        assert(mem_write(&cpu,a,8,11));
+        assert(mem_write(&cpu,b,8,19));
+        assert(mem_read(&cpu,a,8,&v)&&v==11);
+        assert(unmap_pages(b,PAGE)==0);
+        assert(!mem_host_ptr(&cpu,b,8,ACC_READ));
+        assert(mem_read(&cpu,a,8,&v)&&v==11);
+        assert(unmap_pages(a,PAGE)==0);
+        assert(!mem_host_ptr(&cpu,a,8,ACC_READ));
+    }
+}
+
 int main(void) {
+    leaf_collision();
     boundaries();
     discard();
     permissions();

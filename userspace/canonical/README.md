@@ -1,23 +1,26 @@
-# Ubuntu Desktop installation media in Kiln
+# Ubuntu Desktop in Kiln
 
-Experimental. Kiln boots its own Linux WebAssembly kernel and uses Canonical's Ubuntu Desktop 26.10 ARM64 file systems for userspace. It does not run the ISO bootloader, installer, Canonical kernel or GDM. The profile never substitutes another window manager for GNOME. The system console is usable while GNOME starts. A working GNOME session is still unverified.
+Open `/?distro=ubuntu-iso`. Kiln automatically fetches signed-release filesystem content as 2 MiB chunks from the site. It checks every requested chunk against the bundled SHA-256 index. The normal path never needs the ISO on the browsing device. Add `&media=local` to choose an existing [26.10 ARM64 ISO](https://cdimage.ubuntu.com/releases/26.10/release/ubuntu-26.10-desktop-arm64.iso) instead.
 
-## Run
+Kiln boots its own Wasm Linux kernel with Canonical's two unmodified Ubuntu Desktop 26.10 ARM64 SquashFS layers. It skips the bootloader, installer and GDM. Writes land on a separate overlay on the shared 128 MiB ext4 disk. Use `&data=0` for a disposable guest or `&safe=1` for recovery. This disk is too small for large package installs.
 
-After the normal Kiln build, run `sh userspace/canonical/fetch.sh` from the repository. The script needs curl, GnuPG, gpgv and shasum. It verifies the signed release checksums and the complete ISO. Alternatively download [Canonical's ARM64 desktop image](https://cdimage.ubuntu.com/releases/26.10/release/ubuntu-26.10-desktop-arm64.iso). The exact release matters. The checked-in index can be regenerated with `node userspace/canonical/index.mjs`.
+GNOME remains experimental. Startup can take minutes. The launcher starts logind and D-Bus directly and uses the locked ubuntu account with UID 1000. Apps → GNOME log and Files log display diagnostic output. Apps → Files launches Nautilus on the session bus and Wayland display. GNOME Shell uses Kiln's surfaceless EGL device backed by browser WebGL 2. The GTK launcher skips Vulkan probing and selects Kiln's EGL library. This device lacks Wayland window surfaces, so GTK can fall back to CPU rasterization. Displaying a window through Mutter does not establish accelerated GTK rendering.
 
-Start the Kiln site and open `/?distro=ubuntu-iso`. Select `build/canonical/ubuntu-26.10-desktop-arm64.iso` on the browsing device. Reloading requires selecting the ISO again. The site reads the file locally, checking each 2 MiB extent touched against the pinned index. Unused ISO regions are never read by the browser. The two SquashFS layers remain read-only. Writes go to a separate directory on Kiln's shared 128 MiB ext4 disk. Use `&data=0` for a disposable guest or `&safe=1` for recovery. This disk is too small for large package installs.
+The session defaults omit animations, optional desktop extensions, search indexing, mount monitoring, calendar, desktop portals and screen recording. Dconf preferences saved by the user have priority. The CPU default follows browser concurrency up to two for this profile. Explicit overrides still work.
 
-Kiln sets up an account with UID 1000 and a locked password, starts D-Bus and logind directly, and requests GNOME Shell in Ubuntu mode using a headless Wayland virtual monitor. The login and desktop services differ from a normal installation. The guest has no screen recording backend. Apps → GNOME log shows startup errors. The CPU default follows browser concurrency up to two for this profile. Explicit overrides still work. GNOME startup is heavy even on an M3 Max.
+## Build and test
 
-## Validation
+The web asset build runs `node userspace/canonical/stage.mjs` automatically. The first build downloads the 4.6 GB image to build/canonical and verifies its complete digest and signed release list with curl, shasum, GnuPG and gpgv. Each build checks the layer extents against web/public/ubuntu-26.10.json. Regenerate this index only from the pinned ISO with `node userspace/canonical/index.mjs`. The site needs approximately 4.1 GB for Ubuntu content. Deploy the ubuntu/chunks directory alongside the JSON index. The raw ISO stays outside the site. Check package licensing and source obligations before public redistribution.
 
-Run these from the project root with an existing local server and the verified ISO. The first test uses a temporary browser context and verifies persistence. The second uses Vite and checks ISO corruption handling, the overlay, GNOME and Nautilus executables, and an independent EGL draw. Only the final test requires an actual compositor draw. Its screenshot needs manual review for shell readiness.
+Run from the repository root with the local Kiln site running. The Files test waits for Mutter window events, compositor frames and Ctrl+W closure. It checks two cycles and enforces experimental targets of 30 seconds to the second frame, 2 seconds to open Files and 1 second to close it. Inspect screenshots in build/gnome-files. A successful EGL test alone establishes only driver functionality.
 
 ```sh
 export KILN_URL=http://127.0.0.1:4173/
-export KILN_ISO="$PWD/build/canonical/ubuntu-26.10-desktop-arm64.iso"
 node userspace/canonical/test.mjs
-node web/surfaceless.test.mjs
+node web/monitor-shader.test.mjs
+KILN_ISO="$PWD/build/canonical/ubuntu-26.10-desktop-arm64.iso" node web/surfaceless.test.mjs
 node userspace/gnome/probe.mjs
+node userspace/gnome/files.mjs
 ```
+
+Additional checks from the project root include `node userspace/canonical/integrity.mjs` for a corrupted server response and `node tools/desktop-bench.mjs` for four Debian ARM64 workloads. The Files test also compares the central image area before, during and after each window. This check is intended for the disposable stock home directory, not a customized or already occupied desktop.

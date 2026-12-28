@@ -1,0 +1,4 @@
+{"file":"/usr/bin/id","samples":[781,755,888,813,748],"medianMs":781}
+{"file":"/usr/bin/seq","samples":[676,707,735,633,629],"medianMs":676}
+{"file":"/usr/bin/dpkg-query","samples":[1219,1227,1211,1196,1238],"medianMs":1219}
+{"file":"/usr/bin/sha256sum","samples":[862,809,810,814,816],"medianMs":814}

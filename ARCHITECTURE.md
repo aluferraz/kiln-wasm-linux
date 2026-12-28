@@ -57,3 +57,9 @@ The Ubuntu X11 guest uses XComposite manual redirection and sends independently 
 The experimental GNOME launcher uses a separate surfaceless EGL context with a virtual monitor. See userspace/gnome/README.md. A 4 GiB virtual address reservation budget allows SpiderMonkey to reserve its large code region alongside the other mappings. The private physical backing limit remains 1 GiB per ARM64 process.
 
 The ubuntu-iso profile exposes the official ARM64 ISO's minimal and standard SquashFS extents as separate read-only virtio disks. Kiln checks requested chunks locally and mounts standard above minimal under a per-profile overlay. A tmpfs holds runtime sockets. See [media and session design](userspace/canonical/README.md).
+
+R30 uses the signed-release media index to stage immutable 2 MiB objects. A build downloads missing media. The browser accesses only filesystem blocks requested by the real Linux drivers, plus bounded read-ahead. Both the normal and local-file paths verify the same hashes.
+
+R31 uses a per-worker all-JIT compiler. A cache miss batches same-page successor blocks into one module. A short speculative window is followed by compaction of executed blocks. Actual execution still requires the instruction bytes, page generation and remaining budget to match. A ticket gate orders threads sharing the software address space, with a private futex for each outstanding slot. A leaf-table cache avoids the full page walk for nearby addresses and drops references before freeing tables.
+
+Mutter's surfaceless WebGL renderer upgrades legacy Cogl shaders to GLSL ES 3.00 for uniform loop bounds. The browser sends a fixed Files action to GNOME via the existing Clutter transport. The guest makes a FileManager1 ShowFolders request for the Ubuntu home directory. The reverse channel only conveys Nautilus shown and unmanaged events. The test waits for a subsequent GL presentation. This is a trusted guest integration, not attestation.

@@ -5,7 +5,7 @@ unset DISPLAY WAYLAND_DISPLAY XAUTHORITY LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_
 export LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000
 if ! command -v dbus-daemon >/dev/null; then export PATH=/run/kiln-gnome:$PATH; fi
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=ubuntu:GNOME
-export NO_AT_BRIDGE=1 GIO_USE_VFS=local
+export NO_AT_BRIDGE=1 GTK_A11Y=none GIO_USE_VFS=local
 export DBUS_SYSTEM_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
 export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus
 mkdir -p /run/dbus /run/systemd
@@ -28,27 +28,94 @@ if [ "${KILN_GNOME_GPU:-0}" = 1 ]; then
         ln -sf "/opt/kiln-gl/lib/$lib" /run/kiln-egl/
     done
 fi
-# Headless Kiln has no PipeWire capture node. Do not start a second
-# SpiderMonkey VM for the screen recorder on the session bus.
-if [ -e /run/busybox ]; then
-    services=/run/kiln-session-services
-    mkdir -p "$services"
-    /run/busybox ln -sf /usr/share/dbus-1/services/*.service "$services/"
-    /run/busybox rm -f "$services/org.gnome.Shell.Screencast.service"
-    /run/busybox sed "s|<standard_session_servicedirs */>|<servicedir>$services</servicedir>|" /usr/share/dbus-1/session.conf >/run/kiln-session.conf
+# The ISO uses dbus-broker and lacks dbus-daemon's setuid activation
+# helper. Start the installed system services under their normal identities.
+if [ ! -x /usr/lib/dbus-1.0/dbus-daemon-launch-helper ]; then
+    if [ -x /usr/lib/polkit-1/polkitd ]; then /usr/lib/polkit-1/polkitd --no-debug & fi
+    if [ -x /usr/libexec/upowerd ]; then
+        (gdbus wait --system --timeout 60 org.freedesktop.PolicyKit1 && exec /usr/libexec/upowerd) &
+    fi
 fi
+
+# Session defaults live entirely in /run. User preferences take precedence.
+# Keep Ubuntu Dock, but avoid indexing the ISO, launching a second desktop
+# icons process and polling removable devices in the headless session.
+if command -v dconf >/dev/null; then
+    mkdir -p /run/kiln-defaults
+    cat >/run/kiln-defaults/session <<'DEFAULTS'
+[org/gnome/desktop/interface]
+enable-animations=false
+
+[org/gnome/shell]
+disabled-extensions=['ding@rastersoft.com', 'snapd-search-provider@canonical.com', 'web-search-provider@ubuntu.com', 'myna-shell@canonical.com', 'tiling-assistant@ubuntu.com', 'ubuntu-appindicators@ubuntu.com']
+
+[org/gnome/shell/extensions/dash-to-dock]
+show-trash=false
+show-mounts=false
+DEFAULTS
+    dconf compile /run/kiln-defaults.db /run/kiln-defaults
+    printf 'user-db:user\nfile-db:/run/kiln-defaults.db\n' >/run/kiln-dconf
+    export DCONF_PROFILE=/run/kiln-dconf
+fi
+
+# No user manager, recorder, Evolution calendar or portal backend is
+# running here. Fail unavailable activations immediately, avoiding the
+# two-minute D-Bus startup timeout. Keep Nautilus and the permission store.
+services=/run/kiln-session-services
+mkdir -p "$services"
+link_services() {
+    for service in /usr/share/dbus-1/services/*.service; do
+        case ${service##*/} in
+            org.gnome.Shell.Screencast.service|org.gnome.Shell.CalendarServer.service) continue ;;
+            org.freedesktop.portal.Desktop.service|org.freedesktop.LocalSearch3*.service) continue ;;
+            org.freedesktop.Tracker3*.service|org.freedesktop.systemd1.service) continue ;;
+        esac
+        set -- "$@" "$service"
+    done
+    ln -sf "$@" "$services/"
+}
+link_services
+# Use the distribution's FileManager1 service. Avoid probing Vulkan ICDs
+# on a guest without a Wayland Vulkan swapchain.
+if [ -x /usr/bin/nautilus ] && [ -f /run/kiln-gnome/idle.so ]; then
+    for name in org.freedesktop.FileManager1 org.gnome.Nautilus; do
+        file=$services/$name.service
+        rm -f "$file"
+        printf '[D-BUS Service]\nName=%s\nExec=/run/kiln-nautilus\n' "$name" >"$file"
+    done
+    cat >/run/kiln-nautilus <<'FILES'
+#!/bin/sh
+if [ -d /run/kiln-egl ]; then export LD_LIBRARY_PATH=/run/kiln-egl GDK_DISABLE=vulkan; fi
+export LD_PRELOAD=/run/kiln-gnome/idle.so KILN_CACHE_MIB=24
+exec /usr/bin/nautilus --gapplication-service
+FILES
+    chmod 755 /run/kiln-nautilus
+fi
+sed "s|<standard_session_servicedirs */>|<servicedir>$services</servicedir>|" /usr/share/dbus-1/session.conf >/run/kiln-session.conf
 cd /home/ubuntu
 exec runuser -u ubuntu -- sh -ec '
-    bus=--session
-    if [ -s /run/kiln-session.conf ]; then bus=--config-file=/run/kiln-session.conf; fi
-    dbus-daemon "$bus" --fork --address="$DBUS_SESSION_BUS_ADDRESS"
+    mkdir -p "$HOME/Desktop"
+    export WAYLAND_DISPLAY=wayland-0
+    dbus-daemon --config-file=/run/kiln-session.conf --fork --address="$DBUS_SESSION_BUS_ADDRESS"
     if [ "${KILN_GNOME_GPU:-0}" = 1 ]; then
         export LD_LIBRARY_PATH=/run/kiln-egl
+        # Warm the real D-Bus service without creating any windows.
+        if [ -x /run/kiln-nautilus ]; then
+            (
+                for i in $(/run/busybox seq 1 120); do
+                    if [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; then
+                        exec /run/kiln-nautilus
+                    fi
+                    /run/busybox sleep 1
+                done
+            ) &
+        fi
     else
         export LIBGL_ALWAYS_SOFTWARE=1 LP_NUM_THREADS=1
     fi
     if [ -f /run/kiln-gnome/input.so ]; then
         export LD_PRELOAD=/run/kiln-gnome/input.so
     fi
+    export KILN_CACHE_MIB=32
     exec gnome-shell --headless --virtual-monitor "${KILN_GNOME_MONITOR:-1024x640}" "$@"
 ' launch "$@"

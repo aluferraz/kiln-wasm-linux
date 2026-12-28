@@ -44,6 +44,7 @@ await patch('machine/worker.ts', 'env: { memory: context.memory },', 'env: { mem
 await writeFile('.lowland/.version',stamp)
 }
 if (!process.argv.includes('--host')) {
+  if(process.env.KILN_SKIP_UBUNTU_ISO!=='1')await import('../userspace/canonical/stage.mjs')
   for (const file of ['LICENSE','NOTICE']) await copyFile('../arm64/core/'+file,dir+'a64.'+file)
   await copyFile('node_modules/naga-wasm/LICENSE-MIT', dir+'naga.LICENSE')
   await copyFile('../arm64/musl.COPYRIGHT',dir+'musl.COPYRIGHT')

@@ -1,0 +1,11 @@
+  node 1 {
+  node 1 {
+  node 1 {
+  node 1 {
+  node 1 {
+  node 1 {
+  node 1 {
+Nautilus shown and closed via Ctrl+W
+  node 2 {
+  node 2 {
+Nautilus shown and closed via Ctrl+W

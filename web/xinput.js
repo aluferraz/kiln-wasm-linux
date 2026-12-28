@@ -32,6 +32,7 @@ export function canvasInput(canvas,stream,x11=false){
     try{while(queue.length)await stream.write(queue.shift())}
     catch{stream.close()}finally{writing=false}
   }
+  if(!x11)listen('kiln-files',()=>send(4,0,0))
   const keys={Enter:0xff0d,Tab:0xff09,Backspace:0xff08,Escape:0xff1b,Delete:0xffff,
     ArrowLeft:0xff51,ArrowUp:0xff52,ArrowRight:0xff53,ArrowDown:0xff54,
     Home:0xff50,End:0xff57,Shift:0xffe1,Control:0xffe3,Alt:0xffe9}
