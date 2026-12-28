@@ -86,7 +86,7 @@ if [ -x /usr/bin/nautilus ] && [ -f /run/kiln-gnome/idle.so ]; then
     cat >/run/kiln-nautilus <<'FILES'
 #!/bin/sh
 if [ -d /run/kiln-egl ]; then export LD_LIBRARY_PATH=/run/kiln-egl GDK_DISABLE=vulkan; fi
-export LD_PRELOAD=/run/kiln-gnome/idle.so KILN_CACHE_MIB=24
+export LD_PRELOAD=/run/kiln-gnome/idle.so KILN_CACHE_MIB=24 KILN_JIT_CACHE=desktop
 exec /usr/bin/nautilus --gapplication-service
 FILES
     chmod 755 /run/kiln-nautilus
@@ -116,6 +116,6 @@ exec runuser -u ubuntu -- sh -ec '
     if [ -f /run/kiln-gnome/input.so ]; then
         export LD_PRELOAD=/run/kiln-gnome/input.so
     fi
-    export KILN_CACHE_MIB=32
+    export KILN_CACHE_MIB=32 KILN_JIT_CACHE=desktop
     exec gnome-shell --headless --virtual-monitor "${KILN_GNOME_MONITOR:-1024x640}" "$@"
 ' launch "$@"

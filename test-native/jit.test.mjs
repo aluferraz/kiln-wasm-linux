@@ -126,3 +126,54 @@ test('same-page successors compile together and are checked before execution',()
   assert.equal(executed.at(-1),0xf9400c23)
   assert.throws(()=>enter(1023,5,2),/crosses page/)
 })
+
+test('direct table dispatch preserves original imports and survives slot reuse and compaction',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const table=new WebAssembly.Table({element:'anyfunc',initial:7})
+  const run=compiler(memory,()=>({exports:{__indirect_function_table:table}}))
+  const view=new DataView(memory.buffer)
+  const page=new Uint32Array(memory.buffer,4096,1024)
+  // Each block ends with an indirect return. Changing MOVZ at the same
+  // address must replace its old entry, even during a later compaction.
+  const install=(slot,value)=>{
+    page.set([0xd2800000|(value<<5),0xd65f03c0])
+    view.setBigUint64(248,0x400000n,true)
+    return run(0,slot,4096,128|64|2,10)
+  }
+  const call=index=>{
+    assert.equal(table.get(index)(0,10),2)
+    return view.getBigUint64(0,true)
+  }
+  const first=install(5,17)
+  assert.equal(first,12)
+  assert.equal(call(first),17n)
+  assert.equal(install(5,99),first)
+  assert.equal(call(first),99n)
+  const stable=install(8,42)
+  const original=table.get(stable)
+  for(let i=0;i<300;i++)install(5,100+i)
+  assert.notEqual(table.get(stable),original)
+  assert.equal(call(stable),42n)
+  assert.equal(call(first),399n)
+  assert.equal(table.get(6),null)
+  assert.equal(table.length,65543)
+  assert.throws(()=>install(65536,1),/Invalid block slot/)
+  assert.throws(()=>run(0,0,4096,128|2,10),/Invalid block slot/)
+})
+
+test('desktop table covers the extended set without changing normal table limits',()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:1,maximum:65536})
+  const table=new WebAssembly.Table({element:'anyfunc',initial:3})
+  const bind=compiler(memory,()=>({exports:{__indirect_function_table:table}}))
+  const view=new DataView(memory.buffer)
+  view.setBigUint64(248,0x1000n,true)
+  new Uint32Array(memory.buffer,4096,2).set([0xd2800120,0xd65f03c0])
+  const flags=256|128|64|2
+  assert.throws(()=>bind(0,0,4096,256|2,10),/Invalid desktop cache mode/)
+  const index=bind(0,262143,4096,flags,10)
+  assert.equal(index,262146)
+  assert.equal(table.length,262147)
+  assert.equal(table.get(index)(0,10),2)
+  assert.equal(view.getBigUint64(0,true),9n)
+  assert.throws(()=>bind(0,262144,4096,flags,10),/Invalid block slot/)
+})

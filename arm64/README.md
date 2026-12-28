@@ -29,3 +29,11 @@ KILN_JIT_STATS=1 /opt/arm64/hot
 ```
 
 Those fixtures are available in Base and Dev. Run `sh arm64/tests/pages.sh` for the native page harness and `sh arm64/tests/cpu.sh` for compiled guest checks. ARM64 distro programs run automatically, for example `node cli.mjs --distro alpine --run 'uname -m'`. No ARM64 CPU is needed on the client.
+
+### Direct Wasm dispatch
+
+The translator reserves new entries at the end of its own growable Wasm function table. The host installs a compiled block in the corresponding slot. Hot blocks call through that table, without a JavaScript transition. When grouping changes or code expires the host rebinds the owning slot, including a typed miss stub for invalidated entries. A child process clears inherited slot pointers because its worker has a new table.
+
+The dispatch loop remembers two recent successor slots. A predicted slot must still match the PC and current executable-change counter. Any counter mismatch requires rechecking the target page generation. The normal instruction budget, trap and halt checks apply to each block. The private data path uses fixed-width copies for resident scalar accesses. Cross-page transfers, shared accesses, faults and writes to executable pages use the full handling path.
+
+`KILN_JIT_CACHE=desktop` allows 262,144 slots on the main thread and up to 524,288 compacted functions. GNOME and Nautilus use this setting. Other threads and normal commands retain 65,536 slots and 65,536 compacted functions. Memory usage can be substantial on a large desktop. The guest compiler and matching host worker must be deployed together.

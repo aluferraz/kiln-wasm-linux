@@ -1,0 +1,66 @@
+ARM64 page mapper passed
+ok 1 - guest image negotiates gzip without changing the decoded bytes
+ok 2 - Direct Sockets requires Chrome IWA and one exact private address
+ok 3 - connected console UDP wraps messages and enforces the guest MTU
+ok 4 - TCP reads continue after guest FIN and host shutdown cancels reads
+ok 5 - abort during open releases late sockets and failed opens propagate
+ok 6 - reject local, metadata, special-use and noncanonical addresses before socket creation
+ok 7 - relay requires exact origin and a named Tailscale identity for remote clients
+ok 8 - relay refuses cross-origin upgrades, validates loopback targets, and survives bad input
+ok 9 - DHCP acknowledges the guest reservation only
+ok 10 - UDP and TCP apply the same destination filters before contacting the host
+ok 11 - Wisp endpoints reject insecure remote, credential-bearing or malformed URLs
+ok 12 - console access requires explicitly configured private IPs and Chiaki ports
+ok 13 - console list requires a named Tailscale user and same-origin request
+ok 14 - only authenticated relay flows get the console exception, independent of guest fields
+ok 15 - no network by default, forwards explicitly gated
+ok 16 - Linux DHCP, guest HTTP, stream connection, localhost forwarding and cleanup
+ok 17 - CLI delayed console chunks, safe-mode argument, and literal --run stdin
+ok 18 - discovery replies preserve source IP and port for both forms of broadcast
+ok 19 - no broadcast wake, arbitrary datagrams or guest-local forwarding
+ok 20 - memory tree isolates byte storage and rejects invalid paths and cycles
+ok 21 - boot 9P mappings preserve interactive hvc0 and support independent SDK commands
+ok 22 - runtime mount, read-only server enforcement, channel reuse and path checks
+ok 23 - wasm guest launches both static and dynamically linked ARM64 BusyBox
+ok 24 - alpine runs its ARM64 programs on the Wasm kernel
+ok 25 - debian runs its ARM64 programs on the Wasm kernel
+ok 26 - ARM64 working set exceeds the page cache and survives fork
+ok 27 - virtio-gpu presents writes to the Linux framebuffer across page boundaries
+ok 28 - Wasm guest binary file helpers preserve permissions and literal paths
+ok 29 - runtime requires a block compiler, with no fallback entry point
+ok 30 - register arithmetic and backward branches compile without helpers
+ok 31 - guest compiles cold code, hot loops, pthreads and shared pages
+ok 32 - generated add/sub flags match signed and unsigned arithmetic on boundaries
+ok 33 - grouped Wasm blocks retain PC and relocate helper indices across LEB boundaries
+ok 34 - same-page successors compile together and are checked before execution
+ok 35 - direct table dispatch preserves original imports and survives slot reuse and compaction
+ok 36 - desktop table covers the extended set without changing normal table limits
+ok 37 - virtiofs read/write, host-side read-only enforcement and containment
+ok 38 - invalid, overlapping and reserved shares fail before boot
+ok 39 - profile and CPU limits fail before boot
+ok 40 - two online CPUs and optional package adapter
+ok 41 - developer image includes Python
+ok 42 - raw ext4 disk survives reopening and rejects conflicting access
+ok 43 - process sessions preserve PTYs, binary streams, environment and signals
+ok 44 - offline Wasm CLI separates binary streams, status and cwd
+ok 45 - interactive delayed input and Ctrl-] shutdown
+ok 46 - deadline, failure to launch and signal statuses
+ok 47 - commands share one guest, preserve bytes and keep argv literal
+ok 48 - identical observations, sanitized differences and missing executable
+ok 49 - benchmark validates output and excludes warmup from measurements
+ok 50 - runner preserves output and distinguishes harness failures from CLI status
+ok 51 - alpine ARM64 shell and persistent root
+ok 52 - debian ARM64 shell and persistent root
+ok 53 - parallel range reads, deduplicated requests, eviction and corruption retry
+ok 54 - permanent integrity error rejects without exposing bytes
+ok 55 - reject path injection before any chunk request
+ok 56 - scale guest CPU count within the supported limits and respect overrides
+ok 57 - automatic network selection keeps offline and direct-only modes available
+ok 58 - X11 viewer converts only damaged BGRX pixels and rejects overflowing regions
+# tests 58
+# pass 58
+# fail 0
+Uniform loop readback [ 64, 191 ]
+  pixel: [ 255, 102, 51, 255 ]
+    'RESULT=0\r\n' +
+  frames: [ [ 640, 400, 255, 102, 51, 255 ], [ 640, 400, 255, 102, 51, 255 ] ]

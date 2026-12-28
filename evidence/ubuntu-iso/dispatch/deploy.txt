@@ -1,0 +1,5 @@
+ready
+Ubuntu ISO SAVED
+Ubuntu ISO ISO_OVERLAY_OK
+{ chunks: 40, peak: 11 }
+Rejected corrupted download after 3 attempts

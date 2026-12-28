@@ -687,7 +687,7 @@
       ],
       "status": "partial",
       "accept": "R31 GNOME second frame under 30s, Files open under 2s and close under 1s twice",
-      "verified": "Tailnet visual test captured both cycles. Panel 185.786 s. Open 42.810 and 16.893 s, close 13.083 and 4.672 s. Performance gate failed."
+      "verified": "Direct dispatch release. Live second frame 102.833 s. First window 33.971 s, close 7.747 s. Repeat 9.278 s and 1.021 s. Performance gate failed."
     },
     {
       "id": "wasm-fork",
@@ -698,6 +698,16 @@
       "status": "blocked",
       "accept": "Coherent memory snapshots across live worker threads with safe child runtime state, loader sandbox and desktop icon tests",
       "verified": "Kernel rejects private clones with siblings. Wasm libc omits fork. No permission checks removed."
+    },
+    {
+      "id": "jit-dispatch",
+      "owner": "root",
+      "depends": [
+        "arm64-batches"
+      ],
+      "status": "done",
+      "accept": "R31 Direct Wasm cache-hit calls, executable invalidation, fork isolation, and real browser comparison",
+      "verified": "58 regression tests passed. Two visual cycles completed. Remaining latency tracked separately."
     }
   ]
 }

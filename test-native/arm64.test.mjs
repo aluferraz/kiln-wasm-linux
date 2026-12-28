@@ -34,5 +34,6 @@ test('ARM64 working set exceeds the page cache and survives fork',{timeout:60000
   assert.match(maps.stdout,/30000000-70000000 rw-p/)
   const result=await vm.exec('/opt/arm64/mmcheck')
   assert.equal(result.exitCode,0,result.stderr)
+  assert.match(result.stdout,/Changed branch destination and executable remap passed/)
   assert.match(result.stdout,/demand paging, eviction and fork isolation passed/)
 })

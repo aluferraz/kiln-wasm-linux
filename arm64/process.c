@@ -14,7 +14,9 @@
 
 extern int run_guest(CPU *cpu);
 extern void execution_lock(void), execution_unlock(void);
+extern void jit_after_fork(void);
 static int child(void *ctx) {
+  jit_after_fork();
   CPU *cpu = ctx;
   if (cpu->x[0] & CLONE_CHILD_SETTID) {
     int tid = getpid();
@@ -25,7 +27,7 @@ static int child(void *ctx) {
 }
 
 // The Wasm kernel's clone ABI takes a continuation and copies the user
-// memory. Resume the interpreter immediately after SVC in the child's copy.
+// memory. Resume translated code immediately after SVC in the child's copy.
 s64 clone_guest(CPU *cpu) {
   unsigned flags = cpu->x[0];
   const unsigned namespaces = CLONE_NEWNS | CLONE_NEWIPC | CLONE_NEWUTS | CLONE_NEWPID |

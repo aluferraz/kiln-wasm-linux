@@ -111,3 +111,29 @@ Tested on Chrome, Apple M3 Max, 2 guest CPUs, disposable overlay, guest network 
 | [Second close](evidence/ubuntu-iso/live/closed-1.png) | 4.672 s |
 
 [Full visual test log](evidence/ubuntu-iso/live/browser.log.txt). The prior 610.401 s second-frame measurement was a profiled run with local ISO selection. The approximately 70% reduction is an observed difference across builds and conditions, not a controlled estimate for the JIT alone.
+
+### Direct block dispatch, 2026-12-28
+
+The local Chrome runs used two guest CPUs, 3072 MiB, disposable storage, automatic media and the existing central-pixel checks. Numbers are seconds. Runs overlapped other tests and the baseline and enlarged-cache experiments included compiler instrumentation. Use these for direction, not isolated estimates of each change.
+
+| Trial | Second frame | First open | First close | Reopen | Close again |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 8e0ebc1 baseline | 192.80 | 65.67 | 8.42 | 19.29 | 4.82 |
+| Direct Wasm table | 184.25 | 53.42 | 4.84 | 18.12 | 2.55 |
+| Larger compiled cache | 141.40 | 49.22 | 3.32 | 11.78 | 1.46 |
+| Validated successor links | 132.47 | 46.23 | 3.01 | 10.07 | 1.56 |
+| Main-thread desktop cache | 118.23 | 41.87 | 2.55 | 10.28 | 1.20 |
+| Resident scalar access | 109.71 | 40.36 | 2.87 | 8.54 | 1.59 |
+
+[Stage measurements](evidence/ubuntu-iso/dispatch/stages.txt). Every trial missed the acceptance targets. One baseline worker had made over 1.36 billion dispatch calls and spent 56.9 seconds building and compacting code by the end of the second cycle. With direct dispatch, cached entries no longer cross JavaScript. The renderer process reached approximately 7.5 million KiB RSS in one desktop run. This includes browser, kernel, user processes and JIT storage.
+
+The Debian compute comparison ran three iterations per command with the same kernel. The baseline used the 8e0ebc1 JavaScript compiler and initramfs, the candidate used desktop cache mode before the final scalar change. Median milliseconds went from 4535 to 3148 for a 100,000-number awk sum, 3320 to 2956 for reverse sorting 50,000 integers, and 21598 to 17045 for a 50,000-iteration shell loop. [Raw timings](evidence/ubuntu-iso/dispatch/compute.txt). Reproduce the workload with `node tools/desktop-bench.mjs --compute`.
+
+The final HTTPS tailnet run, without parallel GNOME trials, reached its second compositor frame in 102.833 seconds. The previous release took 185.786 seconds. This is a 44.6% decrease in this comparison. Host load and caches can affect timings. The browser connected to ANGLE Metal. The screenshots confirm visible windows and their disappearance. The window contents were still loading at capture time.
+
+| Cycle | Visible window | Desktop restored |
+| --- | ---: | ---: |
+| First | [33.971 s](evidence/ubuntu-iso/dispatch/files-0.png) | [7.747 s](evidence/ubuntu-iso/dispatch/closed-0.png) |
+| Second | [9.278 s](evidence/ubuntu-iso/dispatch/files-1.png) | [1.021 s](evidence/ubuntu-iso/dispatch/closed-1.png) |
+
+[Visual test log](evidence/ubuntu-iso/dispatch/visual.txt). The latency test failed. The two cycles executed with no page exceptions. Storage and corrupt download checks also passed on the deployed URL.

@@ -10,19 +10,48 @@ _Static_assert(offsetof(CPU,pc)==248 && offsetof(CPU,nzcv)==256 && offsetof(CPU,
 __attribute__((import_module("kiln"),import_name("run")))
 extern int compiled(CPU *,unsigned,const u32 *,unsigned,unsigned);
 
-enum { BUCKETS=65536, WAYS=8, LIMIT=32, RESIDENT_PAGE=64 };
-typedef struct { u64 pc; u32 epoch; unsigned len,id; } Block;
+enum { DEFAULT_SLOTS=65536, DESKTOP_SLOTS=262144, WAYS=8, LIMIT=32,
+       RESIDENT_PAGE=64, BIND_SLOT=128, LARGE_CACHE=256 };
+typedef int (*Entry)(CPU *, unsigned);
+typedef struct Block {
+  u64 pc;
+  u32 version,checked;
+  unsigned len;
+  Entry run;
+  struct Block *next, *alternate;
+} Block;
+
+// JS replaces evicted functions with a type-compatible cache miss.
+__attribute__((export_name("kiln_miss")))
+int jit_miss(CPU *cpu, unsigned budget){return 0;}
+
 static _Thread_local Block *cache;
+static _Thread_local unsigned slots;
+static bool primary_started;
 static _Thread_local unsigned serial,way;
 static _Thread_local bool verbose;
 static _Thread_local u64 retired;
 static u32 epoch=1;
 unsigned code_epoch(void){return epoch;}
-void invalidate_code(void){epoch++;}
+void invalidate_code(void){if(!++epoch)abort();}
 void jit_start(void){
-  cache=calloc(BUCKETS,sizeof *cache);
+  // Only the main thread of an opted-in desktop process gets a large
+  // cache. Helper threads share the address space, not the Wasm table.
+  slots=DEFAULT_SLOTS;
+  if(!primary_started){
+    primary_started=true;
+    const char *mode=getenv("KILN_JIT_CACHE");
+    if(mode&&!strcmp(mode,"desktop"))slots=DESKTOP_SLOTS;
+  }
+  cache=calloc(slots,sizeof *cache);
   if(!cache)abort();
   verbose=getenv("KILN_JIT_STATS")!=NULL;
+}
+void jit_after_fork(void){
+  // The child inherits the linear memory but owns a fresh function table.
+  memset(cache,0,slots*sizeof *cache);
+  serial=way=0;
+  retired=0;
 }
 void jit_report(void){
   free(cache);
@@ -51,33 +80,65 @@ static int translate(CPU *c,Block *b,unsigned budget){
   }
   if(!n)return 0;
   b->len=(n==budget && n<LIMIT)?0:n;
-  b->id=++serial;
+  serial++;
   // The execution lock keeps the page resident until compilation is
   // complete. Bit 6 allows the compiler to batch same-page successors.
-  return compiled(c,b->id,(const u32 *)page,n|RESIDENT_PAGE,budget);
+  // Only the translator installs a slot. Hits call the Wasm function
+  // directly, after checking PC, executable page version and slice budget.
+  unsigned mode=RESIDENT_PAGE|BIND_SLOT;
+  if(slots==DESKTOP_SLOTS)mode|=LARGE_CACHE;
+  unsigned index=compiled(c,b-cache,(const u32 *)page,n|mode,budget);
+  if(!index)abort();
+  b->run=(Entry)(uintptr_t)index;
+  return b->run(c,budget);
 }
-unsigned jit_execute(CPU *c,unsigned budget){
-  if(c->pc%4){
-    c->cur_insn_pc=c->pc;
-    cpu_raise_sync(c,esr_make(EC_PC_ALIGN,0),c->pc);
-    return 0;
-  }
-  // Associativity prevents two nearby shared libraries from continually
-  // evicting one another at identical virtual page offsets.
-  const u32 version=code_version(c->pc);
-  const unsigned hash=((c->pc>>2)^(c->pc>>15)^(c->pc>>28))&(BUCKETS/WAYS-1);
+// A link is a prediction into the fixed-size cache, never a permission
+// grant. Reused slots must match the PC. Any executable mapping change
+// requires revalidating the page generation before taking a link again.
+static Block *resolve(u64 pc){
+  const u32 version=code_version(pc);
+  const unsigned hash=((pc>>2)^(pc>>15)^(pc>>28))&(slots/WAYS-1);
   Block *set=&cache[hash*WAYS], *b=NULL;
   for(unsigned i=0;i<WAYS;i++){
-    if(set[i].epoch==version && set[i].pc==c->pc){b=set+i;break;}
-    if(!set[i].epoch && !b)b=set+i;
+    if(set[i].version==version && set[i].pc==pc){b=set+i;break;}
+    if(!set[i].version && !b)b=set+i;
   }
   if(!b)b=set+(way++%WAYS);
-  if(b->pc!=c->pc||b->epoch!=version)*b=(Block){.pc=c->pc,.epoch=version};
-  if(b->len>budget)return 0;
-  int n=b->len?compiled(c,b->id,NULL,0,budget):0;
-  if(!n)n=translate(c,b,budget);
-  if(n<0 || (unsigned)n>budget || (!n&&c->esr[1]==UINT64_MAX))abort();
-  retired+=n;
-  c->icount+=n;
-  return n;
+  if(b->pc!=pc||b->version!=version)*b=(Block){.pc=pc,.version=version};
+  b->checked=epoch;
+  return b;
+}
+
+unsigned jit_execute(CPU *c,unsigned budget){
+  Block *previous=NULL;
+  unsigned remaining=budget;
+  while(remaining){
+    u64 pc=c->pc;
+    Block *b=previous?previous->next:NULL;
+    if(!b || b->pc!=pc || b->checked!=epoch){
+      b=previous?previous->alternate:NULL;
+      if(!b || b->pc!=pc || b->checked!=epoch){
+        if(pc%4){
+          c->cur_insn_pc=pc;
+          cpu_raise_sync(c,esr_make(EC_PC_ALIGN,0),pc);
+          break;
+        }
+        b=resolve(pc);
+        if(previous){
+          previous->alternate=previous->next;
+          previous->next=b;
+        }
+      }
+    }
+    if(b->len>remaining)break;
+    int n=b->len?b->run(c,remaining):0;
+    if(!n)n=translate(c,b,remaining);
+    if(n<0 || (unsigned)n>remaining || (!n&&c->esr[1]==UINT64_MAX))abort();
+    c->icount+=n;
+    remaining-=n;
+    if(c->esr[1]!=UINT64_MAX || c->stop || c->halted)break;
+    previous=b;
+  }
+  retired+=budget-remaining;
+  return budget-remaining;
 }

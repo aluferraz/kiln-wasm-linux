@@ -1,0 +1,30 @@
+base
+second frame ms 192797 { input: 'ready', frames: '2', draws: '29' }
+results: [ { open: 65674, close: 8417 }, { open: 19288, close: 4819 } ],
+errors: []
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+direct
+second frame ms 184251 { input: 'ready', frames: '2', draws: '29' }
+results: [ { open: 53415, close: 4841 }, { open: 18123, close: 2551 } ],
+errors: []
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+room
+second frame ms 141402 { input: 'ready', frames: '2', draws: '29' }
+results: [ { open: 49216, close: 3317 }, { open: 11783, close: 1463 } ],
+errors: []
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+links
+second frame ms 132466 { input: 'ready', frames: '2', draws: '29' }
+results: [ { open: 46232, close: 3013 }, { open: 10073, close: 1561 } ],
+errors: []
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+big
+second frame ms 118234 { input: 'ready', frames: '2', draws: '29' }
+results: [ { open: 41874, close: 2551 }, { open: 10284, close: 1197 } ],
+errors: []
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
+scalar
+second frame ms 109714 { input: 'ready', frames: '2', draws: '29' }
+  results: [ { open: 40364, close: 2866 }, { open: 8540, close: 1587 } ],
+  errors: []
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target

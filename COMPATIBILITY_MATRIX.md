@@ -45,3 +45,5 @@ R28/R29 update • Partial compositor output verified on the ISO profile via ANG
 | R29 Ubuntu GNOME | Chrome displayed Home and the Ubuntu Dock, processed Ctrl+W and repeated both actions | Incomplete shell icons and wallpaper, missing session services |
 | R30 automatic download | Tailnet test verified on-demand reads and reload. Corrupted first block rejected | Builder needs the verified ARM64 release, which is fetched automatically |
 | R31 execution | Guest JIT tests passed and four commands improved. Open and close were observed in the browser | Strict startup and Files latency targets fail |
+
+R31 direct dispatch update • Validated dynamic executable changes, direct slot rebinding, Linux fork child dispatch, scalar memory operations and two visible Nautilus cycles. All performance trials still exceed the acceptance gate. [Regression test output](evidence/ubuntu-iso/dispatch/tests.txt).

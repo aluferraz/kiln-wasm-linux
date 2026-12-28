@@ -286,6 +286,11 @@ export function compiler(memory,instance){
   // into larger modules to bound Wasm instance overhead on large desktops.
   const recent=new Array(128), groups=new Array(512), pending=[]
   let head=0, cursor=0
+  let tableBase
+  function rebind(block,fn){
+    if(block.slot!==undefined && blocks[block.slot]===block)
+      instance().exports.__indirect_function_table.set(tableBase+block.slot,fn)
+  }
   function remember(entries,exports){
     const old=recent[head]
     recent[head]=entries
@@ -297,10 +302,14 @@ export function compiler(memory,instance){
       if(pending.length<128)continue
       const batch=pending.splice(0)
       pack(batch,memory,exports)
-      for(const block of batch)block.source=null
+      for(const block of batch){
+        rebind(block,block.run)
+        block.source=null
+      }
       const expired=groups[cursor]
       if(expired)for(const retired of expired){
         programs.delete(retired.tag)
+        rebind(retired,exports.kiln_miss)
         retired.run=null
       }
       groups[cursor]=batch
@@ -308,13 +317,24 @@ export function compiler(memory,instance){
     }
   }
   return (cpu,key,ptr,length,budget)=>{
+    if(length&256){
+      if((length&192)!==192 || (tableBase!==undefined && blocks.length!==262144))
+        throw Error("Invalid desktop cache mode")
+      if(blocks.length!==262144){
+        blocks.length=262144
+        groups.length=4096
+      }
+      length&=~256
+    }
     const slot=key & (blocks.length-1)
     let block=versions[slot]===key?blocks[slot]:null
     if(ptr){
       // Bit 6 identifies a pointer into a full executable page (arm64/jit.c).
       // Older callers provide only the requested instruction words.
       const resident=!!(length&64)
-      length&=~64
+      const bind=!!(length&128)
+      if(bind && (!resident||key!==slot))throw Error("Invalid block slot")
+      length&=~192
       if(length<1||length>32||length>budget)throw Error("Invalid block length")
       const buffer=memory.buffer
       const address=new DataView(buffer).getBigUint64((cpu>>>0)+pc,true)
@@ -331,6 +351,13 @@ export function compiler(memory,instance){
       }
       block.used=true
       blocks[slot]=block
+      if(bind){
+        const table=instance().exports.__indirect_function_table
+        tableBase??=table.grow(blocks.length)
+        block.slot=slot
+        table.set(tableBase+slot,block.run)
+        return tableBase+slot
+      }
       versions[slot]=key
     }
     return block?.run ? block.run(cpu,budget) : 0

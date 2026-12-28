@@ -326,11 +326,45 @@ char *readpath(char *dst, u64 src) {
   return NULL;
 }
 
-bool mem_read(CPU *c, u64 a, unsigned n, u64 *v) {
-  *v = 0;
-  return n <= 8 && transfer(c, a, v, n, R);
+// Scalar loads and stores dominate translated GUI code. Keep the common
+// case to one lookup and one fixed-width unaligned Wasm operation. The
+// general path handles faults, shared pages and executable invalidation.
+static inline u8 *resident_scalar(u64 address,unsigned n,unsigned access) {
+  if (!n || n>8 || n>PAGE-address%PAGE) return NULL;
+  Page *p=find_page(address);
+  if (!p || !p->data || p->shared || !(p->perm&access)) return NULL;
+  if (access==W) {
+    if (p->perm&X) return NULL;
+    p->dirty=true;
+  }
+  p->recent=true;
+  return p->data+address%PAGE;
 }
-bool mem_write(CPU *c, u64 a, unsigned n, u64 v) { return n <= 8 && transfer(c, a, &v, n, W); }
+bool mem_read(CPU *c, u64 a, unsigned n, u64 *v) {
+  *v=0;
+  const u8 *p=resident_scalar(a,n,R);
+  if(p){
+    switch(n){
+      case 1: *v=*p; return true;
+      case 2: memcpy(v,p,2); return true;
+      case 4: memcpy(v,p,4); return true;
+      case 8: memcpy(v,p,8); return true;
+    }
+  }
+  return n<=8 && transfer(c,a,v,n,R);
+}
+bool mem_write(CPU *c,u64 a,unsigned n,u64 v) {
+  u8 *p=resident_scalar(a,n,W);
+  if(p){
+    switch(n){
+      case 1: *p=(u8)v; return true;
+      case 2: memcpy(p,&v,2); return true;
+      case 4: memcpy(p,&v,4); return true;
+      case 8: memcpy(p,&v,8); return true;
+    }
+  }
+  return n<=8 && transfer(c,a,&v,n,W);
+}
 bool mem_read128(CPU *c, u64 a, V128 *v) { return transfer(c, a, v, 16, R); }
 bool mem_write128(CPU *c, u64 a, const V128 *v) { return transfer(c, a, (void *)v, 16, W); }
 bool mem_ifetch(CPU *c, u64 a, u32 *v) {

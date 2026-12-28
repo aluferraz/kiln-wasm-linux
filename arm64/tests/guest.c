@@ -16,7 +16,32 @@ static long call(long number, word a, word b, word c, word d, word e, word f) {
 #define say(x) sc(64,1,x,sizeof(x)-1)
 #define check(x) do {if(!(x)){say("Failed: " #x "\n");sc(93,1,0,0);}} while(0)
 #include "syscalls.h"
+// Exercise an unchanged branch whose destination is rewritten between
+// calls, then unmap and recreate both pages at the original address.
+static void relink_test(void) {
+  long base=call(222,0,8192,3,34,-1,0);
+  check(base>0);
+  for(unsigned generation=1;generation<=2;++generation){
+    volatile unsigned *code=(void*)base;
+    code[0]=0x14000400;  // B +4096
+    check(sc(226,base,4096,5)==0);
+    for(unsigned value=1;value<=8;++value){
+      check(sc(226,base+4096,4096,3)==0);
+      unsigned expected=value+generation*100;
+      code[1024]=0x52800000|(expected<<5); // MOVZ W0, #expected
+      code[1025]=0xd65f03c0; // RET
+      check(sc(226,base+4096,4096,5)==0);
+      unsigned (*fn)(void)=(void*)base;
+      for(unsigned j=0;j<64;++j)check(fn()==expected);
+    }
+    check(sc(215,base,8192,0)==0);
+    if(generation==1)check(call(222,base,8192,3,34|16,-1,0)==base);
+  }
+  say("Changed branch destination and executable remap passed\n");
+}
+
 void _start(void) {
+  relink_test();
   syscall_tests();
   enum {pages=1536,span=pages*4096};
   long address=call(222,0,span,3,34,-1,0);
