@@ -35,7 +35,7 @@ const workers = readFileSync(new URL('./workers.js',import.meta.url),'utf8')
 add('/workers.js',workers)
 const html = readFileSync(join(input, 'index.html'),'utf8')
   // Keep only the included profiles and their available network modes.
-  .replace(/<option value="(?:dev|alpine|toolbox|debian|ubuntu|desktop|packages)">[^<]*<\/option>/g, '')
+  .replace(/<option value="(?:dev|alpine|toolbox|debian|ubuntu|ubuntu-gui|desktop|packages)">[^<]*<\/option>/g, '')
   .replace(/<head>/i, '<head><script src="/workers.js"></script><link rel="manifest" href="/.well-known/manifest.webmanifest">')
 for (const path of ['/','/index.html']) add(path,html,'text/html')
 for (const name of readdirSync(input, {recursive:true,withFileTypes:true})

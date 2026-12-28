@@ -1,0 +1,20 @@
+Shell ms 2883 CPUs 8
+Window manager + terminal ms 16870
+have kernel memory protection.
+Run /init as init process
+erofs (device vda): mounted with root inode @ nid 36.
+KILN_DISK_READY
+KILN_READY
+kiln# uname -srmo; id
+/run/busybox cat /sys/devices/system/cpu/online; /run/curl -fsS --max-time 25 https://example.com/ | /run/busybox grep -q "Example D
+omain" && echo net-$((6*7))
+Linux 7.1.5-kiln aarch64 GNU/Linux
+uid=0(root) gid=0(root) groups=0(root)
+kiln# 0-7
+net-42
+kiln# /run/busybox cat /tmp/kiln-gui; /run/busybox head -1 /etc/os-release; /run/busybox tail -c 250 /run/kiln-x11/manager.log
+UBUNTU
+PRETTY_NAME="Ubuntu 26.10"
+kiln#
+Menu ms 62
+Files ms 11835

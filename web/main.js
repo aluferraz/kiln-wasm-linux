@@ -1,3 +1,5 @@
+import {ubuntuDisplay} from './ubuntu-display.js'
+import {cpuCount,initialNetwork} from './defaults.js'
 import {sourceLinks} from './chunks.js'
 import {isAndroid} from '../android/host.js'
 import {consolePolicy} from '../network/policy.mjs'
@@ -92,13 +94,31 @@ let started
 const params=new URL(location.href).searchParams
 let profile = [...el('#profile').options].some(x=>x.value===params.get('distro'))?params.get('distro'):'base'
 el('#profile').value=profile
-let cpus = /^[1-8]$/.test(params.get('cpus'))?Number(params.get('cpus')):1
+let cpus=cpuCount(params.get('cpus'),navigator.hardwareConcurrency)
+el('#cpus').title='Auto uses half of '+(navigator.hardwareConcurrency||'unknown')+' available logical processors, up to 8'
 el('#cpus').value=String(cpus)
 el('#safe').checked=params.get('safe')==='1'
 el('#systemd').checked=params.get('systemd')==='1'
 const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrimary:(cols,rows)=>machine?.resize(cols,rows),ready:()=>!!machine&&!busy})
-let io,camera,ble,usb,closeDesktop,closePlayback,closeMenu,playing=false,menuReady=false
-const desktopCanvas=()=>el(menuReady?'#qtOutput':'#gpuOutput')
+let io,camera,ble,usb,closeUbuntu,closeDesktop,closePlayback,closeMenu,playing=false,menuReady=false
+const desktopCanvas=()=>el(profile==='ubuntu-gui'?'#ubuntuOutput':menuReady?'#qtOutput':'#gpuOutput')
+function ubuntuFrame(w,h){
+  const surface=el('#ubuntuOutput')
+  surface.dataset.damage=w+'x'+h
+  surface.dataset.frames=String(1+Number(surface.dataset.frames||0))
+  if(menuReady)return
+  menuReady=true
+  endLaunch()
+  el('#gpuOutput').hidden=true
+  surface.hidden=false
+  el('#scene').textContent='Ubuntu 26.10 · Desktop'
+  status('Running')
+  preview.hidden=false
+  surface.focus()
+}
+window.addEventListener('keydown',e=>{
+  if(e.key==='Backspace' && !preview.hidden && !e.target.closest?.('input,textarea,[contenteditable=true]'))e.preventDefault()
+},true)
 function menuFrame(){
   const first=!menuReady
   menuReady=true
@@ -141,6 +161,9 @@ el('#streamToggle').onclick=()=>{
 function pressed(id,on){el('#'+id).setAttribute('aria-pressed',String(on))}
 function release(){
   endLaunch();showQt.hidden=true
+  closeUbuntu?.();closeUbuntu=null
+  el('#ubuntuOutput').hidden=true
+  delete el('#ubuntuOutput').dataset.frames
   closeMenu?.();closeMenu=null;menuReady=false
   el('#qtOutput').hidden=true
   delete el('#qtOutput').dataset.frames
@@ -179,7 +202,7 @@ const direct=isAndroid() || (typeof TCPSocket==='function' && typeof UDPSocket==
 let consoleIP=''
 if(standalone)el('#network option[value=internet]').remove()
 if(direct)el('#network').add(new Option('Direct console','direct'))
-let network = profile==='chiaki'?(direct?'direct':standalone?'offline':'internet'):'offline'
+let network=initialNetwork({profile,direct,standalone,offline:params.get('net')==='0'})
 function askConsole(){
   const dialog=el('#directSetup'),input=el('#directIP')
   input.value=consoleIP
@@ -265,16 +288,22 @@ async function boot() {
   el('#networkNote').hidden=!(standalone && !direct && profile==='chiaki' && network==='offline')
   status('Booting')
   el('#qtSource').hidden=profile!=='chiaki'
-  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
+  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-gui':'Ubuntu 26.10 · Desktop',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
-  const hint={dev:'Loading Python and Git…',chiaki:'Downloading Chiaki-ng and Debian…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
+  const hint={dev:'Loading Python and Git…',chiaki:'Downloading Chiaki-ng and Debian…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…','ubuntu-gui':'Loading Ubuntu Desktop…',toolbox:'Loading Alpine with Node and Python…'}
   terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
   el('#gpuStatus').textContent=navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
   release()
+  showQt.textContent=profile==='ubuntu-gui'?'Show Ubuntu desktop':'Show Chiaki-ng'
+  if(profile==='ubuntu-gui'){
+    launch.querySelector('strong').textContent='Starting Ubuntu Desktop'
+    detail.textContent='Loading the Linux image and starting X11…'
+    launch.hidden=false
+  }
   if(profile==='chiaki'){
     launch.querySelector('strong').textContent='Opening Chiaki-ng'
     detail.textContent='Loading the Linux image and starting the guest…'
@@ -285,6 +314,14 @@ async function boot() {
   graphics=gpuChannel({canvas:el('#gpuOutput'),onStatus:graphicsStatus,onRender:showGraphics})
   ble=listenBLE(graphics.device,{onChange:on=>pressed('ble',on)})
   usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
+  if(profile==='ubuntu-gui'){
+    closeUbuntu=ubuntuDisplay(graphics.device,el('#ubuntuOutput'),ubuntuFrame,e=>{
+      endLaunch()
+      status('Display error')
+      terminal.writeln('Ubuntu: '+e.message)
+    })
+    closeDesktop=desktopInput(graphics.device,el('#ubuntuOutput'))
+  }
   if(['desktop','chiaki'].includes(profile))closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
   if(profile==='chiaki')closeMenu=listenMenu(graphics.device,el('#qtOutput'),menuFrame,e=>{
     endLaunch()
@@ -302,13 +339,17 @@ async function boot() {
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
     args:['kiln.tabs=9','kiln.hardware=1'],vsock:graphics.device,safe:el('#safe').checked,systemd,
-    memoryMiB:params.has('mem')?Number(params.get('mem')):profile==='chiaki'?2048:undefined,
+    memoryMiB:params.has('mem')?Number(params.get('mem')):['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     onDownload: ({received,loaded})=>{
-      if(profile==='chiaki'&&!machine&&!launch.hidden)
+      if(['ubuntu-gui','chiaki'].includes(profile)&&!machine&&!launch.hidden)
         detail.textContent='Loading Linux · '+(received/1048576).toFixed(1)+' MiB in '+loaded+' chunks'
     },
     network: network==='direct'?{consoleIP}:network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
+    onNetworkUnavailable:()=>{
+      network=el('#network').value='offline'
+      terminal.writeln('Internet transport unavailable. Starting offline.')
+    },
     onOutput: data => terminal.write(data),
   })
   terminal.write('\x1b[0m')
@@ -327,6 +368,10 @@ async function boot() {
   if(!systemd)await vm.write('uname -srmo; id\r')
   status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
   if(profile==='chiaki')watchLaunch(vm)
+  if(profile==='ubuntu-gui'&&!menuReady){
+    status('Starting X11')
+    detail.textContent='Linux is ready. The desktop will open automatically. You can use the shell while it starts.'
+  }
 }
 
 function confirmStop(prompt) {
@@ -426,6 +471,10 @@ function launcher(){
   ]
   if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
   if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
+  if(profile==='ubuntu-gui'){
+    const apps=[['Terminal','kiln-terminal'],['Files','xfe /home/ubuntu'],['Text editor','xfwrite'],['Clock','xclock'],['Calculator','xcalc']]
+    programs.unshift(...apps.map(([label,cmd])=>[label,'runuser -u ubuntu -- env -u LD_LIBRARY_PATH '+cmd+' &',null,true]))
+  }
   if(profile==='chiaki')programs.unshift(['Chiaki-ng','chiaki-ng --opengl &'],['Stock AppImage','stock-desktop &'],['Chiaki log','tail /run/kiln-x11/chiaki.log'])
   if(['desktop','chiaki'].includes(profile))programs.unshift(['New X terminal','xterm &'],['X clock','xclock &'],['Calculator','xcalc &'])
   if(profile==='base'||profile==='dev')programs.unshift(['JIT and memory self-test','/opt/arm64/mmcheck'],['Lua','lua'])
@@ -435,7 +484,7 @@ function launcher(){
   function filter(){
     const items=el('#appList')
     items.replaceChildren()
-    for(const [title,cmd,distro] of programs){
+    for(const [title,cmd,distro,gui] of programs){
       if(!(title+' '+cmd).toLowerCase().includes(search.value.toLowerCase()))continue
       const button=document.createElement('button')
       const label=document.createElement('span'),detail=document.createElement('code')
@@ -446,7 +495,15 @@ function launcher(){
         if(distro){
           el('#profile').value=distro
           el('#profile').dispatchEvent(new Event('change'))
-        }else{tabs.write(cmd+'\r');tabs.focus()}
+        }else if(gui){
+          if(preview.hidden && menuReady)showQt.click()
+          tabs.write(cmd+'\r')
+          desktopCanvas().focus()
+        }else{
+          if(profile==='ubuntu-gui' && !preview.hidden)el('#hidePreview').click()
+          tabs.write(cmd+'\r')
+          tabs.focus()
+        }
       }
       items.append(button)
     }

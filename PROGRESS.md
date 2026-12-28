@@ -59,3 +59,9 @@ The small-screen Chiaki view now distinguishes kernel boot, guest process startu
 
 Built the static publishing tree, installed Chrome development bundle and signed ARM64 Android package. Corrected a disabled IP form, IWA trusted worker URL handling, packaging of Android gzip assets and overly broad disk read-ahead. Retested the final Pages tree against a file-only test fixture. The earlier fixture run interrupted by rebuilding its files was discarded. Chrome IWA and Android emulator discovery were direct and the PS5 remained in standby.
 The Android release passed discovery, but Qt failed under executable memory pressure on the emulator. A baseline-only retry did not resolve it. Retained the original signed APK and matching sources. Verified 954 stored chunk checksums, 23 JS checks and the media pixel test.
+
+## 2026-12-28 • Ubuntu Desktop and browser defaults
+
+Built an Ubuntu 26.10 ARM64 desktop profile with the Ubuntu Desktop metapackage, JWM, xterm and Xfe. Tested under Chrome with a disposable writable overlay. The guest fetched HTTPS, exposed CPUs 0–7, and ran an X terminal command that used Backspace, a pipe and redirection. The root console verified the output. Switched GUI applications to UID 1000, preserving the separate root administration console. Fixed X11 shifted input for keyboards without explicit Shift events.
+
+Two independent launcher bugs surfaced. Stock JWM's multi-threaded fork returned EOPNOTSUPP. The build now uses a single-threaded font path. JWM also discarded queued button-up events for quick clicks. Preserving the release event fixed normal panel activation. Rebuilt, tested and published the profile and chunk manifests on the existing Tailscale site. Public Internet is the default there. Browser CPU selection is automatic with manual overrides.

@@ -30,3 +30,5 @@ R21 is partial. A generated 720p60 video workload reached WebGPU in Chrome and k
 R22 passed on Chrome with Apple Metal. The actual Linux Qt application displayed the discovered console and accepted mouse and keyboard navigation. Verified manual-host form and Back. Live pairing, gameplay and other platforms remain unverified.
 
 R23 passed direct PS5 discovery in the Chrome IWA and Android Linux CLI. Direct console streaming, pairing, and physical Android device performance remain unverified. R24 passed static-only browser boot and Qt menu rendering with a six-request peak, bounded chunk sizes and no relay.
+
+R25 passed the Ubuntu 26.10 desktop, graphical shell, file manager, mouse and Backspace checks with JWM on Xvfb. GNOME Shell is installed but untested. R26 passed Chrome automatic CPU selection, manual sizing unit tests, guest public HTTPS and offline switching. Full IPv6 and unrestricted destinations remain outside the Internet backend.

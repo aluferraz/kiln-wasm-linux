@@ -1,0 +1,4 @@
+#!/run/busybox sh
+cd /home/ubuntu
+export PS1="ubuntu@kiln:\w\$ "
+exec xterm -geometry 64x21+64+100 -fn 9x15 -bg '#300a24' -fg '#fcf8fb' -cr '#ef7947' -b 14 -title 'Terminal' -xrm 'XTerm*backarrowKey: false' -e /bin/bash --noprofile --norc -i

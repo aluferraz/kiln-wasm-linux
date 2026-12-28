@@ -12,13 +12,14 @@ Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the br
 | Alpine + Node | ARM64 Node, Python, OpenSSL, Git and htop | `node cli.mjs --distro toolbox` |
 | Debian 13 | ARM64 glibc and dash | `node cli.mjs --distro debian` |
 | Ubuntu 26.10 | ARM64 Ubuntu with optional systemd | `node cli.mjs --distro ubuntu --systemd` |
+| [Ubuntu Desktop](userspace/ubuntu-gui/README.md) | Ubuntu 26.10 desktop packages with a JWM session | Open `/?distro=ubuntu-gui` |
 | Debian X11 | Xvfb, twm, xterm and xclock | Select Debian X11 in the browser |
 
 ## Run
 
 With a prepared workspace, run `npm run serve` and open http://127.0.0.1:4173/. On a fresh checkout run `npm run setup` first. Building requires macOS or Linux, Git, curl, shasum, Node 22.22.3+, npm and Docker capable of running linux/arm64 images. The kernel, CPU runtime, graphics libraries and disk images are built locally. Docker is not involved in running the built VM. Allow several GB for images and build caches.
 
-The page starts offline. Select **Internet** after enabling the relay with `KILN_NETWORK=1 npm run serve`, or supply a trusted Wisp v2 server. The relay opens public IPv4 connections only. Localhost and private ranges are excluded. The browser needs HTTPS away from loopback and cross-origin isolation. See [network configuration](network/README.md).
+The browser UI selects **Internet** by default on a relay-enabled host. The local serve script enables the loopback relay unless `KILN_NETWORK=0` is supplied. Use `?net=0` to boot offline. Static hosting alone starts offline. An installed console build retains its direct console-only network option. The browser selects half its reported logical CPU count, rounded down and clamped to 1–8, or two when unavailable. Use `?cpus=4` or the CPU selector to override it. The relay opens public IPv4 connections only. Localhost and private ranges are excluded. The browser needs HTTPS away from loopback and cross-origin isolation. See [network configuration](network/README.md).
 
 Switch between nine Linux shells with Alt+1 through Alt+9. Open **Apps** with ⌘K or Ctrl+Shift+O. Programs run in the active shell, so return to a prompt before using it. The browser uses a local 128 MiB ext4 image with writable overlays. Export backups. To recover, select **Devices → Recovery boot** and restart. In recovery the saved disk is available at /data. Changing profile, restarting or leaving the page stops running processes.
 

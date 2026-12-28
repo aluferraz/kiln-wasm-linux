@@ -15,8 +15,7 @@ try {
   const ready = () => page.locator('#stop:enabled').waitFor({ timeout: 45000 })
   try {
     await ready()
-    assert.equal(await page.inputValue('#network'), 'offline')
-    await page.selectOption('#network', 'internet')
+    assert.equal(await page.inputValue('#network'), 'internet')
     for (const profile of (process.env.KILN_PROFILES || 'base,alpine,debian').split(',')) {
       await ready()
       if (await page.inputValue('#profile') !== profile) {

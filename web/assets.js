@@ -50,6 +50,10 @@ if (!process.argv.includes('--host')) {
   for (const file of ['vmlinux.wasm','init.cpio','dev.cpio','data.img.gz','alpine.erofs','debian.erofs','ubuntu.erofs','desktop.erofs','toolbox.erofs']) {
     await copyFile('../build/' + file, dir + file)
   }
+  await copyFile('../build/ubuntu-gui.erofs', dir+'ubuntu-gui.erofs').catch(async e=>{
+    if(e.code!=='ENOENT')throw e
+    await rm(dir+'ubuntu-gui.erofs',{force:true})
+  })
   await prepareChiaki()
   await splitAssets(dir)
 }

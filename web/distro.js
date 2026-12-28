@@ -1,6 +1,6 @@
 import {blockDevice} from './.lowland/machine/index.ts'
 
-export const distributions = ['alpine', 'debian', 'ubuntu', 'desktop','chiaki','toolbox']
+export const distributions = ['alpine', 'debian', 'ubuntu','ubuntu-gui', 'desktop','chiaki','toolbox']
 
 // A read-only EROFS device is enumerated after the optional writable disk.
 // Kernel-side overlayfs puts changes in the corresponding distro's upperdir.

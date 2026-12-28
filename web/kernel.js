@@ -10,7 +10,7 @@ import {vsockDevice,bootMachine, bootConsole, blockDevice, consoleDevice, entrop
 import {openDisk} from './storage.js'
 export {exportDisk, importDisk, resetDisk, diskSize} from './storage.js'
 
-export async function createKernel({ onOutput, onDownload, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
+export async function createKernel({ onOutput, onDownload, onNetworkUnavailable, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
   if ((!globalThis.crossOriginIsolated && !isAndroid()) || typeof SharedArrayBuffer === 'undefined') {
     throw Error('Shared memory is unavailable. Use localhost or HTTPS with COOP and COEP headers.')
   }
@@ -81,7 +81,13 @@ export async function createKernel({ onOutput, onDownload, timeout = 45000, stor
     } else if (network?.wisp !== undefined) {
       const { wispHost } = await import('./wisp.js')
       net = internetNetwork(await wispHost(network.wisp))
-    } else if (network === true) net = internetNetwork(await browserHost(profile==='chiaki'))
+    } else if (network === true) {
+      try {net = internetNetwork(await browserHost(profile==='chiaki'))}
+      catch(error){
+        if(!onNetworkUnavailable)throw error
+        onNetworkUnavailable(error)
+      }
+    }
     else if (network === 'packages' && !distro) net = packageNetwork()
     vm = await bootMachine({
       cpus,

@@ -1,6 +1,6 @@
 # Guest networking
 
-The CLI, Node SDK and browser start offline. Select a mode at boot. Switching the browser's Network menu restarts Linux.
+The hosted browser UI defaults to Internet. If the relay probe fails, the UI reports that it is offline and boots without Ethernet. Static-only pages, CLI and SDK calls default to offline. The installed console versions retain the on-device console option. Switching the browser's Network menu restarts Linux.
 
 | Mode | CLI | Node SDK | Browser SDK |
 | --- | --- | --- | --- |

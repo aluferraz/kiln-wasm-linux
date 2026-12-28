@@ -1,0 +1,23 @@
+#!/run/busybox sh
+set -eu
+export DISPLAY=:0 LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000 XDG_CURRENT_DESKTOP=JWM
+export GDK_BACKEND=x11 GSK_RENDERER=cairo NO_AT_BRIDGE=1
+unset LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_FILENAMES LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
+run=/run/kiln-x11
+/run/busybox mkdir -p "$run" "$XDG_RUNTIME_DIR"
+/run/busybox chown 1000:1000 "$XDG_RUNTIME_DIR"
+/run/busybox chmod 700 "$XDG_RUNTIME_DIR"
+Xvfb :0 -screen 0 1024x640x24 -nolisten tcp -noreset -extension GLX -extension MIT-SHM >"$run/server.log" 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || :' EXIT
+for i in $(/run/busybox seq 1 120); do
+  if [ -S /tmp/.X11-unix/X0 ]; then break; fi
+  kill -0 "$server" || { /run/busybox cat "$run/server.log"; exit 1; }
+  /run/busybox sleep 1
+done
+kiln-x11 ready
+kiln-x11 input >"$run/input.log" 2>&1 &
+kiln-scanout >"$run/scanout.log" 2>&1 &
+runuser -u ubuntu -- kiln-jwm -f /etc/kiln-jwmrc >"$run/manager.log" 2>&1 &
+runuser -u ubuntu -- kiln-terminal >"$run/terminal.log" 2>&1 &
+trap - EXIT

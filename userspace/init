@@ -35,7 +35,7 @@ safe=0
 systemd=0
 for opt in $(cat /proc/cmdline); do
   case "$opt" in
-    kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
+    kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
     kiln.sessions=1) sessions=1 ;;
     kiln.hardware=1) hardware=1 ;;
     kiln.tabs=9) tabs=9 ;;
@@ -166,7 +166,7 @@ else
     export PATH=$PATH:/run/commands
   fi
   kiln_mounts /system || disk_failed
-  if [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then
+  if [ "$distro" = ubuntu-gui ] || [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then
     # Persistent upper layers must not retain X11 locks and Unix sockets.
     mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /system/tmp || disk_failed
     export DISPLAY=:0

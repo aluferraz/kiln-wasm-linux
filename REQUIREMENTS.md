@@ -40,3 +40,6 @@ R1 through R6 were reviewed in the first transfer. R7 through R11 were reviewed 
 
 - R23 requires a direct on-device connection to the selected private console without a second peer, proxy or signaling service. Verify real console discovery separately from pairing and gameplay.
 - R24 requires static hosting with assets below 25 MiB each, concurrent verified downloads and on-demand read-only Linux images. Exercise the Qt guest without a WebSocket endpoint.
+
+- R25 requires a separate Ubuntu graphical profile, real desktop applications, mouse and keyboard including Backspace, and an independently accessible administrative console.
+- R26 requires automatic browser CPU sizing with a manual override, Internet as the default on connected hosts, and explicit offline operation.

@@ -581,6 +581,22 @@
       "status": "done",
       "accept": "R24 parallel chunked static distribution",
       "verified": "File-only Chrome test, Qt visible, 6 concurrent reads"
+    },
+    {
+      "id": "ubuntu-gui",
+      "owner": "root",
+      "depends": [],
+      "status": "done",
+      "accept": "R25 Ubuntu Desktop profile, terminal input and file manager",
+      "verified": "Tailscale GUI acceptance with JWM and Xfe. GNOME session not tested."
+    },
+    {
+      "id": "auto-defaults",
+      "owner": "root",
+      "depends": [],
+      "status": "done",
+      "accept": "R26 CPU sizing and automatic Internet on enabled hosts",
+      "verified": "8 of 16 guest CPUs, public HTTPS and manual offline switch"
     }
   ]
 }

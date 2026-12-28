@@ -5,14 +5,14 @@ export function desktopInput(device,canvas){
   const listener=device.listen(4290,async stream=>{
     if(peer)return
     peer=stream
-    detach=canvasInput(canvas,stream)
+    detach=canvasInput(canvas,stream,true)
     try{await stream.read()}finally{detach();peer=null}
   })
   return ()=>{detach?.();listener.close();peer?.close()}
 }
 
 // Both guest frontends accept X keysyms and the logical canvas dimensions.
-export function canvasInput(canvas,stream){
+export function canvasInput(canvas,stream,x11=false){
   const events=new AbortController()
   const listen=(event,fn)=>canvas.addEventListener(event,fn,{signal:events.signal})
   const queue=[]
@@ -39,8 +39,13 @@ export function canvasInput(canvas,stream){
     const key=keys[e.key]??(e.key.length===1?e.key.charCodeAt(0):0)
     if(!key||e.metaKey)return
     e.preventDefault()
+    // Synthetic and mobile keyboards can emit the shifted character
+    // without a separate Shift key event. XTest still needs the modifier.
+    const shift=x11 && !e.shiftKey && /^[A-Z~!@#$%^&*()_+{}|:"<>?]$/.test(e.key)
+    if(shift)send(3,keys.Shift,1)
     held.set(e.code,key)
     send(3,key,1)
+    if(shift)send(3,keys.Shift,0)
   })
   listen('keyup',e=>{if(held.has(e.code)){send(3,held.get(e.code),0);held.delete(e.code)}})
   listen('blur',()=>{for(const k of held.values())send(3,k,0);held.clear()})
@@ -55,6 +60,7 @@ export function canvasInput(canvas,stream){
   listen('pointermove',move)
   listen('pointerdown',e=>{canvas.focus();canvas.setPointerCapture(e.pointerId);move(e);send(2,e.button+1,1)})
   listen('pointerup',e=>send(2,e.button+1,0))
+  listen('pointercancel',()=>{for(let button=1;button<=3;button++)send(2,button,0)})
   listen('contextmenu',e=>e.preventDefault())
   listen('wheel',e=>{e.preventDefault();const n=e.deltaY<0?4:5;send(2,n,1);send(2,n,0)})
   return ()=>{events.abort();queue.length=0}

@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<JWM>
+  <RootMenu onroot="123" height="34">
+    <Program label="Terminal">kiln-terminal</Program>
+    <Program label="Files">xfe /home/ubuntu</Program>
+    <Program label="Text Editor">xfwrite</Program>
+    <Program label="Image Viewer">xfimage</Program>
+    <Separator/>
+    <Program label="Calculator">xcalc</Program>
+    <Program label="Clock">xclock</Program>
+    <Program label="System Monitor">xterm -title Processes -e top</Program>
+    <Separator/>
+    <Restart label="Reload window manager"/>
+  </RootMenu>
+  <Tray x="0" y="0" height="36">
+    <TrayButton width="94" label="Ubuntu">root:1</TrayButton>
+    <Spacer width="12"/>
+    <TrayButton width="74" label="Files">exec:xfe /home/ubuntu</TrayButton>
+    <TrayButton width="100" label="Terminal">exec:kiln-terminal</TrayButton>
+    <Spacer width="16"/>
+    <TaskList maxwidth="205"/>
+    <Pager/>
+    <Spacer width="10"/>
+    <Clock format=" %H:%M "><Button mask="1">exec:xclock</Button></Clock>
+  </Tray>
+  <WindowStyle decorations="flat">
+    <Font>9x15bold</Font><Width>2</Width><Height>32</Height><Corner>6</Corner>
+    <Foreground>#c0b9be</Foreground><Background>#444047</Background>
+    <Active><Foreground>#ffffff</Foreground><Background>#27232b</Background></Active>
+  </WindowStyle>
+  <TrayStyle decorations="flat">
+    <Font>9x15bold</Font><Background>#211d24</Background><Foreground>#ffffff</Foreground>
+  </TrayStyle>
+  <TaskListStyle list="current" group="false">
+    <Font>9x15</Font><Foreground>#f5f5f5</Foreground><Background>#302d34</Background>
+    <Active><Foreground>#ffffff</Foreground><Background>#b83c13</Background></Active>
+  </TaskListStyle>
+  <PagerStyle>
+    <Foreground>#766d78</Foreground><Background>#302d34</Background>
+    <Active><Foreground>#f57a49</Foreground><Background>#583947</Background></Active>
+  </PagerStyle>
+  <MenuStyle decorations="flat">
+    <Font>9x15</Font><Foreground>#ffffff</Foreground><Background>#29272e</Background>
+    <Active><Foreground>#ffffff</Foreground><Background>#b83c13</Background></Active>
+  </MenuStyle>
+  <Desktops width="2" height="1"><Background type="image">/usr/share/backgrounds/kiln.jpg</Background></Desktops>
+  <FocusModel>click</FocusModel>
+  <MoveMode>outline</MoveMode>
+  <ResizeMode>outline</ResizeMode>
+  <Key mask="A" key="Tab">nextstacked</Key>
+  <Key mask="A" key="F4">close</Key>
+  <Key mask="CA" key="t">exec:kiln-terminal</Key>
+</JWM>

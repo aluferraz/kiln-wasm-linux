@@ -45,6 +45,6 @@ for (const name of ['chiaki.erofs','chiaki-qt-source.tar.gz','chiaki-source.tar.
 for (const file of ['a64.LICENSE','a64.NOTICE','addon-fit.LICENSE','lowland.LICENSE','musl.COPYRIGHT','naga.LICENSE','wisp-js.LICENSE','xterm.LICENSE'])
   await cp(source+'guest/'+file, dest+'guest/'+file)
 const html = await readFile(dest+'index.html','utf8')
-await writeFile(dest+'index.html',html.replace('<head>','<head><meta name="kiln-static" content="1">').replace(/<option value="(dev|alpine|toolbox|debian|ubuntu|desktop|packages)">.*?<\/option>/g, ''))
+await writeFile(dest+'index.html',html.replace('<head>','<head><meta name="kiln-static" content="1">').replace(/<option value="(dev|alpine|toolbox|debian|ubuntu|ubuntu-gui|desktop|packages)">.*?<\/option>/g, ''))
 // Android's asset merger auto-inflates .gz files and drops their suffix.
 await rename(dest+'guest/data.img.gz',dest+'guest/data.img.gzip')

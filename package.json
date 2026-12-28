@@ -21,20 +21,21 @@
     "diff": "node tools/diff.mjs",
     "start": "node cli.mjs",
     "health": "node cli.mjs --run 'uname -sm'",
-    "serve": "node serve.mjs",
+    "serve": "KILN_NETWORK=${KILN_NETWORK:-1} node serve.mjs",
     "stress": "node tools/stress.mjs",
     "sdk-diff": "node tools/sdk-diff.mjs",
     "warm": "node tools/warm.mjs",
     "kernel": "bash kernel/build.sh",
     "userspace": "bash userspace/build.sh && PROFILE=dev bash userspace/build.sh",
     "arm64": "bash arm64/build.sh && bash arm64/tests/build.sh && bash graphics/build.sh && bash sessions/build.sh && bash bluetooth/build.sh && bash usb/build.sh",
-    "images": "bash kernel/disk.sh && bash userspace/distros.sh && bash userspace/desktop/build.sh && npm run userspace",
+    "images": "bash kernel/disk.sh && bash userspace/distros.sh && bash userspace/desktop/build.sh && bash userspace/ubuntu-gui/build.sh && npm run userspace",
     "test:network": "node --test userspace/test-network.mjs && node network/live-test.mjs && node network/wisp-test.mjs",
     "test:gpu": "node web/gpu.test.js && node web/guest-gpu.test.js && node web/gl.test.js",
     "test:mmu": "bash kernel/tests/guest-mm.sh",
     "test:io": "node web/io.test.js && node usb/test.mjs && node web/ble.test.js && node web/camera.test.js",
     "test:systemd": "node --test userspace/test-systemd.mjs",
     "test:desktop": "node --test userspace/test-desktop.mjs",
-    "pages": "npm --prefix web run pages"
+    "pages": "npm --prefix web run pages",
+    "test:ubuntu-gui": "node web/ubuntu-gui.test.mjs"
   }
 }

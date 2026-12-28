@@ -22,7 +22,7 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-The UI starts offline. Select Internet to use the authenticated server relay, or Packages to enable the Lowland package network. The adapter allows HTTPS GET and HEAD requests to the Lowland Wasm package index and APKs at `assets.low.land`, without credentials or redirects. The server's CSP and repository CORS policy must permit these requests. Preinstalled programs run locally. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
+The hosted UI starts with Internet when the relay is available. Switch to Offline or use `?net=0` to disconnect. Static builds start offline. Choose Packages for the restricted Lowland package network. The adapter allows HTTPS GET and HEAD requests to the Lowland Wasm package index and APKs at `assets.low.land`, without credentials or redirects. The server's CSP and repository CORS policy must permit these requests. Preinstalled programs run locally. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
 
 ## Distribution and graphics support
 
@@ -36,7 +36,7 @@ Open **Apps** to launch GL, Vulkan, WebGPU and video checks at a guest shell pro
 
 [Graphics and video](../graphics/README.md) · [V4L2 camera](../kernel/camera.md) · [USB bridge](../usb/README.md) · [Network](../network/README.md) · [Process API](../sessions/README.md)
 
-The page accepts `?distro=desktop`, `?distro=ubuntu&systemd=1`, `?cpus=2`, `?mem=1024`, `?data=0`, `?safe=1` and `?wisp=wss://server/path/`. ARM64 compilation is always enabled. There is no interpreter switch.
+The UI uses half of navigator.hardwareConcurrency, rounded down with a minimum of one and maximum of eight, or two when unknown. The page accepts `?distro=ubuntu-gui`, `?distro=desktop`, `?distro=ubuntu&systemd=1`, `?cpus=2`, `?mem=1024`, `?data=0`, `?safe=1` and `?wisp=wss://server/path/`. ARM64 compilation is always enabled. There is no interpreter switch.
 
 ## Storage
 
