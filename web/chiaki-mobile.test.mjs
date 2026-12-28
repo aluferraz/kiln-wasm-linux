@@ -1,0 +1,27 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const b=await chromium.launch({channel:'chrome'})
+try{
+ const p=await b.newPage({viewport:{width:394,height:740},hasTouch:true,isMobile:true,deviceScaleFactor:1.5})
+ const start=Date.now()
+ p.on('pageerror',e=>console.error(e.message))
+ await p.goto(new URL('/?distro=chiaki&mem=2048&cpus='+ (process.env.KILN_CPUS||'2') +'&data=0',process.env.KILN_URL).href)
+ const launch=p.locator('#qtLaunch'),menu=p.locator('#qtOutput')
+ await launch.waitFor()
+ await p.locator('#stop:enabled').waitFor({timeout:100000})
+ console.log('Boot',Date.now()-start,await launch.innerText())
+ await p.screenshot({path:'build/chiaki/phone-loading.png'})
+ await p.waitForTimeout(20000)
+ console.log(await launch.innerText())
+ await menu.waitFor({timeout:150000})
+ console.log('Menu',Date.now()-start)
+ await p.screenshot({path:'build/chiaki/phone-ready.png'})
+ assert.ok(await p.locator('#streamToggle').isHidden())
+ assert.ok(await launch.isHidden() && await p.locator('#terminal').isHidden())
+ await p.locator('#hidePreview').tap()
+ await p.locator('#terminal').waitFor()
+ await p.locator('#showQt').tap()
+ await menu.waitFor()
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ console.log('Touch console round trip passed')
+}finally{await b.close()}

@@ -33,7 +33,47 @@ el('#expand').onclick=async()=>{
   else preview.classList.toggle('expanded')
   ;(playing && !el('#streamOutput').hidden?el('#streamOutput'):desktopCanvas()).focus()
 }
-el('#hidePreview').onclick=()=>{preview.hidden=true; tabs.focus()}
+const launch=el('#qtLaunch'),detail=el('#qtDetail'),showQt=el('#showQt')
+let launchTimer
+function endLaunch(){
+  clearTimeout(launchTimer)
+  launch.hidden=true
+}
+function watchLaunch(vm){
+  const waiting=()=>vm===machine && !menuReady && !launch.hidden
+  if(menuReady)return
+  launch.hidden=false
+  detail.textContent='Linux is ready. The menu opens automatically. First launch took about a minute on the test Mac and can take longer on phones.'
+  let seen=false
+  async function check(){
+    if(!waiting())return
+    try{
+      const r=await vm.exec('/run/busybox',['ps'],{signal:AbortSignal.timeout(12000)})
+      if(!waiting())return
+      const app=r.stdout.split('\n').find(line=>line.includes('/opt/chiaki-webgpu'))
+      if(app){
+        seen=true
+        detail.textContent='Linux is ready. Chiaki-ng is running and preparing the menu. Keep this tab open.'
+      }else if(seen || performance.now()-started>90000){
+        status('Check Qt')
+        launch.querySelector('strong').textContent='Chiaki-ng was not detected'
+        detail.textContent='Open Apps → Chiaki log to inspect startup. Use Restart to try again.'
+        return
+      }
+    }catch{
+      if(!waiting())return
+      detail.textContent='Still waiting for the Qt window. Linux has not responded to the latest status check.'
+    }
+    if(waiting())launchTimer=setTimeout(check,20000)
+  }
+  launchTimer=setTimeout(check,15000)
+}
+el('#hidePreview').onclick=()=>{preview.hidden=true; showQt.hidden=!menuReady; tabs.focus()}
+showQt.onclick=()=>{
+  preview.hidden=false
+  showQt.hidden=true
+  ;(playing && !el('#streamOutput').hidden?el('#streamOutput'):desktopCanvas()).focus()
+}
 function graphicsStatus(info){
   const status=el('#gpuStatus')
   status.textContent=info ? ['WebGPU',info.vendor,info.architecture,info.isFallbackAdapter?'Software':''].filter(Boolean).join(' · ') : 'WebGPU unavailable'
@@ -59,6 +99,7 @@ const desktopCanvas=()=>el(menuReady?'#qtOutput':'#gpuOutput')
 function menuFrame(){
   const first=!menuReady
   menuReady=true
+  endLaunch()
   el('#gpuOutput').hidden=true
   const surface=el('#qtOutput')
   surface.dataset.frames=String(1+Number(surface.dataset.frames||0))
@@ -96,6 +137,7 @@ el('#streamToggle').onclick=()=>{
 }
 function pressed(id,on){el('#'+id).setAttribute('aria-pressed',String(on))}
 function release(){
+  endLaunch();showQt.hidden=true
   closeMenu?.();closeMenu=null;menuReady=false
   el('#qtOutput').hidden=true
   delete el('#qtOutput').dataset.frames
@@ -193,12 +235,17 @@ async function boot() {
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
-  const hint={dev:'Loading Python and Git…',chiaki:'Loading Chiaki-ng on Debian X11 (large image)…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
+  const hint={dev:'Loading Python and Git…',chiaki:'Downloading Chiaki-ng and Debian…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…',toolbox:'Loading Alpine with Node and Python…'}
   terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
   el('#gpuStatus').textContent=navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
   release()
+  if(profile==='chiaki'){
+    launch.querySelector('strong').textContent='Opening Chiaki-ng'
+    detail.textContent='Loading the Linux image and starting the guest…'
+    launch.hidden=false
+  }
   io=browserIO({target:el('#gpuOutput'),onSerialChange:connected=>pressed('serial',connected)})
   camera=cameraDevice({onChange:enabled=>pressed('camera',enabled)})
   graphics=gpuChannel({canvas:el('#gpuOutput'),onStatus:graphicsStatus,onRender:showGraphics})
@@ -206,10 +253,12 @@ async function boot() {
   usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
   if(['desktop','chiaki'].includes(profile))closeDesktop=desktopInput(graphics.device,el('#gpuOutput'))
   if(profile==='chiaki')closeMenu=listenMenu(graphics.device,el('#qtOutput'),menuFrame,e=>{
+    endLaunch()
     status('Qt error')
     terminal.writeln('Qt menu: '+e.message)
   },()=>{
     menuReady=false
+    showQt.hidden=true
     el('#qtOutput').hidden=true
     el('#gpuOutput').hidden=playing
     if(!playing)preview.hidden=true
@@ -239,6 +288,7 @@ async function boot() {
   if(systemd)terminal.writeln('Ubuntu systemd is starting. The local shell will appear when ready.')
   if(!systemd)await vm.write('uname -srmo; id\r')
   status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
+  if(profile==='chiaki')watchLaunch(vm)
 }
 
 function confirmStop(prompt) {

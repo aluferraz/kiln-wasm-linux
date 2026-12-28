@@ -48,3 +48,5 @@ Fresh Chrome sessions on the Mac using the deployed Tailscale HTTPS URL and temp
 | Back to toolbar | 1.385 s |
 
 Two other compressed-image runs reached the toolbar in 58.95 and 58.96 s. The old 8.5-minute X11 measurement was local and only showed a partial frame. A local R22 toolbar check took 51.94 s. Gzip reduced the 1,151,897,600-byte guest image to 449,908,693 bytes. Only the final acceptance run checked both the exact dialog title region and toolbar text region. Earlier pixel checks could incorrectly count the discovered console row or the active Add button. See evidence/chiaki/qt-menu.log and qt-input.png.
+
+Mobile layout check in Chrome on the Mac, 394 × 740 CSS pixels with touch emulation and temporary storage. Local two-CPU run reached the Qt canvas in 49.6 s. The deployed HTTPS eight-CPU run reported Linux ready at 6.9 s, detected the application process and displayed the Qt canvas at 55.9 s. Both passed touch switching between the menu and terminal. No physical Android timing was measured.

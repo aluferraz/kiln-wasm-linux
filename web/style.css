@@ -189,3 +189,18 @@ select { border: 1px solid #ccccc8; background: #fff; padding: 9px 10px; border-
 @media(min-width:821px) {
   #preview:has(#qtOutput:not([hidden])) {flex-basis:72%; min-height:0}
 }
+#qtLaunch {padding:12px 18px; background:#26272a; border-bottom:1px solid #47484b; font-size:13px; line-height:1.45}
+#qtLaunch strong {display:block; color:#ffab86; margin-bottom:3px}
+#qtDetail {color:#ececee}
+#showQt:not([hidden]) {margin:10px auto 0}
+#showQt[hidden],#qtLaunch[hidden] {display:none}
+@media(max-width:820px) {
+  #workspace:has(#preview:not([hidden]) :is(#qtOutput,#streamOutput):not([hidden])) .console-screen,
+  #workspace:has(#preview:not([hidden]) :is(#qtOutput,#streamOutput):not([hidden])) + .tools,
+  section:has(#qtLaunch:not([hidden])) .tools {display:none}
+  #preview:has(:is(#qtOutput,#streamOutput):not([hidden])) {flex:1; padding:6px 0}
+  #preview>div {padding-inline:10px}
+  #preview #streamToggle {font-size:14px}
+  #preview:has(:is(#qtOutput,#streamOutput):not([hidden])) canvas {flex:1}
+}
+#preview button[hidden] {display:none}
