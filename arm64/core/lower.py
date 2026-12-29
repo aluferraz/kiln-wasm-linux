@@ -114,3 +114,46 @@ f+='Intrinsic lower_fp(u32 insn){'+fp.replace('fpsimd_undef(c, insn);','return e
 for name,code in [('integer',d),('vector',f)]:
     assert 'exec_a64(' not in code and 'cpu_step(' not in code
     Path('build/'+name+'.c').write_text(code)
+
+# Link-time branch intrinsics for first-tier Wasm templates. Each import
+# is selected once, so a generated block has no opcode dispatch loop.
+with Path('build/integer.c').open('a') as out:
+    out.write(r'''
+static int jump_imm(CPU *c, u32 op) {
+    if (op >> 31) set_x(c,30,c->pc+4);
+    c->pc += sign_extend(op & 0x3ffffff,26) << 2;
+    return 1;
+}
+static int jump_cond(CPU *c, u32 op) {
+    c->pc += cond_holds(c,op & 15) ? sign_extend((op >> 5) & 0x7ffff,19) << 2 : 4;
+    return 1;
+}
+static int jump_zero(CPU *c, u32 op) {
+    bool take = (reg_x_sz(c,op&31,op>>31)!=0) == ((op>>24)&1);
+    c->pc += take ? sign_extend((op >> 5) & 0x7ffff,19) << 2 : 4;
+    return 1;
+}
+static int jump_bit(CPU *c, u32 op) {
+    unsigned bit = ((op >> 26) & 32) | ((op >> 19) & 31);
+    bool take = ((reg_x(c,op&31)>>bit)&1) == ((op>>24)&1);
+    c->pc += take ? sign_extend((op >> 5) & 0x3fff,14) << 2 : 4;
+    return 1;
+}
+static int jump_reg(CPU *c, u32 op) {
+    u64 target = reg_x(c,(op>>5)&31);
+    if ((op & 0xfffffc1f)==0xd63f0000) set_x(c,30,c->pc+4);
+    c->pc = target;
+    return 1;
+}
+__attribute__((export_name("kiln_link")))
+Intrinsic link_op(u32 op) {
+    if ((op&0x7c000000)==0x14000000) return jump_imm;
+    if ((op&0xff000010)==0x54000000) return jump_cond;
+    if ((op&0x7e000000)==0x34000000) return jump_zero;
+    if ((op&0x7e000000)==0x36000000) return jump_bit;
+    switch (op&0xfffffc1f){
+      case 0xd61f0000: case 0xd63f0000: case 0xd65f0000: return jump_reg;
+    }
+    return lower(op);
+}
+''')

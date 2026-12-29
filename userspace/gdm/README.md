@@ -52,3 +52,46 @@ loginctl list-sessions
 journalctl -b -u gdm -u user@1000.service --no-pager -n 40
 /run/busybox tail -60 /run/desktop.log
 ```
+
+## Checking the persistent launch path
+
+The normal GDM link uses `/?distro=ubuntu-iso&gdm=1`. A systemd startup
+time in the terminal only reports service startup. The page observes
+console output, Mutter's hardware WebGL context, the input socket and the
+first compositor frame independently. The browser switches to the desktop
+on the first frame. None of these signals prove Files finished loading.
+
+Use the following browser test against a running site. It creates a fresh
+browser context with persistent storage enabled and the default network.
+It uses Chrome's touch and narrow viewport settings on the test host.
+It does not simulate Android memory pressure or a mobile GPU.
+
+```sh
+KILN_URL=http://127.0.0.1:4173 KILN_MOBILE=1 KILN_DEFAULTS=1 KILN_GDM=1 \
+  node userspace/gnome/files.mjs
+```
+
+The virtual seat disables the unavailable power profile daemon, PipeWire
+and desktop portal services for both storage modes. Desktop capture,
+portal-based applications and PipeWire audio can be unavailable. GNOME
+uses a runtime defaults database with user settings taking precedence.
+The disposable profile additionally skips indexing, migrations and
+accessibility hooks. The default disk is preserved when reloading.
+
+## Android Virtual Device observation
+
+Start an ARM64 AVD with hardware graphics, use a dedicated browser tab and
+open the GDM URL. The following command attaches to that exact URL in the
+emulator browser. Use a test AVD with no personal tabs or notifications.
+It saves whole-screen captures when startup stages change. The JSON lines
+include time since navigation, visible frames and Android sandbox process
+IDs with RSS in KiB. Those processes can include spare renderers. RSS
+includes shared pages and cannot be summed as unique memory usage.
+
+```sh
+ANDROID_SERIAL=emulator-5574 KILN_URL='https://your-host/?distro=ubuntu-iso&gdm=1' \
+  node userspace/gnome/avd.mjs
+```
+
+This checks for visible compositor output only. It cannot establish Files
+latency, a completed login or success on a physical device.

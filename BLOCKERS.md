@@ -42,3 +42,10 @@ The production GTK driver now supports a single Wayland EGL window and reads pix
 Bubblewrap could not isolate the external Glycin image decoders. The new launch configuration excludes those decoders to avoid running them unsandboxed. Wallpaper, icon and thumbnail rendering can be incomplete. The GDM experiment uses automatic login and selected systemd units. PipeWire failures, limited service isolation and missing desktop services remain. The guest is unsuitable for untrusted workloads.
 
 The older service polling was costly (a guest runuser instance accumulated roughly two minutes of scheduled time), but the managed stall reproduced with polling removed. The passive trace showed graphical.target at 39.0 s, the first scheduler stall warning at 131.5 s and no second desktop frame within the subsequent 300 s observation limit measured from kernel readiness. The observed worker time includes host descheduling. One CPU last selected at-spi2-registr for 193.5 s without a recorded switch-out. This is not sufficient evidence that this task caused the stall. Late compilation group wall times rose sharply. GDM remains opt-in. The 30/2/1 second objectives are unmet.
+
+The default persistent GDM link failed in an 8 GiB Android 14 AVD. The
+renderer logged an out-of-memory mmap failure after GPU initialization
+and before any desktop frame. The last system memory sample before the
+crash still showed 1,685,460 KiB available. Address space, mapping counts
+and allocation size remain unresolved. This does not establish that a
+physical phone hit the same limit. No successful mobile GNOME claim.

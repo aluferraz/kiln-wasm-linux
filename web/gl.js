@@ -99,10 +99,14 @@ export function context(present,monitor) {
         if(/swiftshader|llvmpipe|software/i.test(renderer))return 0
         monitor?.event('GTK context',renderer)
       }
+      if(virtual && !gl)monitor.event('context failed','Hardware WebGL 2 unavailable')
       if(virtual && gl){
         const ext=gl.getExtension('WEBGL_debug_renderer_info')
         const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
-        if(/swiftshader|llvmpipe|software/i.test(renderer))return 0
+        if(/swiftshader|llvmpipe|software/i.test(renderer)){
+          monitor.event('context failed',renderer)
+          return 0
+        }
         const output=monitor.canvas.getContext('2d',{alpha:false})
         monitorCommand=virtualMonitor(gl,stats=>{
           output.drawImage(target,0,0)
@@ -260,6 +264,11 @@ export function context(present,monitor) {
       try {
         return run(header, data)
       } catch (exception) {
+        if(monitor && header.byteLength>=48){
+          const request=new DataView(header.buffer,header.byteOffset,48)
+          if(methods[request.getUint32(4,true)]==='initialize' && request.getUint32(20,true)===1)
+            monitor.event('context failed',exception.message)
+        }
         if(wayland)monitor?.event('GL error',exception.message)
         error ||= 0x0502
         return 0

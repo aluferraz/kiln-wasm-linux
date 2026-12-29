@@ -322,6 +322,60 @@ function tagFor(address,words){
   return key
 }
 
+// A cold block links a straight-line Wasm function to the exact operation
+// intrinsics selected for its words. The length fixes the call sites and
+// all exits. No guest memory, register files or imports live in this cache.
+const templates = new Map()
+function template(length) {
+  let module=templates.get(length)
+  if(module)return module
+  const imports=[],body=[0]
+  for(let i=0;i<length;i++){
+    imports.push(1,117,...name(String(i)),0,0,1,117,...name(String(i+32)),3,I,0)
+    // op(cpu, immutableOperand); return the retired prefix on a trap,
+    // taken branch, changed executable page, or architecture halt.
+    body.push(0x20,0,0x23,i,0x10,i,0x04,0x40,0x41,i+1,0x0f,0x0b)
+  }
+  body.push(0x41,length,0x0b)
+  module=new WebAssembly.Module(Uint8Array.from([
+    0,97,115,109,1,0,0,0,
+    ...section(1,[1,...signature(I,I)]),
+    ...section(2,[2*length,...imports]),
+    ...section(3,[1,0]),
+    ...section(7,[1,...name('run'),0,length]),
+    ...section(10,[1,...leb(body.length),...body])
+  ]))
+  templates.set(length,module)
+  return module
+}
+
+function linkCold(memory,exports,programs,page,start,length,address,tag,stats) {
+  const begin=stats?performance.now():0
+  const words=page.slice(start,start+length)
+  const u={},table=exports.__indirect_function_table
+  for(let i=0;i<length;i++){
+    u[i]=table.get(exports.kiln_link(words[i]))
+    u[i+32]=words[i]|0
+  }
+  const prepared=stats?performance.now():0
+  const module=template(length)
+  const compiled=stats?performance.now():0
+  const run=new WebAssembly.Instance(module,{u}).exports.run
+  if(stats){
+    const installed=performance.now()
+    stats.packMs+=prepared-begin
+    stats.moduleMs+=compiled-prepared
+    stats.instanceMs+=installed-compiled
+    stats.maxModuleMs=Math.max(stats.maxModuleMs,compiled-prepared)
+    stats.maxInstanceMs=Math.max(stats.maxInstanceMs,installed-compiled)
+  }
+  // Retain only an immutable copy of the instruction words until the
+  // batch is translated. The original executable page may be gone by then.
+  const block={tag,run,source:null,words,address,used:true}
+  programs.set(tag,block)
+  return [block]
+}
+
 function compileGroup(memory,exports,programs,page,start,length,address,tag,stats){
   const queue=new Set([start]), entries=[]
   let instructions=0
@@ -483,6 +537,12 @@ export function compiler(memory,instance){
       pending.push(entry)
       if(pending.length<128)continue
       const batch=pending.splice(0)
+      if(batch[0].words){
+        for(const b of batch){
+          b.source=translate(b.words,b.address,exports.kiln_lower)
+          b.words=null
+        }
+      }
       pack(batch,memory,exports)
       for(const block of batch){
         rebind(block,block.run)
@@ -498,7 +558,8 @@ export function compiler(memory,instance){
       cursor=(cursor+1)%groups.length
     }
   }
-  let build=compileGroup,retain=remember
+  const generate=(...args)=>args[1].kiln_link?linkCold(...args):compileGroup(...args)
+  let build=generate,retain=remember
   function dispatch(cpu,key,ptr,length,budget){
     if(length&256){
       if((length&192)!==192 || (tableBase!==undefined && blocks.length!==262144))
@@ -553,11 +614,12 @@ export function compiler(memory,instance){
   build=(...args)=>{
     const c=trace.counts
     const start=performance.now()
-    const entries=compileGroup(...args,c)
+    const entries=generate(...args,c)
     c.compileMs+=performance.now()-start
     c.cacheMisses++
     c.compiledBlocks+=entries.length
-    for(const {source} of entries){
+    for(const {source,words} of entries){
+      if(words){c.helperInstructions+=words.length;continue}
       c.directInstructions+=source.direct
       c.helperInstructions+=source.calls.length
     }

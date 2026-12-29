@@ -77,3 +77,12 @@ The [GDM option](userspace/gdm/README.md) boots systemd as PID 1, uses Ubuntu's 
 The command-line profiling harness attaches only to the test browser it launches. A kernel opt-in records TID transitions, wakeups and slow Wasm ABI calls in a bounded shared-memory ring, read by the browser without a guest process. VM operation counters distinguish whole pages and shorter accesses. Window, D-Bus and keyboard acknowledgments pass through the existing input channel. The host correlates worker lifecycle events, compiler work, graphics streams, disk verification, scheduler events and final pixel transitions using the browser clock. See [the profiler guide](PROFILING.md) for collection boundaries and overhead.
 
 In the pinned ARM64 case the kernel caches one leaf table's virtual address per memory context. The fast path retains the leaf PTE read and validation on every access. Creation and exec invalidate the hint. Tiny transfers use a 32-byte stack buffer. No shared user data or page permissions are cached.
+
+### Managed seat startup and first-tier linking
+
+Cold AArch64 blocks link their own operands and selected Wasm intrinsics
+to straight-line modules cached per instruction count in each worker.
+The compiler retains immutable instruction words until compaction and
+rebinds the hot table to optimized batches. It still builds new modules
+during compaction. The browser observes GDM startup passively on HVC0,
+then listens for WebGL and input events and displays the first frame.

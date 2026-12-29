@@ -1,0 +1,157 @@
+shell ms 4386
+47443 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+47465 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+47496 Mutter texture limit 16384
+49051 Mutter texture limit 16384
+52554 Mutter texture limit 16384
+105629 Mutter texture limit 16384
+105629 Mutter texture limit 16384
+105632 Mutter texture limit 16384
+137000 Mutter texture limit 16384
+137026 Mutter texture limit 16384
+137051 Mutter texture limit 16384
+137068 Mutter texture limit 16384
+137073 Mutter texture limit 16384
+137080 Mutter texture limit 16384
+137096 Mutter texture limit 16384
+137103 Mutter texture limit 16384
+142838 Mutter texture limit 16384
+142844 Mutter texture limit 16384
+142875 Mutter texture limit 16384
+142891 Mutter texture limit 16384
+142897 Mutter texture limit 16384
+142908 Mutter texture limit 16384
+142925 Mutter texture limit 16384
+142944 Mutter texture limit 16384
+142967 Mutter texture limit 16384
+second frame ms 143076 { input: 'ready', frames: '2', draws: '7' }
+143390 Mutter texture limit 16384
+143401 Mutter texture limit 16384
+143405 Mutter texture limit 16384
+143409 Mutter texture limit 16384
+143413 Mutter texture limit 16384
+143418 Mutter texture limit 16384
+143421 Mutter texture limit 16384
+143425 Mutter texture limit 16384
+148840 Mutter texture limit 16384
+148907 Mutter texture limit 16384
+148937 Mutter texture limit 16384
+148975 Mutter texture limit 16384
+148996 Mutter texture limit 16384
+149000 Mutter texture limit 16384
+149006 Mutter texture limit 16384
+149010 Mutter texture limit 16384
+149014 Mutter texture limit 16384
+149017 Mutter texture limit 16384
+156788 Mutter GTK context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+156798 Mutter texture limit 16384
+158017 Mutter texture limit 16384
+159860 Mutter GTK frame {"width":940,"height":600,"draws":32}
+159953 Mutter texture limit 16384
+160311 Mutter texture limit 16384
+160633 Mutter Files shown
+160645 Mutter texture limit 16384
+160650 Mutter texture limit 16384
+shown ms 17486 {
+  input: 'ready',
+  frames: '10',
+  draws: '45',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '32',
+  windowFrame: '8',
+  files: 'shown'
+}
+161746 Mutter GTK frame {"width":957,"height":608,"draws":59}
+161760 Mutter texture limit 16384
+162540 Mutter Files closed
+162629 Mutter texture limit 16384
+closed ms 1790 {
+  input: 'ready',
+  frames: '12',
+  draws: '53',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '59',
+  windowFrame: '11',
+  files: 'closed'
+}
+164697 Mutter texture limit 16384
+165231 Mutter GTK frame {"width":957,"height":608,"draws":77}
+165242 Mutter texture limit 16384
+165626 Mutter Files shown
+165636 Mutter texture limit 16384
+shown ms 2828 {
+  input: 'ready',
+  frames: '15',
+  draws: '65',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '77',
+  windowFrame: '13',
+  files: 'shown'
+}
+166675 Mutter Files closed
+166753 Mutter texture limit 16384
+closed ms 974 {
+  input: 'ready',
+  frames: '16',
+  draws: '69',
+  gtkRenderer: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)',
+  gtkDraws: '77',
+  windowFrame: '15',
+  files: 'closed'
+}
+{
+  panel: 143076,
+  results: [ { open: 17486, close: 1790 }, { open: 2828, close: 974 } ],
+  errors: []
+}
+Managed session {
+  wayland: true,
+  services: {
+    'gdm.service': {
+      Id: 'gdm.service',
+      ActiveState: 'active',
+      SubState: 'running',
+      ActiveEnterTimestampMonotonic: '16402770',
+      MainPID: '282'
+    },
+    'user@1000.service': {
+      Id: 'user@1000.service',
+      ActiveState: 'active',
+      SubState: 'running',
+      ActiveEnterTimestampMonotonic: '29735675',
+      MainPID: '329'
+    },
+    'gnome-session@ubuntu.target': {
+      Id: 'gnome-session@ubuntu.target',
+      ActiveState: 'active',
+      SubState: 'active',
+      ActiveEnterTimestampMonotonic: '80389035'
+    },
+    'org.gnome.Shell@ubuntu.service': {
+      Id: 'org.gnome.Shell@ubuntu.service',
+      ActiveState: 'active',
+      SubState: 'running',
+      ActiveEnterTimestampMonotonic: '80362200',
+      MainPID: '409'
+    }
+  },
+  bootTime: 'Startup finished in 17.165s (userspace) \n' +
+    'graphical.target reached after 17.121s in userspace.',
+  criticalChain: 'The time when unit became active or started is printed after the "@" character.\n' +
+    'The time the unit took to start is printed after the "+" character.\n' +
+    '\n' +
+    'graphical.target @17.121s\n' +
+    '└─multi-user.target @17.116s\n' +
+    '  └─accounts-daemon.service @8.537s +8.565s\n' +
+    '    └─basic.target @8.470s\n' +
+    '      └─dbus-broker.service @10.200s\n' +
+    '        └─dbus.socket @8.468s +595us\n' +
+    '          └─sysinit.target @8.466s\n' +
+    '            └─systemd-udev-trigger.service @8.087s +377ms\n' +
+    '              └─systemd-udevd.service @6.106s +1.940s\n' +
+    '                └─systemd-udev-load-credentials.service @5.196s +820ms\n' +
+    '                  └─systemd-journald.socket @4.938s +1ms\n' +
+    '                    └─-.mount @3.966s\n' +
+    '                      └─-.slice @3.961s',
+  elapsedMs: 15240
+}

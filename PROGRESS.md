@@ -95,3 +95,13 @@ The regression run passed 63 Node tests, page sanitizer checks, native GTK, Clut
 The opt-in collector now combines kernel scheduling and memory counters with JIT statistics, browser CPU stack samples, process and worker events, image reads, GTK WebGL presentation, guest D-Bus acknowledgements and pixel transitions. Active GDM verification now runs after timing rather than launching runuser and systemctl repeatedly. Systemd commands are still used once to verify an active session when the timed test finishes.
 
 Both matched direct-session pairs completed the real Files open/close workload on the tailnet. They failed the latency gate. A small access optimization reduced median shared-read time in an ABBA browser comparison by about 40%, while launch-to-visible-Files time remained near 169 s across both unprofiled runs. See PROFILING.md and the reports under evidence/ubuntu-iso/trace.
+
+## Persistent GDM and AVD
+
+Deployed passive boot stages and explicit hardware context failures.
+Persistent and disposable profiles now share the unsupported portal and
+audio service masks. This limits applications that need these services.
+The persistence reload test passed, as did 73 regression tests. The
+managed mobile acceptance test failed. The AVD reproduced the 686 MiB
+guest memory screen, connected WebGL and then lost its renderer before
+the first frame. See BENCHMARK_RESULTS.md. No physical device was tested.

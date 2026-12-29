@@ -284,3 +284,47 @@ test('cached arithmetic keeps both halves of a word and excludes PC-relative val
     }
   }
 })
+
+test('cold linked branches execute from immutable operands before and after compaction',async t=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:512,maximum:65536})
+  const {instance}=await WebAssembly.instantiate(await readFile(new URL('../build/extra/usr/bin/a64',import.meta.url)),{
+    env:{memory},kiln:{run:assert.fail},linux:{syscall:assert.fail,get_thread_area:assert.fail,copy_siginfo:assert.fail}
+  })
+  const run=compiler(memory,()=>instance)
+  const cpu=20<<20, page=cpu+4096
+  const regs=new BigUint64Array(memory.buffer,cpu)
+  const code=new Uint32Array(memory.buffer,page,1024)
+  const table=instance.exports.__indirect_function_table
+  const Module=WebAssembly.Module
+  const calls=t.mock.method(WebAssembly,'Module',function(bytes){return new Module(bytes)})
+  const slots=[]
+  const branches=[
+    [0x94000003,12n,4n], // BL
+    [0x17ffffff,-4n,88n], // B backwards
+    [0xd63f03c0,88n,4n], // BLR X30 reads the old link register
+    [0x34000040,8n,88n], // CBZ W0 ignores X0 high bits
+    [0xb4000040,4n,88n], // CBZ X0
+    [0xb7000040,8n,88n], // TBNZ X0,32
+    [0x54000041,8n,88n]  // B.NE
+  ]
+  const check=i=>{
+    regs[0]=1n<<32n
+    regs[30]=88n
+    regs[31]=BigInt(i*4+4096)
+    const [,delta,link]=branches[i%branches.length]
+    const addr=regs[31]
+    assert.equal(table.get(slots[i])(cpu,32),1)
+    assert.equal(regs[31],delta===88n?88n:addr+delta)
+    assert.equal(regs[30],link===4n?addr+link:link)
+  }
+  for(let i=0;i<260;i++){
+    regs[31]=BigInt(i*4+4096)
+    code[i]=branches[i%branches.length][0]
+    slots.push(run(cpu,i,page+i*4,193,32))
+    code[i]=0
+    check(i)
+  }
+  // One length template, one optimized group of 128 blocks.
+  assert.ok(calls.mock.callCount()<=2)
+  for(let i=0;i<260;i++)check(i)
+})

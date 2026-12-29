@@ -10,11 +10,14 @@ await mkdir(output,{recursive:true})
 const browser=await chromium.launch({channel:'chrome'})
 let trace,stopCPU
 try{
-  const p=await browser.newPage({viewport:{width:1420,height:910}})
+  const mobile=process.env.KILN_MOBILE==='1'
+  const p=await browser.newPage(mobile?
+    {viewport:{width:394,height:760},isMobile:true,hasTouch:true,deviceScaleFactor:1.5}:
+    {viewport:{width:1420,height:910}})
   await p.addInitScript(()=>{globalThis.__kilnBenchmark=true})
   if(process.env.KILN_TRACE==='1')trace=await captureTrace(p,output)
   if(process.env.KILN_CPU_PROFILE==='1')stopCPU=await (await import('../../tools/cpu-profile.mjs')).profileCPU(browser,output)
-  const url=new URL('/?distro=ubuntu-iso&data=0&net=0',process.env.KILN_URL||'http://127.0.0.1:4173/')
+  const url=new URL(process.env.KILN_DEFAULTS==='1'?'/?distro=ubuntu-iso':'/?distro=ubuntu-iso&data=0&net=0',process.env.KILN_URL||'http://127.0.0.1:4173/')
   if(process.env.KILN_GDM==='1')url.searchParams.set('gdm','1')
   if(process.env.KILN_CPUS)url.searchParams.set('cpus',process.env.KILN_CPUS)
   const t=Date.now(),errors=[]
@@ -26,7 +29,14 @@ try{
   const capture=async name=>display.screenshot({path:output+'/'+name+'.png'})
   await p.goto(url.href)
   await p.locator('#stop:enabled').waitFor({timeout:90000})
-  console.log('shell ms',elapsed())
+  console.log('shell ms',elapsed(),url.search,await p.locator('#network').inputValue())
+  if(mobile){
+    await p.screenshot({path:output+'/startup.png'})
+    await p.evaluate(()=>{
+      const update=()=>console.info('Mutter startup',document.querySelector('#qtDetail').textContent)
+      new MutationObserver(update).observe(document.querySelector('#qtDetail'),{childList:true})
+    })
+  }
   assert.equal(await p.locator('#isoFile').isVisible(),false)
   const next=async (frames,timeout)=>p.waitForFunction(before=>
     Number(document.querySelector('#gnomeOutput').dataset.frames)>before,frames,{timeout})
@@ -117,6 +127,8 @@ try{
   }
   console.log({panel,results,errors})
   trace?.mark('timing-end')
+  // Give the post-run serial probe enough columns for its encoded lines.
+  if(mobile)await p.setViewportSize({width:1420,height:910})
   if(process.env.KILN_GDM==='1')console.log('Managed session',await verifyManaged(p,240000))
   assert.deepEqual(errors,[])
   assert.ok(panel<30000,'Startup exceeded the 30 second engineering target')

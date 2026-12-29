@@ -90,6 +90,7 @@ if [ -x /usr/bin/nautilus ] && [ -f /run/kiln-gnome/idle.so ]; then
     cat >/run/kiln-nautilus <<'FILES'
 #!/bin/sh
 if [ -f /run/kiln-gnome/gtk/libEGL.so.1 ]; then
+    if [ -f /run/kiln-gnome/input.so ]; then export KILN_SEALED_FRAMES=1; fi
     export LD_LIBRARY_PATH=/run/kiln-gnome/gtk GDK_DISABLE=vulkan GSK_RENDERER=gl GSK_DEBUG=renderer
 fi
 export LD_PRELOAD=/run/kiln-gnome/idle.so KILN_CACHE_MIB=24 KILN_JIT_CACHE=desktop

@@ -1,0 +1,5 @@
+Mutter context ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)
+Mutter context ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)
+Mutter texture limit 8192
+Mutter texture limit 8192
+Mutter texture limit 8192

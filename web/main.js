@@ -1,3 +1,4 @@
+import {gdmProgress} from './gdm-progress.js'
 import {windowGPU} from './window-gpu.js'
 import {ubuntuDisplay} from './ubuntu-display.js'
 import {cpuCount,initialNetwork} from './defaults.js'
@@ -385,11 +386,22 @@ async function boot() {
   camera=cameraDevice({onChange:enabled=>pressed('camera',enabled)})
   const gnome=fromISO || (profile==='ubuntu-gui' && params.get('gnome')==='1')
   if(gnome)el('#system').textContent=fromISO?'Ubuntu 26.10 ISO · Kiln kernel':'Linux 7.1.5 · Ubuntu 26.10 · GNOME experiment'
+  const gdm=fromISO&&el('#gdm').checked
+  const progress=gdm?gdmProgress(([heading,message])=>{
+    launch.querySelector('strong').textContent=heading
+    detail.textContent=message
+  }):null
+  if(gdm)el('#gpuStatus').textContent='Waiting for GPU'
   const monitor=gnome?{
     canvas:el('#gnomeOutput'),
     event(type,data){
       globalThis.__kilnTrace?.('graphics-'+type.replaceAll(' ','-'),typeof data==='object'?data:{value:String(data).slice(0,150)})
+      if(type==='context failed'){
+        el('#gpuStatus').textContent='WebGL 2 failed'
+        progress?.failed()
+      }
       if(type==='context'){
+        progress?.graphics()
         el('#gpuStatus').textContent='WebGL 2 · Mutter'
         el('#gpuStatus').title=data
       }
@@ -408,6 +420,7 @@ async function boot() {
       canvas.dataset.draws=stats.draws
       el('#scene').title=stats.renderer+' · '+stats.frames+' frames · '+stats.draws+' draws'
       if(menuReady)return
+      progress?.finish()
       ubuntuSurface=canvas
       menuReady=true
       endLaunch()
@@ -425,6 +438,7 @@ async function boot() {
   if(gnome){
     const input=graphics.device.listen(4293,async stream=>{
       const detach=canvasInput(monitor.canvas,stream)
+      progress?.input()
       monitor.canvas.dataset.input='ready'
       const shortcut=el('#appList [data-gnome-files]')
       if(shortcut){
@@ -479,7 +493,6 @@ async function boot() {
     if(!playing)preview.hidden=true
   })
   if(profile==='chiaki')closePlayback=listenPlayback(graphics.device,el('#streamOutput'),playbackStatus)
-  const gdm=fromISO&&el('#gdm').checked
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
@@ -496,7 +509,7 @@ async function boot() {
       network=el('#network').value='offline'
       terminal.writeln('Internet transport unavailable. Starting offline.')
     },
-    onOutput: data => terminal.write(data),
+    onOutput: data => {terminal.write(data);progress?.output(data)},
   })
   terminal.write('\x1b[0m')
   machine = vm
@@ -517,7 +530,8 @@ async function boot() {
   if((profile==='ubuntu-gui'||fromISO)&&!menuReady){
     if(gnome&&!gdm&&!globalThis.__kilnBenchmark)watchGnome(vm)
     status(gnome?'Starting GNOME':'Starting X11')
-    detail.textContent=gnome?'Starting the experimental GNOME Wayland compositor. Check /run/desktop.log for progress.':'Linux is ready. The desktop will open automatically. You can use the shell while it starts.'
+    if(progress)progress.start()
+    else detail.textContent=gnome?'Starting the experimental GNOME Wayland compositor. Check /run/desktop.log for progress.':'Linux is ready. The desktop will open automatically. You can use the shell while it starts.'
   }
 }
 

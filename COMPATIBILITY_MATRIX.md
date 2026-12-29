@@ -57,3 +57,8 @@ R31 direct dispatch update • Validated dynamic executable changes, direct slot
 R35 • Captured direct-session control and traced runs, hardware frames and actual pixel transitions. CPU profiles are sampled. Boot ring and clock-quality counters are reported. The managed timeout trace records an incomplete boot. See [the viewer](evidence/ubuntu-iso/trace/reports/fastprofile.html).
 
 R36 • Matched shared-memory read benchmark improved from 151.335 ms to 91.393 ms. The improvement does not establish usable desktop latency.
+
+R34/R37 • The disposable managed session completed two real Files cycles
+on Mac Chrome. The persistent profile crashed in a desktop touch viewport
+and on Android 14 ARM64 Chromium. [WebGL initialization](evidence/ubuntu-iso/managed/avd/mutter.png)
+preceded the [Android crash](evidence/ubuntu-iso/managed/avd/end.png).

@@ -11,9 +11,6 @@ AutomaticLoginEnable=true
 AutomaticLogin=ubuntu
 DefaultSession=ubuntu.desktop
 InitialSetupEnable=false
-
-[debug]
-Enable=true
 GDM
 mount -o bind run/kiln-gdm.conf etc/gdm3/custom.conf
 cat >run/systemd/user/org.gnome.Shell@.service.d/kiln.conf <<'SHELL'
@@ -57,6 +54,22 @@ UNIT
 # Do not start all the live installer's snap mounts, hardware services,
 # timers and network managers. Preserve the real user session dependencies.
 mkdir -p run/kiln-empty run/systemd/system/multi-user.target.wants run/systemd/system/sysinit.target.wants
+# The live ISO has no cloud metadata, netplan-managed links or crash
+# kernel. Snap mounts are inactive, but the ISO's /etc rules still run a
+# helper for every matching DRM event. Preserve tags and modem rules.
+# Rules in /run alone would lose to identically named /etc rules.
+mkdir -p run/systemd/system-generators run/systemd/system-environment-generators
+for generator in cloud-init-generator netplan openvpn-generator friendly-recovery snapd-generator; do
+    ln -s /dev/null "run/systemd/system-generators/$generator"
+done
+ln -s /dev/null run/systemd/system-environment-generators/snapd-env-generator
+ln -s /dev/null run/systemd/system/kdump-tools.service
+for rule in etc/udev/rules.d/70-snap.*.rules; do
+    [ -f "$rule" ] && [ ! -L "$rule" ] || continue
+    grep -qF 'RUN+="/usr/lib/snapd/snap-device-helper ' "$rule" || continue
+    grep -vF 'RUN+="/usr/lib/snapd/snap-device-helper ' "$rule" >"run/${rule##*/}"
+    mount -o bind "run/${rule##*/}" "$rule"
+done
 for path in etc/systemd/system usr/lib/systemd/system; do
     for target in multi-user graphical sockets timers paths sysinit local-fs; do
         dir=$path/$target.target.wants
@@ -89,6 +102,7 @@ if [ -f run/kiln-gnome/gtk/libEGL.so.1 ]; then
 [Unit]
 Description=Ubuntu Files on Kiln Wayland
 PartOf=graphical-session.target
+After=org.gnome.Shell@ubuntu.service
 [Service]
 Type=dbus
 BusName=org.gnome.Nautilus
@@ -97,6 +111,16 @@ Environment=GLYCIN_DATA_DIR=/run/kiln-empty LD_LIBRARY_PATH=/run/kiln-gnome/gtk 
 TimeoutStartSec=5min
 StandardError=append:/run/desktop.log
 UNIT
+    if [ -f run/kiln-gnome/input.so ]; then
+        echo 'Environment=KILN_SEALED_FRAMES=1' >>run/systemd/user/kiln-nautilus.service
+    fi
+    # Shell publishes WAYLAND_DISPLAY before sending READY. Warm the
+    # normal D-Bus service once, without opening a window or a polling job.
+    if [ -f run/kiln-gnome/idle.so ]; then
+        echo 'Environment=LD_PRELOAD=/run/kiln-gnome/idle.so' >>run/systemd/user/kiln-nautilus.service
+        mkdir -p run/systemd/user/gnome-session-services.target.wants
+        ln -s ../kiln-nautilus.service run/systemd/user/gnome-session-services.target.wants/
+    fi
     for name in org.freedesktop.FileManager1 org.gnome.Nautilus; do
         file=usr/share/dbus-1/services/$name.service
         cat "$file" >"run/$name.service"
@@ -113,9 +137,75 @@ done
 # This guest exposes neither a calibratable DRM display nor battery
 # devices. Service activation blocked login while probing these devices.
 # Mask only for this boot, without changing the vendor units or isolation.
-for unit in colord upower; do
+for unit in colord upower power-profiles-daemon; do
     ln -sf /dev/null "run/systemd/system/$unit.service"
 done
 # Apply the decoder policy to D-Bus activated apps and session helpers too.
 mkdir -p run/systemd/system/user@1000.service.d
 printf '[Service]\nEnvironment=GLYCIN_DATA_DIR=/run/kiln-empty\n' >run/systemd/system/user@1000.service.d/kiln.conf
+
+# The virtual seat has no SIM, printer, battery, smart card, radio or
+# physical disk to monitor. Avoid starting their optional D-Bus helpers.
+for feature in Color Power Wwan PrintNotifications Rfkill Smartcard; do
+    ln -sf /dev/null "run/systemd/user/org.gnome.SettingsDaemon.$feature.target"
+done
+ln -sf /dev/null run/systemd/user/gnome-disk-utility-notify.service
+# No snap mounts, Ubuntu Pro enrollment or background upgrade manager.
+# Keep the user-configured XDG autostart directory intact.
+for app in ubuntu-advantage-notification snap-userd-autostart update-notifier spice-vdagent org.gnome.SettingsDaemon.DiskUtilityNotify; do
+    f=etc/xdg/autostart/$app.desktop
+    if [ -f "$f" ] && [ ! -L "$f" ]; then
+        printf '[Desktop Entry]\nType=Application\nHidden=true\n' >"run/$app.desktop"
+        mount -o bind "run/$app.desktop" "$f"
+    fi
+done
+
+# The virtual session has no working PipeWire loop or portal backend.
+# Reject unsupported activation immediately instead of making GTK wait
+# for a portal registry that never acquires its bus name.
+for socket in pipewire pipewire-pulse; do
+    ln -sf /dev/null "run/systemd/user/$socket.socket"
+done
+for unit in pipewire pipewire-pulse wireplumber filter-chain xdg-desktop-portal xdg-desktop-portal-gtk xdg-desktop-portal-gnome; do
+    ln -sf /dev/null "run/systemd/user/$unit.service"
+done
+# Match the direct virtual seat's settings while keeping the Ubuntu mode
+# and Dock. User preferences still take precedence over these defaults.
+mkdir -p run/kiln-defaults
+cat >run/kiln-defaults/session <<'DEFAULTS'
+[org/gnome/desktop/interface]
+enable-animations=false
+
+[org/gnome/shell]
+disabled-extensions=['ding@rastersoft.com', 'snapd-search-provider@canonical.com', 'web-search-provider@ubuntu.com', 'myna-shell@canonical.com', 'tiling-assistant@ubuntu.com', 'ubuntu-appindicators@ubuntu.com']
+
+[org/gnome/shell/extensions/dash-to-dock]
+show-trash=false
+show-mounts=false
+DEFAULTS
+unset LD_LIBRARY_PATH
+chroot /system /usr/bin/dconf compile /run/kiln-defaults.db /run/kiln-defaults
+printf 'user-db:user\nfile-db:/run/kiln-defaults.db\n' >run/kiln-dconf
+# Apply virtual-seat defaults on both disk types. The user database
+# remains first, including accessibility preferences on persistent disks.
+for service in org.gnome.Shell@.service kiln-nautilus.service; do
+    mkdir -p "run/systemd/user/$service.d"
+    printf '[Service]\nEnvironment=DCONF_PROFILE=/run/kiln-dconf GIO_USE_VFS=local\n' >"run/systemd/user/$service.d/virtual-seat.conf"
+done
+# A fresh tmpfs home has no previous release to migrate or files worth
+# indexing. Leave persistent profiles and their accessibility settings alone.
+case " ${SYSTEMD_PROC_CMDLINE:-} " in
+    *" kiln.persistent=1 "*) exit 0 ;;
+esac
+for unit in evolution-alarm-notify gnome-software user-dirs-update-gtk user-session-migration gnome-initial-setup-copy-worker gnome-initial-setup-first-login gnome-initial-setup-upgrade-login localsearch-3 localsearch-control-3 localsearch-writeback-3; do
+    ln -s /dev/null "run/systemd/user/$unit.service"
+done
+for app in org.gnome.DejaDup.Monitor org.gnome.Evolution-alarm-notify localsearch-3; do
+    if [ -f "etc/xdg/autostart/$app.desktop" ] && [ ! -L "etc/xdg/autostart/$app.desktop" ]; then
+        printf '[Desktop Entry]\nType=Application\nHidden=true\n' >"run/$app.desktop"
+        mount -o bind "run/$app.desktop" "etc/xdg/autostart/$app.desktop"
+    fi
+done
+for service in org.gnome.Shell@.service kiln-nautilus.service; do
+    echo 'Environment=NO_AT_BRIDGE=1 GTK_A11Y=none' >>"run/systemd/user/$service.d/virtual-seat.conf"
+done

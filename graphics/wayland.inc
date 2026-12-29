@@ -1,5 +1,6 @@
 // The guest owns a Wayland buffer until the compositor releases it. Each
 // commit gets a new anonymous file so the GPU never overwrites a live frame.
+#include <fcntl.h>
 #include <sys/mman.h>
 #include <wayland-client.h>
 #include <wayland-egl-backend.h>
@@ -51,7 +52,11 @@ static int present_window(void) {
   if (w != width || h != height || w < 1 || h < 1 || w > 1920 || h > 1080)
     return 0;
   size_t length = (size_t)w * h * 4, received = 0;
-  int file = memfd_create("kiln-window", MFD_CLOEXEC);
+  // Only opt in with the matching Shell preload. Stock libwayland-server
+  // requests a writable shared mapping, which F_SEAL_WRITE would reject.
+  const char *frames = getenv("KILN_SEALED_FRAMES");
+  int seal = frames && !strcmp(frames, "1");
+  int file = memfd_create("kiln-window", MFD_CLOEXEC | (seal ? MFD_ALLOW_SEALING : 0));
   if (file < 0)
     return 0;
   if (ftruncate(file, length)) {
@@ -69,6 +74,10 @@ static int present_window(void) {
     close(file);
     return 0;
   }
+  // A failed seal leaves a normal wl_shm pool. Shell checks the seals on
+  // the received fd before taking a private snapshot.
+  if (seal && fcntl(file, F_ADD_SEALS, F_SEAL_WRITE | F_SEAL_GROW | F_SEAL_SHRINK | F_SEAL_SEAL) < 0)
+    TRACE("kiln-window: sealing failed: %s\n", strerror(errno));
   struct wl_shm_pool *pool = wl_shm_create_pool(shm, file, length);
   close(file);
   if (!pool)

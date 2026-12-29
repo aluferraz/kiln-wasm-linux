@@ -1,0 +1,15 @@
+  378 ubuntu    0:00 {gnome-session-c} /run/kiln-e
+lf /usr/libexec/gnome-session-ctl /usr/libexec/gno
+me-session-ctl --monitor
+  379 ubuntu    0:00 {ssh-agent} /run/kiln-elf /us
+r/bin/ssh-agent /usr/bin/ssh-agent -D
+  404 ubuntu    0:02 {gnome-session-s} /run/kiln-e
+lf /usr/libexec/gnome-session-service /usr/libexec
+/gnome-session-service --session=ubuntu
+  405 root      0:00 [kworker/1:2-mm_]
+  411 ubuntu    0:06 {gnome-shell} /run/kiln-elf /
+usr/bin/gnome-shell /usr/bin/gnome-shell --mode=ub
+untu --headless --virtual-monitor 1024x640 --no-x1
+1
+  421 root      0:00 /run/busybox ps
+kiln#

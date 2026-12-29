@@ -60,3 +60,5 @@ R34 • Boot the installed Ubuntu display manager and systemd session. Require G
 R35 • Correlate input, guest scheduling, kernel operations, worker and JIT timing, application and compositor rendering, and pixel checks. Retain raw data and a readable report, disclose loss and profiling overhead, and test changes against a control.
 
 R36 • Use the trace to identify a measurable cost, verify a focused optimization with identical workloads, and compare whole-application results independently from microbenchmark timings.
+
+R37 • Exercise GDM with the normal persistent disk and default network on a narrow touch viewport. Distinguish service startup, graphics, input and visible output. Report hardware context creation failures.

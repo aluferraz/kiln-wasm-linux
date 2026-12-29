@@ -794,12 +794,12 @@
     {
       "id": "service-observer",
       "owner": "displaymgr",
-      "status": "partial",
+      "status": "done",
       "depends": [
         "gdm-session"
       ],
       "accept": "R35 Remove repeated guest commands from timed startup and check service membership once afterward",
-      "verified": "Polling removed. GDM boot timed out before post-check."
+      "verified": "Managed postcheck confirmed Wayland and four active units after two Files cycles in the disposable profile."
     },
     {
       "id": "vm-small-access",
@@ -817,9 +817,28 @@
       "depends": [
         "timeline"
       ],
-      "status": "blocked",
+      "status": "partial",
       "accept": "Avoid late browser compiler latency collapse during managed login, demonstrate an interactive GDM desktop and repeat timing checks.",
-      "verified": "19.892 s in WebAssembly.Module during a 20-second observation window. Browser-internal attribution remains unresolved."
+      "verified": "Cold templates and optimized batches passed the branch regression. Disposable GDM completed both Files cycles, missed latency targets."
+    },
+    {
+      "id": "persistent-gnome",
+      "depends": [
+        "service-observer"
+      ],
+      "owner": "root",
+      "status": "blocked",
+      "accept": "R37 Validate default disk, Internet, compositor and two Files cycles using a narrow touch viewport.",
+      "verified": "AVD Android 14 Chromium 162 initialized hardware WebGL but the renderer failed mmap before the first frame."
+    },
+    {
+      "id": "android-renderer-memory",
+      "depends": [
+        "service-observer"
+      ],
+      "owner": "root",
+      "status": "open",
+      "accept": "Measure Android renderer mappings and allocation pressure, reduce footprint and repeat persistent AVD test through both Files cycles."
     }
   ]
 }

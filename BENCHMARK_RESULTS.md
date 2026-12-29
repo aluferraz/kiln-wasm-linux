@@ -179,3 +179,29 @@ The passive two-CPU GDM boot [trace](evidence/ubuntu-iso/trace/reports/gdm.html)
 The [second managed trace](evidence/ubuntu-iso/trace/reports/stages.html) reached graphical.target at 38.281 s and recorded a scheduler warning at 140.377 s. The bounded test timed out waiting for a second desktop frame. From 140–160 s the 141 new groups spent 19,903.87 ms total in the compilation wrapper. WebAssembly.Module construction accounted for 19,892.17 ms, WebAssembly.Instance for 4.38 ms, and packing for 1.53 ms. Individual module calls lasted as long as 297.11 ms in that interval. These are summed worker wall times. They do not establish which browser-internal operation, memory-pressure event or scheduling delay caused the regression.
 
 The profiled direct session recorded 100,156 task switches, 62,629 wakeups, and no detected kernel ring loss. Stack sampling reported 3 failures and 123 lost collection windows. V8 samples are incomplete. See the [collection guide](PROFILING.md) for clock corrections, missing intervals, coverage limits and reproducible commands. One memory load returned a negative result during the profiled boot. The counters do not identify its caller or errno, and no causal connection to the stall has been established.
+
+### Linked blocks and managed login
+
+A Chrome run on the Mac through the tailnet with two guest CPUs, temporary
+storage and guest networking disabled reached graphical.target at 17.121 s
+of guest userspace time. The second compositor frame arrived at 143.076 s
+from navigation. Nautilus appeared in 17.486 s and 2.828 s and closed in
+1.790 s and 0.974 s. GDM, the user manager, GNOME's Ubuntu session target
+and Shell reported active afterward. The speed gate failed. The first
+visible window can be empty and the background and icons are incomplete.
+See [run log](evidence/ubuntu-iso/managed/disposable/run.log).
+
+### Android 14 ARM64 AVD over tailnet HTTPS
+
+The test used a read-only wb_phone instance with 8192 MiB, six emulator
+cores, host graphics, default persistent storage, Internet and two guest
+CPUs. Chrome 113 stopped on an unavailable Promise.withResolvers.
+Chromium 162.0.8246.0 (Android_Arm64 snapshot 1783409) reached systemd
+startup in 31.468 guest seconds. The observer first saw hardware WebGL
+at 135.068 s and input readiness by 140.265 s from navigation. At 205.979 s
+the renderer RSS was 4,556,432 KiB with zero frames, followed by a page
+crash. Android libc reported mmap failure in PID 5870. Guest process
+checks ran during boot, so this was a diagnostic run. The earlier
+phone-sized desktop Chrome test also crashed without a second frame.
+No usable Android desktop or Files times. See [observer](evidence/ubuntu-iso/managed/avd/observer.log)
+and [Android crash](evidence/ubuntu-iso/managed/avd/crash.txt).
