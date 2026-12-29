@@ -192,6 +192,33 @@ for service in org.gnome.Shell@.service kiln-nautilus.service; do
     mkdir -p "run/systemd/user/$service.d"
     printf '[Service]\nEnvironment=DCONF_PROFILE=/run/kiln-dconf GIO_USE_VFS=local\n' >"run/systemd/user/$service.d/virtual-seat.conf"
 done
+# On narrow-address-space Android renderers the default user target can
+# exhaust the process before the shell draws. Keep the target dependency
+# graph, session manager, authentication and Wayland compositor. Avoid
+# eager optional services. Units remain installed for manual activation.
+case " ${SYSTEMD_PROC_CMDLINE:-} " in
+  *" kiln.compact=1 "*)
+    for target in gnome-session-services gnome-session-basic-services; do
+        awk '!/^Wants=/ || /ScreensaverProxy|UsbProtection|oo7-daemon|A11ySettings/' \
+          "usr/lib/systemd/user/$target.target" >"run/systemd/user/$target.target"
+    done
+    mkdir -p run/systemd/user-generators
+    ln -sf /dev/null run/systemd/user-generators/systemd-xdg-autostart-generator
+    # Retain GNOME's normal file manager activation on first use.
+    rm -f run/systemd/user/gnome-session-services.target.wants/kiln-nautilus.service
+    for unit in gnome-initial-setup-first-login gnome-initial-setup-upgrade-login gnome-initial-setup-copy-worker org.freedesktop.IBus.session.GNOME; do
+        ln -sf /dev/null "run/systemd/user/$unit.service"
+    done
+    # The ISO starts an Evolution data service for the calendar on login.
+    # Suppress the calendar provider only in this constrained session.
+    for file in usr/share/dbus-1/services/org.gnome.Shell.CalendarServer.service; do
+        if [ -f "$file" ] && [ ! -L "$file" ]; then
+            mount -o bind /dev/null "$file"
+        fi
+    done
+    ;;
+esac
+
 # A fresh tmpfs home has no previous release to migrate or files worth
 # indexing. Leave persistent profiles and their accessibility settings alone.
 case " ${SYSTEMD_PROC_CMDLINE:-} " in

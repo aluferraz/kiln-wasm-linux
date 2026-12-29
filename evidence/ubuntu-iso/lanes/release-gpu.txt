@@ -1,0 +1,12 @@
+ordered data mode. Quota mode: disabled.
+KILN_DISK_READY
+KILN_READY
+kiln# uname -srmo; id
+Linux 7.1.5-kiln wasm GNU/Linux
+uid=0(root) gid=0(root)
+kiln# webgpu info
+{"vendor":"apple","architecture":"metal-3","device":"","description":"","isFallbackAdapter":false}
+kiln#
+Guest WebGPU compute, page eviction, fork and renderer passed 162702
+Linux virtio-gpu /dev/fb0 scanout to WebGPU passed 91165
+ARM64 distro guest WebGPU client passed

@@ -10,3 +10,22 @@ sed -i '/^__SYSCALL(__NR_guest_mm,/a\#define __NR_kiln_sv48 (__NR_arch_specific_
 # This arch hides exports, which would also omit the library functions
 # needed by the in-kernel Bluetooth subsystem. Keep their implementations.
 sed -i '276s/^#ifndef __DISABLE_EXPORTS/#if !defined(__DISABLE_EXPORTS) || defined(CONFIG_WASM)/' lib/crypto/sha256.c
+
+# Let a parked task yield the host worker. Keep Linux's wait addresses,
+# expected values, deadlines and wake operations unchanged.
+cat >arch/wasm/include/asm/kiln-waits.h <<'HEADER'
+#ifndef KILN_WAITS_H
+#define KILN_WAITS_H
+extern int __attribute__((import_module("kernel"),import_name("park32")))
+kiln_park32(const void *, int, long long);
+extern int __attribute__((import_module("kernel"),import_name("park64")))
+kiln_park64(const void *, long long, long long);
+#endif
+HEADER
+for unit in kernel/process.c kernel/irq.c kernel/remote_vm.c include/asm/spinlock.h include/asm/mcs_spinlock.h; do
+    path=arch/wasm/$unit
+    grep -q '__builtin_wasm_memory_atomic_wait' "$path"
+    sed -i '1i#include <asm/kiln-waits.h>
+s/__builtin_wasm_memory_atomic_wait32/kiln_park32/g
+s/__builtin_wasm_memory_atomic_wait64/kiln_park64/g' "$path"
+done

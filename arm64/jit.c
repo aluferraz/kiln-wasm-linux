@@ -1,5 +1,5 @@
-// All basic blocks are compiled within the current Wasm worker. The host
-// cannot retain translations across exec or access a different process.
+// The host may cache relocatable code across identical runtime images.
+// Dispatch slots, memory bindings and operands belong to this instance.
 #include "pages.h"
 #include <stddef.h>
 #include <stdio.h>
@@ -10,13 +10,15 @@ _Static_assert(offsetof(CPU,pc)==248 && offsetof(CPU,nzcv)==256 && offsetof(CPU,
 __attribute__((import_module("kiln"),import_name("run")))
 extern int compiled(CPU *,unsigned,const u32 *,unsigned,unsigned);
 
-enum { DEFAULT_SLOTS=65536, DESKTOP_SLOTS=262144, WAYS=8, LIMIT=32,
+enum { THREAD_SLOTS=2048, DEFAULT_SLOTS=16384, DESKTOP_SLOTS=65536, WAYS=8, LIMIT=32,
+       SHAPE_WORDS=8, SHAPE_ROWS=768, DESKTOP_ROWS=1536,
        RESIDENT_PAGE=64, BIND_SLOT=128, LARGE_CACHE=256 };
 typedef int (*Entry)(CPU *, unsigned);
 typedef struct Block {
   u64 pc;
   u32 version,checked;
-  unsigned len;
+  unsigned char len,reused;
+  unsigned short row;
   Entry run;
   struct Block *next, *alternate;
 } Block;
@@ -34,16 +36,44 @@ static _Thread_local u64 retired;
 static u32 epoch=1;
 unsigned code_epoch(void){return epoch;}
 void invalidate_code(void){if(!++epoch)abort();}
+// These queries run only on the cold compiler path, in the calling
+// thread's instance. No shared addresses cross process boundaries.
+__attribute__((export_name("kiln_slots")))
+unsigned jit_slots(void){return slots;}
+__attribute__((export_name("kiln_reused")))
+unsigned jit_reused(unsigned index){return index<slots && cache[index].reused;}
+
+// Shape functions are straight-line code with one pass over a bounded
+// block. The dispatch budget check precedes every call. These functions
+// receive the immutable operands in place of the loop budget, which only
+// optimized functions need. Row zero restores the normal two-argument ABI.
+static inline u32 *row_address(unsigned row){
+  return (u32 *)(cache+slots)+(row-1)*SHAPE_WORDS;
+}
+static inline unsigned row_count(void){
+  return slots==DESKTOP_SLOTS?DESKTOP_ROWS:SHAPE_ROWS;
+}
+__attribute__((export_name("kiln_shape")))
+unsigned jit_shape(unsigned index,unsigned row){
+  if(index>=slots||row>row_count())return 0;
+  cache[index].row=row;
+  return row?(uintptr_t)row_address(row):0;
+}
+static inline int run_block(CPU *c,Block *b,unsigned budget){
+  return b->run(c,b->row?(uintptr_t)row_address(b->row):budget);
+}
+
 void jit_start(void){
   // Only the main thread of an opted-in desktop process gets a large
   // cache. Helper threads share the address space, not the Wasm table.
-  slots=DEFAULT_SLOTS;
+  slots=THREAD_SLOTS;
   if(!primary_started){
     primary_started=true;
+    slots=DEFAULT_SLOTS;
     const char *mode=getenv("KILN_JIT_CACHE");
     if(mode&&!strcmp(mode,"desktop"))slots=DESKTOP_SLOTS;
   }
-  cache=calloc(slots,sizeof *cache);
+  cache=calloc(1,slots*sizeof *cache+row_count()*SHAPE_WORDS*sizeof(u32));
   if(!cache)abort();
   verbose=getenv("KILN_JIT_STATS")!=NULL;
 }
@@ -80,6 +110,8 @@ static int translate(CPU *c,Block *b,unsigned budget){
   }
   if(!n)return 0;
   b->len=(n==budget && n<LIMIT)?0:n;
+  b->reused=0;
+  b->row=0;
   serial++;
   // The execution lock keeps the page resident until compilation is
   // complete. Bit 6 allows the compiler to batch same-page successors.
@@ -90,7 +122,7 @@ static int translate(CPU *c,Block *b,unsigned budget){
   unsigned index=compiled(c,b-cache,(const u32 *)page,n|mode,budget);
   if(!index)abort();
   b->run=(Entry)(uintptr_t)index;
-  return b->run(c,budget);
+  return run_block(c,b,budget);
 }
 // A link is a prediction into the fixed-size cache, never a permission
 // grant. Reused slots must match the PC. Any executable mapping change
@@ -131,8 +163,9 @@ unsigned jit_execute(CPU *c,unsigned budget){
       }
     }
     if(b->len>remaining)break;
-    int n=b->len?b->run(c,remaining):0;
+    int n=b->len?run_block(c,b,remaining):0;
     if(!n)n=translate(c,b,remaining);
+    else if(b->reused<255)b->reused++;
     if(n<0 || (unsigned)n>remaining || (!n&&c->esr[1]==UINT64_MAX))abort();
     c->icount+=n;
     remaining-=n;

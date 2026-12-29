@@ -205,3 +205,99 @@ checks ran during boot, so this was a diagnostic run. The earlier
 phone-sized desktop Chrome test also crashed without a second frame.
 No usable Android desktop or Files times. See [observer](evidence/ubuntu-iso/managed/avd/observer.log)
 and [Android crash](evidence/ubuntu-iso/managed/avd/crash.txt).
+
+## Browser task multiplexing and JIT reuse
+
+Mac Chrome ran Debian ARM64 on two guest CPUs. Each trial opens a new
+browser and times launching real /usr/bin/cat processes sequentially and
+exchanging a distinct byte with each. After a 750 ms settle it samples the
+largest renderer's RSS. It then concurrently exchanges another byte and
+checks EOF and exit status for every process. Dedicated and pooled modes
+use the same JIT and kernel. Order was dedicated, pooled, pooled, dedicated.
+Each cell is the mean of two trials. RSS includes shared pages. These
+are small samples without confidence intervals.
+
+| Workload | Mode | Host workers | Live RSS MiB | Launch ms | Wake and exit ms |
+|---|---|---:|---:|---:|---:|
+| 12 local | dedicated | 65 | 898.41 | 528.5 | 62.5 |
+| 12 local | pooled | 6 | 720.57 | 214 | 68 |
+| 24 HTTPS tailnet | dedicated | 89 | 1163.55 | 1154.5 | 82.5 |
+| 24 HTTPS tailnet | pooled | 6 | 839.04 | 424.5 | 113.5 |
+
+With 24 clients, pooling lowered live renderer RSS by 27.9% and time
+to launch by 63.2%. Wake and exit cost rose by 31 ms. This workload
+isolates the worker policy. It does not estimate desktop latency.
+Run `KILN_URL=http://127.0.0.1:4173/ KILN_CLIENTS=24 node tools/lane-bench.mjs`.
+[12-client samples](evidence/ubuntu-iso/lanes/bench.ndjson)
+and [24-client samples](evidence/ubuntu-iso/lanes/bench24.ndjson).
+
+### Ubuntu GNOME through GDM
+
+Both Mac HTTPS trials completed the two visible Files cycles, followed
+by successful checks of GDM, the user manager, the Ubuntu session target,
+GNOME Shell and Wayland. Both failed the speed gate. Times are seconds.
+The panel column measures the second compositor frame from navigation.
+The window gate checks the guest lifecycle, changed center pixels and
+hardware GTK draw activity. Folder contents can still be missing there.
+
+| Profile | Peak renderer GiB | Panel | Open 1 | Close 1 | Open 2 | Close 2 |
+|---|---:|---:|---:|---:|---:|---:|
+| [Persistent, Internet](evidence/ubuntu-iso/lanes/mac-persistent/measurements.txt) | 4.34 | 343.87 | 49.07 | 32.23 | 16.40 | 5.46 |
+| [Temporary, offline](evidence/ubuntu-iso/lanes/mac-temporary/measurements.txt) | 7.94 | 204.36 | 13.62 | 1.14 | 3.62 | 1.62 |
+
+The persistent run peaked at 317 active tasks on six workers. It was a
+diagnostic run with sampling, guest log checks and other tests overlapping.
+Its 4.34 GiB peak compares with 6.57 GiB for an earlier crashing persistent
+run. Workload duration, memory compression and host load differed. The
+temporary run used the follow-up wait recheck patch. It used more RAM than
+the persistent trial. An earlier temporary run in this document reached
+the panel in 143.08 seconds. Performance has regressed on that comparison.
+
+The original AVD reached exactly 65,530 mappings, the emulator's limit.
+A smaller cache reduced the count but still crashed with a 509 GiB
+virtual footprint. The first multiplexed run peaked at 36 renderer
+threads, 8,849 mappings and 4.49 GiB RSS. It timed out after ten minutes
+without a frame. The next run reached a black first frame. An unrelated
+app backgrounded Chromium during that run, so data collection was split
+and the observer was stopped after the stall. Later testing used the
+same AVD and a reloaded tab. See the [evidence directory](evidence/ubuntu-iso/lanes).
+
+### Final AVD run
+
+Android 14 ARM64, 8 GiB read-only phone AVD, host graphics, Chromium
+162.0.8246.0, two guest CPUs and four scheduling workers. The tailnet
+GDM URL used Internet and persistent storage. Android used the compact
+session. The foreground run reused the test tab after reload. The previous
+attempt suffered a Chromium GPU process crash and the first frame was
+black. The successful run displayed the GNOME panel, Home window and
+desktop after closing. No claim is made about a physical Android device.
+
+| Event | Measured seconds |
+|---|---:|
+| WebGL observed | 66.45 |
+| First frame observed | 248.16 |
+| Second frame observed | 253.31 |
+| First Files open / close | 136.39 / 13.71 |
+| Second Files open / close | 22.63 / 33.92 |
+
+Startup steps were sampled approximately every five seconds. Files
+timing used browser input, compositor events and pixel changes. The
+[GTK capture](evidence/ubuntu-iso/lanes/avd-current/home-loading.png)
+shows Home still loading. The page's separate WebGPU framebuffer probe
+overwrote the WebGL label in the screenshot. The subsequent UI change
+preserves the compositor status. [GTK renderer and cycle log](evidence/ubuntu-iso/lanes/avd-current/files.txt).
+
+The initial observer sampled through the panel. Additional samples
+started about 331 seconds after navigation, leaving a gap during the
+first launch. Observed peaks across these intervals were 40 renderer
+threads and 20,656 virtual mappings. Files samples peaked at 6.30 GiB
+RSS and 6.92 GiB combined RSS and swap. Peaks need not coincide and
+RSS includes shared pages. This desktop is still memory-intensive.
+[Startup samples](evidence/ubuntu-iso/lanes/avd-current/android-memory.ndjson)
+and [application samples](evidence/ubuntu-iso/lanes/avd-current/files-memory.ndjson).
+
+A local experiment exporting a Wasm table for lazy function wrappers
+reached 197.5 s and 7.21 GiB on a temporary Mac session, but first
+open took 18.61 s versus 13.62 s in the deployed test. Differences
+in delivery and host load confound that comparison. Kept the export
+path exercised on both the Mac and AVD.

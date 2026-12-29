@@ -49,3 +49,28 @@ and before any desktop frame. The last system memory sample before the
 crash still showed 1,685,460 KiB available. Address space, mapping counts
 and allocation size remain unresolved. This does not establish that a
 physical phone hit the same limit. No successful mobile GNOME claim.
+
+### Scheduler and rendering follow-up
+
+The old 65,530-map crash was avoided in multiplexed trials. A contended
+IRQ polling loop and intermittent two-vCPU launch timeouts motivated a
+host task yield and bounded wait predicate rechecks. Repeated tests now
+pass but they do not rule out other scheduler races. An earlier kernel
+wrapper per task caused significant external memory pressure. In short
+Chrome traces, major collections went from 99 to 2 in 1.8 s samples taken
+at different boot stages after moving to one kernel wrapper per lane.
+Those observations do not isolate an exact causal effect.
+
+The desktop still does substantial work after GDM reaches its target.
+Missing icons and incomplete folder contents remain visible. The slower
+tests include host contention and different session services. A fresh
+desktop remains far above the target. The direct, JSPI and dedicated
+modes do not provide a hostile-guest security boundary.
+
+The successful Android trial used an emulator with host graphics.
+An earlier attempt hit a native Android Chromium GPU process crash.
+Hardware WebGL is verified on the reload, but mobile WebGPU and full
+folder contents have not been established. Testing reached the desktop
+with the compact option. Normal desktop performance and physical memory
+consumption still need work. The sampled Android peak during Files was
+6.30 GiB resident. The earlier mapping failure did not recur in that run.

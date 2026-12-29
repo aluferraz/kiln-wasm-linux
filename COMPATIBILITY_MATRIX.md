@@ -62,3 +62,22 @@ R34/R37 • The disposable managed session completed two real Files cycles
 on Mac Chrome. The persistent profile crashed in a desktop touch viewport
 and on Android 14 ARM64 Chromium. [WebGL initialization](evidence/ubuntu-iso/managed/avd/mutter.png)
 preceded the [Android crash](evidence/ubuntu-iso/managed/avd/end.png).
+
+R38 • Single-lane and dual-lane blocked tasks, concurrent pipes, signals,
+fork, exec and shared mappings passed on Mac Chrome. Dedicated-worker
+fallback also passed. [Test results](evidence/ubuntu-iso/lanes/final-lanes.txt).
+
+R39 • Exact instruction matching and private imports across relocations
+passed, including branches, ADR/ADRP, loops and a changed instruction.
+[Persistent Mac run](evidence/ubuntu-iso/lanes/mac-persistent/lanes.json)
+recorded cross-instance hits. Reuse is scoped to one machine lane.
+
+R40 • 24-client launch time and live renderer RSS improved while concurrent
+wake and exit regressed. [GNOME and Files](evidence/ubuntu-iso/lanes/mac-persistent/measurements.txt)
+passed functional checks but missed latency targets.
+
+R37/R40 • [Android 14 AVD](evidence/ubuntu-iso/lanes/avd-current/253305.png)
+and [GTK cycles](evidence/ubuntu-iso/lanes/avd-current/files.txt)
+verified in Chromium with a persistent disk and Internet mode on a warm
+reload. The AVD used the compact profile. Files content and physical
+phone usability remain unverified. All timing goals failed.

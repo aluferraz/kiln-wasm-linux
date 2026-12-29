@@ -1,0 +1,42 @@
+{
+  cpus: 1,
+  lanes: 1,
+  stats: {
+    tasks: 151,
+    active: 33,
+    peak: 58,
+    hits: 58,
+    misses: 36,
+    lanes: 1,
+    workers: 2,
+    usage: []
+  }
+}
+{
+  cpus: 2,
+  lanes: 2,
+  stats: {
+    tasks: 157,
+    active: 39,
+    peak: 64,
+    hits: 54,
+    misses: 63,
+    lanes: 2,
+    workers: 4,
+    usage: [ [Object], [Object] ]
+  }
+}
+{
+  cpus: 2,
+  lanes: 0,
+  stats: {
+    tasks: 0,
+    active: 0,
+    peak: 0,
+    hits: 0,
+    misses: 0,
+    lanes: 0,
+    workers: 43,
+    usage: []
+  }
+}

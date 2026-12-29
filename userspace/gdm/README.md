@@ -83,7 +83,7 @@ accessibility hooks. The default disk is preserved when reloading.
 Start an ARM64 AVD with hardware graphics, use a dedicated browser tab and
 open the GDM URL. The following command attaches to that exact URL in the
 emulator browser. Use a test AVD with no personal tabs or notifications.
-It saves whole-screen captures when startup stages change. The JSON lines
+It saves test tab screenshots when startup stages change. The JSON lines
 include time since navigation, visible frames and Android sandbox process
 IDs with RSS in KiB. Those processes can include spare renderers. RSS
 includes shared pages and cannot be summed as unique memory usage.
@@ -93,5 +93,46 @@ ANDROID_SERIAL=emulator-5574 KILN_URL='https://your-host/?distro=ubuntu-iso&gdm=
   node userspace/gnome/avd.mjs
 ```
 
-This checks for visible compositor output only. It cannot establish Files
-latency, a completed login or success on a physical device.
+By default the observer checks only compositor visibility. Set
+`KILN_AVD_FILES=1` to click Files and close it twice with the same
+pixel checks used on the Mac. Keep Chromium in the foreground. AVD
+results cannot establish performance on a physical device. The standard
+memory observer samples until the second frame. Files timings follow
+separately.
+
+## Multiplexed browser checks
+
+The default Android GDM session uses a reduced set of login services.
+This is visible as “Compact session” in the page footer. Append
+`&compact=0` for the standard Kiln GDM profile, or `&compact=1` on a
+desktop to compare. The compact profile omits optional startup units,
+XDG autostart, initial setup, IBus and the Evolution calendar provider.
+It defers Files to D-Bus activation. GNOME Shell, GDM, the Wayland
+compositor and the GTK hardware renderer remain installed.
+
+The browser's guest-memory label shows the kernel buffer size. Measure
+renderer RSS separately. Use a fresh dedicated browser for each trial.
+These commands preserve the original timing gate and exit nonzero when
+the gate fails.
+
+```sh
+export KILN_URL=http://127.0.0.1:4173/
+node web/lanes.test.mjs
+KILN_GDM=1 KILN_DEFAULTS=1 KILN_LANE_LOG=1 KILN_EVIDENCE=build/mac-rss \
+  node tools/renderer-memory.mjs
+ANDROID_SERIAL=emulator-5574 KILN_URL="${KILN_URL}?distro=ubuntu-iso&gdm=1" \
+  KILN_EVIDENCE=build/android-rss node tools/android-memory.mjs
+```
+
+For Android set KILN_URL to a URL accessible from the emulator, open
+that exact URL first, and use a dedicated test image. Collection of
+process map statistics needs permission to read the renderer's proc
+files. Sampling still reports ps RSS where those files are unavailable.
+No kernel sysctls need to change.
+
+With the JS SDK, `vm.stats().lanes` reports the number of scheduler
+workers, peak task count, completed task cache totals and periodic
+per-lane counters. `shared` counts lookup hits on code from another
+compiler instance, including other threads. It does not measure unique
+libraries or saved bytes. The execution table handles repeated direct
+hits without JavaScript instrumentation.

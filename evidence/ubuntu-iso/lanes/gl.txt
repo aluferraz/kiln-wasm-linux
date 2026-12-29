@@ -1,0 +1,21 @@
+10:16:01 PM [vite] (client) Re-optimizing dependencies because vite config has changed
+{
+  text: 'gl-demo && gl-demo --desktop && vk-demo 37 && va-demo; echo RESULT=$?\r\n' +
+    'OpenGL ES 3.0 Kiln (WebGL 2 subset) / WebKit WebGL\r\n' +
+    'center 255 102 51 edge 10 20 41 error 0x0\r\n' +
+    'GLES readback passed\r\n' +
+    '3.3 Kiln (WebGL 2 subset) / WebKit WebGL\r\n' +
+    'center 255 102 51 edge 10 20 41 error 0x0\r\n' +
+    'Desktop GL readback passed\r\n' +
+    'Vulkan compute on Kiln WebGPU apple metal-3\r\n' +
+    'SPIR-V verified 256 values, first 259 last 455689\r\n' +
+    'VA-API 1.17 Kiln WebCodecs VP8/VP9 VLD\r\n' +
+    'VP8 key YUV 70 100 190\r\n' +
+    'VP8 delta YUV 160 100 190\r\n' +
+    'VP9 key YUV 70 100 190\r\n' +
+    'VP9 delta YUV 160 100 190\r\n' +
+    'VP8 and VP9 decode verified\r\n' +
+    'RESULT=0\r\n' +
+    'kiln# ',
+  frames: [ [ 640, 400, 255, 102, 51, 255 ], [ 640, 400, 255, 102, 51, 255 ] ]
+}

@@ -1,0 +1,99 @@
+{
+  "source": "live",
+  "timeOrigin": "page navigation",
+  "samples": 51,
+  "missingStatus": 0,
+  "missingMaps": 0,
+  "peak": {
+    "rssKiB": {
+      "value": 5981532,
+      "atMs": 228023,
+      "pid": 7899
+    },
+    "threads": {
+      "value": 40,
+      "atMs": 462,
+      "pid": 7899
+    },
+    "vmKiB": {
+      "value": 335979068,
+      "atMs": 222989,
+      "pid": 7899
+    },
+    "anonKiB": {
+      "value": 5850460,
+      "atMs": 228023,
+      "pid": 7899
+    },
+    "swapKiB": {
+      "value": 1741292,
+      "atMs": 462,
+      "pid": 7899
+    },
+    "rssPlusSwapKiB": {
+      "value": 5986628,
+      "atMs": 228023,
+      "pid": 7899
+    },
+    "maps": {
+      "value": 20656,
+      "atMs": 462,
+      "pid": 7899
+    },
+    "mappedKiB": {
+      "value": 335979076,
+      "atMs": 222989,
+      "pid": 7899
+    },
+    "v8ExecMaps": {
+      "value": 6918,
+      "atMs": 462,
+      "pid": 7899
+    },
+    "v8GuardMaps": {
+      "value": 5265,
+      "atMs": 462,
+      "pid": 7899
+    },
+    "v8ExecKiB": {
+      "value": 1369484,
+      "atMs": 222989,
+      "pid": 7899
+    }
+  },
+  "min": {
+    "availableKiB": {
+      "value": 530220,
+      "atMs": 228023,
+      "pid": 7899
+    },
+    "largestInternalGapKiB": {
+      "value": 81626888,
+      "atMs": 462,
+      "pid": 7899
+    }
+  },
+  "stages": {
+    "webGLMs": 66452,
+    "firstFrameMs": 248160,
+    "secondFrameMs": 253305
+  },
+  "last": {
+    "atMs": 253305,
+    "pid": 7899,
+    "rssKiB": 5685040,
+    "threads": 40,
+    "vmKiB": 335848340,
+    "anonKiB": 5553100,
+    "swapKiB": 5100,
+    "availableKiB": 950560,
+    "rssPlusSwapKiB": 5690140,
+    "maps": 11071,
+    "mappedKiB": 335848340,
+    "largestInternalGapKiB": 81626888,
+    "v8ExecMaps": 2037,
+    "v8GuardMaps": 861,
+    "v8ExecKiB": 1242588
+  },
+  "exitCode": 1
+}

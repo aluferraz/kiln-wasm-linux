@@ -24,7 +24,7 @@ try{
     const state=await page.evaluate(()=>{
       const label=s=>document.querySelector(s)?.textContent
       const canvas=document.querySelector('#gnomeOutput')
-      return {elapsedMs:Math.round(performance.now()),status:label('#status'),graphics:label('#gpuStatus'),
+      return {visibility:document.visibilityState,lanes:JSON.parse(document.querySelector('#memory')?.dataset.lanes||'null'),elapsedMs:Math.round(performance.now()),status:label('#status'),graphics:label('#gpuStatus'),
         message:label('#qtDetail'),guest:label('#memory'),frames:Number(canvas?.dataset.frames||0),
         visible:!!canvas?.getClientRects().length}
     })
@@ -34,7 +34,9 @@ try{
     console.log(JSON.stringify({...state,renderers}))
     const phase=[state.status,state.graphics,state.message,state.frames>=2].join('/')
     if(phase!==last){
-      writeFileSync(dir+'/'+state.elapsedMs+'.png',adb('exec-out','screencap','-p'))
+      // Never capture another app if this emulator is brought to the background.
+      if(await page.evaluate(()=>document.visibilityState==='visible'))
+        await page.screenshot({path:dir+'/'+state.elapsedMs+'.png',timeout:5000})
       last=phase
     }
     if(state.status==='Failed'||state.graphics==='WebGL 2 failed')throw Error('Guest or graphics failed')
@@ -42,6 +44,13 @@ try{
     await page.waitForTimeout(5000)
   }
   if(Date.now()-start>=600000)throw Error('Desktop observation timed out')
+  if(process.env.KILN_AVD_FILES==='1'){
+    if(!await page.evaluate(()=>document.visibilityState==='visible'))throw Error('Test tab is hidden')
+    const {exerciseFiles}=await import('./files-workload.mjs')
+    const results=await exerciseFiles(page,dir)
+    console.log(JSON.stringify({results}))
+    if(results.some(r=>r.open>=2000||r.close>=1000))throw Error('Files latency exceeded the engineering targets')
+  }
 }catch(error){
   console.error(error.message)
   process.exitCode=1

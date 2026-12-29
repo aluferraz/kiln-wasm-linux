@@ -86,3 +86,39 @@ The compiler retains immutable instruction words until compaction and
 rebinds the hot table to optimized batches. It still builds new modules
 during compaction. The browser observes GDM startup passively on HVC0,
 then listens for WebGL and input events and displays the first frame.
+
+## Multiplexed Linux execution
+
+The scheduler remains in the compiled Linux kernel. On browsers with
+JSPI and asynchronous atomic waits, a machine starts one dedicated
+worker per virtual CPU for boot, interrupts and idle. It sends other
+tasks round-robin to a bounded set of workers called lanes. Each task
+keeps its own kernel instance, stack globals, user context, entry point,
+signal callbacks and indirect table. Linux determines whether an
+address space is shared or privately copied. This does not turn the
+private fork copy into lazy copy-on-write.
+
+A kernel wait can suspend through a JSPI entry point. JS host frames
+that re-enter user code are paired with a new promising entry and
+suspending import, including signal handlers. Syscalls remain direct
+Wasm imports. Atomics.waitAsync uses Linux's original wait address,
+expected value, timeout and atomic notifications. An already pending
+interrupt at cpu_relax yields a host task to prevent a busy poll
+from starving the waker. Bootstrap and exec completion use separate
+handshakes. A guest exit only retires that task. Closing the machine
+terminates its workers.
+
+The kernel module and memory travel to each lane once. Each lane has
+a bounded cache of compiled modules (256 entries, 6 MiB of input
+bytes, plus engine storage) and one canonical translator identity.
+Compiled library blocks can be reused by other processes on that lane.
+No mutable guest state is shared through these caches. See
+[ARM64 details](arm64/README.md). There is no persistent or global cache
+shared across machines. An engine without JSPI or waitAsync, or a
+WebKit version with unsafe shared-memory growth, retains dedicated
+workers and the same mandatory ARM64 JIT.
+
+The `lanes` URL option selects 1 through 8 lanes. The default is twice
+the virtual CPU count capped at eight. Zero selects dedicated workers.
+The host adapts the pinned upstream worker and boot code at build time
+in `web/mux-build.mjs`. Rebuild with the matching kernel and runtime.

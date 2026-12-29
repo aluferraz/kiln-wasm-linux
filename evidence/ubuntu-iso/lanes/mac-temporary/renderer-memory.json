@@ -1,0 +1,112 @@
+{
+  "started": "2026-12-29T06:20:58.755Z",
+  "intervalMs": 500,
+  "samples": 494,
+  "errors": 0,
+  "peak": {
+    "atMs": 230771,
+    "pid": 21177,
+    "browserPid": 21165,
+    "rssKiB": 8326000
+  },
+  "stages": [
+    {
+      "name": "shell",
+      "navigationMs": 3386,
+      "atMs": 3948,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 1168496
+      }
+    },
+    {
+      "name": "Mutter context",
+      "navigationMs": 47292,
+      "atMs": 47852,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 3546016
+      }
+    },
+    {
+      "name": "Mutter context",
+      "navigationMs": 47315,
+      "atMs": 47883,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 3548512
+      }
+    },
+    {
+      "name": "second frame",
+      "navigationMs": 204362,
+      "atMs": 204927,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 7914432
+      }
+    },
+    {
+      "name": "Mutter GTK context",
+      "navigationMs": 213703,
+      "atMs": 214264,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 8070832
+      }
+    },
+    {
+      "name": "shown",
+      "durationMs": 13618,
+      "atMs": 218669,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 8157376
+      }
+    },
+    {
+      "name": "closed",
+      "durationMs": 1142,
+      "atMs": 219964,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 8182464
+      }
+    },
+    {
+      "name": "shown",
+      "durationMs": 3620,
+      "atMs": 223616,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 8225120
+      }
+    },
+    {
+      "name": "closed",
+      "durationMs": 1622,
+      "atMs": 225383,
+      "renderer": {
+        "pid": 21177,
+        "browserPid": 21165,
+        "rssKiB": 8246992
+      }
+    },
+    {
+      "name": "managed",
+      "atMs": 243658,
+      "renderer": null
+    }
+  ],
+  "exitCode": 1,
+  "signal": null,
+  "elapsedMs": 243863
+}

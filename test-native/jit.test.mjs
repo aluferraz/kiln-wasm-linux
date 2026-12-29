@@ -328,3 +328,40 @@ test('cold linked branches execute from immutable operands before and after comp
   assert.ok(calls.mock.callCount()<=2)
   for(let i=0;i<260;i++)check(i)
 })
+
+test('bounded JIT admits reused slots, discards cold links and never evicts a replacement',async()=>{
+  const memory=new WebAssembly.Memory({shared:true,initial:512,maximum:65536})
+  const {instance}=await WebAssembly.instantiate(await readFile(new URL('../build/extra/usr/bin/a64',import.meta.url)),{
+    env:{memory},kiln:{run:assert.fail},linux:{syscall:assert.fail,get_thread_area:assert.fail,copy_siginfo:assert.fail}
+  })
+  const table=instance.exports.__indirect_function_table
+  const base=table.length
+  const exports={...instance.exports,kiln_slots:()=>2048,kiln_shape:undefined,kiln_reused:i=>i!==3}
+  const bind=compiler(memory,()=>({exports}))
+  const cpu=20<<20, ptr=cpu+4096
+  const regs=new BigUint64Array(memory.buffer,cpu)
+  const code=new Uint32Array(memory.buffer,ptr,1)
+  function install(slot,n){
+    regs[31]=BigInt(n*4096)
+    code[0]=0x14000002
+    return bind(cpu,slot,ptr,193,32)
+  }
+  const cold=install(3,1)
+  install(4,2)
+  const replacement=install(4,3)
+  const hot=install(5,4)
+  const linked=table.get(hot)
+  for(let i=6;i<800;i++)install(i,i)
+  assert.equal(table.length,base+2048)
+  assert.equal(table.get(cold),exports.kiln_miss)
+  assert.notEqual(table.get(hot),linked)
+  for(const [slot,n] of [[replacement,3],[hot,4]]){
+    regs[31]=BigInt(n*4096)
+    assert.equal(table.get(slot)(cpu,32),1)
+    assert.equal(regs[31],BigInt(n*4096+8))
+  }
+  assert.throws(()=>install(2048,800),/Invalid block slot/)
+  for(let i=800;i<2900;i++)install(6+i%2000,i)
+  assert.equal(table.get(hot),exports.kiln_miss)
+  assert.equal(table.get(replacement),exports.kiln_miss)
+})

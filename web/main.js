@@ -323,8 +323,9 @@ setInterval(() => {
   const seconds = Math.floor((performance.now() - started)/1000)
   el('time').textContent = [Math.floor(seconds/3600), Math.floor(seconds/60)%60, seconds%60]
     .map(n => String(n).padStart(2,'0')).join(':')
+  if(machine.stats().lanes)el("#memory").dataset.lanes=JSON.stringify(machine.stats().lanes)
   const mib = Math.ceil(machine.stats().memoryBytes / 1048576)
-  el('#memory').textContent = mib + ' MiB RAM'
+  el('#memory').textContent = mib + ' MiB guest'
 }, 1000)
 
 // Keep shutdown, lock release, image replacement and boot strictly ordered.
@@ -387,6 +388,8 @@ async function boot() {
   const gnome=fromISO || (profile==='ubuntu-gui' && params.get('gnome')==='1')
   if(gnome)el('#system').textContent=fromISO?'Ubuntu 26.10 ISO · Kiln kernel':'Linux 7.1.5 · Ubuntu 26.10 · GNOME experiment'
   const gdm=fromISO&&el('#gdm').checked
+  const compact=gdm && (params.has('compact')?params.get('compact')==='1':/Android/i.test(navigator.userAgent))
+  if(compact)el('#system').textContent+=' · Compact session'
   const progress=gdm?gdmProgress(([heading,message])=>{
     launch.querySelector('strong').textContent=heading
     detail.textContent=message
@@ -397,10 +400,12 @@ async function boot() {
     event(type,data){
       globalThis.__kilnTrace?.('graphics-'+type.replaceAll(' ','-'),typeof data==='object'?data:{value:String(data).slice(0,150)})
       if(type==='context failed'){
+        this.glState='failed'
         el('#gpuStatus').textContent='WebGL 2 failed'
         progress?.failed()
       }
       if(type==='context'){
+        this.glState='active'
         progress?.graphics()
         el('#gpuStatus').textContent='WebGL 2 · Mutter'
         el('#gpuStatus').title=data
@@ -432,7 +437,13 @@ async function boot() {
       canvas.focus()
     }
   }:undefined
-  graphics=gpuChannel({monitor,canvas:el('#gpuOutput'),onStatus:graphicsStatus,onRender:showGraphics})
+  graphics=gpuChannel({monitor,canvas:el('#gpuOutput'),onStatus:info=>{
+    // The framebuffer/compute adapter is independent of Mutter's WebGL
+    // context. A failed WebGPU probe must not replace the desktop status.
+    if(!monitor?.glState)return graphicsStatus(info)
+    if(!info&&!el('#gpuStatus').title.includes('WebGPU unavailable'))
+      el('#gpuStatus').title+=' · WebGPU unavailable'
+  },onRender:showGraphics})
   ble=listenBLE(graphics.device,{onChange:on=>pressed('ble',on)})
   usb=usbBridge(graphics.device,{onChange:on=>pressed('usb',on)})
   if(gnome){
@@ -496,7 +507,7 @@ async function boot() {
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
-    args:['kiln.tabs=9','kiln.hardware=1',...(gdm?['kiln.gdm=1']:[]),...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
+    args:['kiln.tabs=9','kiln.hardware=1',...(gdm?['kiln.gdm=1']:[]),...(compact?['kiln.compact=1']:[]),...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
     memoryMiB:params.has('mem')?Number(params.get('mem')):fromISO?3072:['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     ubuntuISO:fromISO?isoFile:undefined,

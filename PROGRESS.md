@@ -105,3 +105,26 @@ The persistence reload test passed, as did 73 regression tests. The
 managed mobile acceptance test failed. The AVD reproduced the 686 MiB
 guest memory screen, connected WebGL and then lost its renderer before
 the first frame. See BENCHMARK_RESULTS.md. No physical device was tested.
+
+## Multiplexed workers and shared JIT code
+
+The browser now schedules multiple Linux tasks on each JSPI worker.
+Cross-process compiled blocks use the effective entry address and bind
+against each instance's own tables and memory. Common cold instruction
+chains have reusable direct-call Wasm functions. A recurrence filter and
+execution counters control promotion into the optimizing tier.
+
+Three successive local scheduler stress runs and a tailnet rerun passed
+after the wait changes. A one-vCPU guest multiplexed more than 50 tasks
+on one scheduling worker and a boot worker. The standalone compiler,
+network, memory-tool and guest regression run passed 90 tests.
+Both managed Mac runs reached GNOME through GDM and drew and closed
+real GTK windows twice on Metal. Neither reached the latency targets.
+See BENCHMARK_RESULTS.md for measurements and caveats.
+
+The final AVD reload showed two nonblank GNOME frames and two real
+Nautilus open and close cycles on the hardware-backed emulator. The
+second frame was observed at 253.3 s. All three latency gates failed.
+The browser stayed at six Kiln workers. WebGPU compute and scanout
+were separately verified on Apple Metal. The last status-label change
+keeps the WebGL renderer visible when an independent WebGPU probe fails.

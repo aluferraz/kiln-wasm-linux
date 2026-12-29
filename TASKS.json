@@ -819,7 +819,7 @@
       ],
       "status": "partial",
       "accept": "Avoid late browser compiler latency collapse during managed login, demonstrate an interactive GDM desktop and repeat timing checks.",
-      "verified": "Cold templates and optimized batches passed the branch regression. Disposable GDM completed both Files cycles, missed latency targets."
+      "verified": "Both Mac profiles completed the managed browser test through two Files cycles. Startup and interaction timing gates remain unmet."
     },
     {
       "id": "persistent-gnome",
@@ -827,9 +827,9 @@
         "service-observer"
       ],
       "owner": "root",
-      "status": "blocked",
+      "status": "done",
       "accept": "R37 Validate default disk, Internet, compositor and two Files cycles using a narrow touch viewport.",
-      "verified": "AVD Android 14 Chromium 162 initialized hardware WebGL but the renderer failed mmap before the first frame."
+      "verified": "Managed Mac session active with default disk and Internet. AVD port 4174 retained disk, rendered two frames and completed two Files cycles. Performance gate tracked separately."
     },
     {
       "id": "android-renderer-memory",
@@ -837,8 +837,81 @@
         "service-observer"
       ],
       "owner": "root",
+      "status": "partial",
+      "accept": "Measure Android renderer mappings and allocation pressure, reduce footprint and repeat persistent AVD test through both Files cycles.",
+      "verified": "On 8 GiB AVD, 40 renderer threads with six Kiln workers, GNOME visible, two GPU-rendered Files cycles completed. RSS peaked at 6.30 GiB during sampled Files activity. Timing targets missed."
+    },
+    {
+      "id": "task-lanes",
+      "owner": "root",
+      "depends": [
+        "timeline"
+      ],
+      "status": "done",
+      "accept": "R38 Run blocked guest work on shared scheduling workers with dedicated fallback",
+      "verified": "Three repeated local runs and one tailnet stress run passed on Chrome."
+    },
+    {
+      "id": "jit-shapes",
+      "owner": "shapes",
+      "depends": [
+        "task-lanes"
+      ],
+      "status": "done",
+      "accept": "R39 Direct-call helper chains and per-thread operand rows",
+      "verified": "Shape and recurrence tests, fitted row bounds, Debian guest smoke run."
+    },
+    {
+      "id": "library-sharing",
+      "owner": "root",
+      "depends": [
+        "jit-shapes"
+      ],
+      "status": "done",
+      "accept": "R39 Relocate shared hot blocks with private state",
+      "verified": "Cross-instance code hits on macOS and AVD, exact binding regression tests."
+    },
+    {
+      "id": "adaptive-promotion",
+      "owner": "shapes",
+      "depends": [
+        "library-sharing"
+      ],
+      "status": "done",
+      "accept": "R40 Promote using reuse and retain bounded caches",
+      "verified": "Cold discard, recurrence, replacement and hot compaction tests passed."
+    },
+    {
+      "id": "mac-renderer-rss",
+      "owner": "benchmemory",
+      "depends": [
+        "task-lanes"
+      ],
+      "status": "done",
+      "accept": "R40 Record macOS renderer RSS",
+      "verified": "Paired ABBA microbenchmarks and GDM measurements."
+    },
+    {
+      "id": "android-proc-metrics",
+      "owner": "metrics",
+      "depends": [
+        "task-lanes"
+      ],
+      "status": "done",
+      "accept": "R40 Record AVD VMA, virtual size, RSS, swap and task counts",
+      "verified": "Imported baselines and sampled live renderer without storing raw mappings in Git."
+    },
+    {
+      "id": "gnome-latency-after-multiplexing",
+      "owner": "root",
       "status": "open",
-      "accept": "Measure Android renderer mappings and allocation pressure, reduce footprint and repeat persistent AVD test through both Files cycles."
+      "depends": [
+        "task-lanes",
+        "library-sharing",
+        "adaptive-promotion"
+      ],
+      "accept": "GDM through verified Ubuntu GNOME in <30s and both Files cycles <2s open, <1s close on Mac and AVD. Reduce peak working set and wake overhead.",
+      "verified": "Mac persistent 343.867s, temporary 204.362s. AVD observed second frame at 253.305s. Both platforms missed all latency gates."
     }
   ]
 }

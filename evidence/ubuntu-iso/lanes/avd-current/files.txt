@@ -1,0 +1,38 @@
+shown ms 136392 {
+  input: 'ready',
+  frames: '10',
+  draws: '48',
+  gtkRenderer: 'ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)',
+  gtkDraws: '59',
+  windowFrame: '8',
+  files: 'shown'
+}
+closed ms 13714 {
+  input: 'ready',
+  frames: '12',
+  draws: '56',
+  gtkRenderer: 'ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)',
+  gtkDraws: '124',
+  windowFrame: '11',
+  files: 'closed'
+}
+shown ms 22625 {
+  input: 'ready',
+  frames: '15',
+  draws: '68',
+  gtkRenderer: 'ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)',
+  gtkDraws: '142',
+  windowFrame: '13',
+  files: 'shown'
+}
+closed ms 33919 {
+  input: 'ready',
+  frames: '17',
+  draws: '75',
+  gtkRenderer: 'ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)',
+  gtkDraws: '142',
+  windowFrame: '16',
+  files: 'closed'
+}
+{"results":[{"open":136392,"close":13714},{"open":22625,"close":33919}]}
+Files latency exceeded the engineering targets

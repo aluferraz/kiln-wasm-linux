@@ -1,0 +1,51 @@
+{
+  "tasks": 1083,
+  "active": 296,
+  "peak": 317,
+  "hits": 753,
+  "misses": 12008,
+  "lanes": 4,
+  "workers": 6,
+  "usage": [
+    {
+      "bindings": 7367,
+      "reuses": 4089428,
+      "shared": 3155212,
+      "joined": 269,
+      "hits": 201,
+      "misses": 3697,
+      "bytes": 6284940,
+      "entries": 102
+    },
+    {
+      "bindings": 6663,
+      "reuses": 8199052,
+      "shared": 1865994,
+      "joined": 265,
+      "hits": 196,
+      "misses": 3033,
+      "bytes": 6288254,
+      "entries": 98
+    },
+    {
+      "bindings": 6011,
+      "reuses": 2582035,
+      "shared": 1933832,
+      "joined": 267,
+      "hits": 169,
+      "misses": 2779,
+      "bytes": 6279375,
+      "entries": 99
+    },
+    {
+      "bindings": 5074,
+      "reuses": 1557758,
+      "shared": 1098231,
+      "joined": 263,
+      "hits": 187,
+      "misses": 2571,
+      "bytes": 6265009,
+      "entries": 81
+    }
+  ]
+}

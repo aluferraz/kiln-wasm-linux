@@ -78,3 +78,11 @@ R32–R34 used the existing pinned Linux and musl build dependencies, package he
 R35 profiling was performed on disposable guest sessions created by the browser harness. The reports and archives use original instrumentation and measurements on the user's test deployment. Worker names use restricted character sets, kernel events omit memory and syscall payloads, and stack summaries omit URLs. The archive retains guest task names and timings. Treat raw traces as potentially sensitive. No third-party analytics service is needed. Chrome's DevTools Protocol is used only when the optional stack profiler is requested.
 
 The linked JIT templates, generated branch additions, GDM unit overrides, sealed frame changes and passive browser startup observer were developed in this workspace. The existing CPU intrinsic generator continues to use its pinned third-party primitives. Mobile viewport checks use the local Chrome engine and Playwright. No Android device was accessed for these tests.
+
+The task scheduler adapter is generated against the repository's pinned
+Lowland MIT sources. Kernel wait substitutions are local modifications
+to the existing GPL Linux build. Direct-call shapes, adaptive promotion,
+the module store and browser memory samplers were developed locally.
+No reference implementation or remote runtime was used. Android tests
+used a read-only virtual device and local Chromium snapshot 1783409.
+Only aggregate process metrics are intended for version control.

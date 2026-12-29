@@ -1,0 +1,4 @@
+{"count":24,"lanes":0,"idleKiB":688432,"liveKiB":1191104,"wakeMs":80,"launchMs":1136,"tasks":0,"active":0,"peak":0,"hits":0,"misses":0,"workers":89,"usage":[]}
+{"count":24,"lanes":4,"idleKiB":653760,"liveKiB":859776,"wakeMs":107,"launchMs":434,"tasks":171,"active":86,"peak":87,"hits":100,"misses":149,"workers":6,"usage":[]}
+{"count":24,"lanes":4,"idleKiB":674176,"liveKiB":858576,"wakeMs":120,"launchMs":415,"tasks":171,"active":86,"peak":87,"hits":100,"misses":149,"workers":6,"usage":[]}
+{"count":24,"lanes":0,"idleKiB":676832,"liveKiB":1191840,"wakeMs":85,"launchMs":1173,"tasks":0,"active":0,"peak":0,"hits":0,"misses":0,"workers":89,"usage":[]}

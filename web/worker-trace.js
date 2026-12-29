@@ -8,28 +8,29 @@ function shortName(value) {
   return /^[\w.:+-]{1,16}$/.test(comm) ? comm : 'worker'
 }
 
-function createTrace() {
-  const task = shortName(globalThis.name)
+export function createTaskTrace(name) {
+  if(!enabled)return
+  const task = shortName(name ?? globalThis.name)
   const id = () => crypto.randomUUID()
   const now = () => performance.now()
   let worker, role, started, entered, waiting, copyStart
-  let flushed = false
+  let flushed = false,flushJit
   function emit(name, fields) {
     console.debug('KILN_TRACE ' + JSON.stringify({
       ...fields, name, ts: performance.timeOrigin + now(), worker, task, role,
     }))
   }
   function flush() {
-    if (!flushed) globalThis.__kilnFlushJit?.()
+    if (!flushed) flushJit?.()
     flushed = true
   }
   return {
+    emit, bindJit(fn){flushJit=fn},
     start(init) {
       worker = init.traceId ?? id()
       role = init.exec ? 'exec' : init.copy ? 'copy' : init.user ? 'share' : 'kernel'
       started = now()
       performance.mark('kiln-worker:' + worker)
-      globalThis.__kilnTrace = emit
       emit('worker-start')
     },
     spawn(name, mode) {
@@ -53,7 +54,7 @@ function createTrace() {
     user() {
       emit('worker-user', { durationMs: now() - entered })
     },
-    prepareExec() { globalThis.__kilnFlushJit?.() },
+    prepareExec() { flushJit?.() },
     exec() {
       role = 'exec'
       entered = now()
@@ -70,5 +71,5 @@ function createTrace() {
   }
 }
 
-export const workerTrace = (globalThis.KILN_TRACE === true ||
-  (globalThis.location && new URL(globalThis.location.href).searchParams.get('kilnTrace')==='1')) ? createTrace() : undefined
+const enabled = (globalThis.KILN_TRACE === true ||
+  (globalThis.location && new URL(globalThis.location.href).searchParams.get('kilnTrace')==='1'))

@@ -185,7 +185,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
       return disk.export()
     },
     stats() {
-      return {elapsedMs: performance.now() - started, bytesIn, bytesOut, storage, network: net ? network : false, diskBytes: disk?.capacity ?? 0, memoryBytes: vm.memory.buffer.byteLength, closed}
+      return {lanes:vm.laneStats?.(),elapsedMs: performance.now() - started, bytesIn, bytesOut, storage, network: net ? network : false, diskBytes: disk?.capacity ?? 0, memoryBytes: vm.memory.buffer.byteLength, closed}
     },
     async stop() {
       closed = true

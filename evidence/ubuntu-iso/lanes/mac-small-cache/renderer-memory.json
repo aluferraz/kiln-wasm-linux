@@ -1,0 +1,47 @@
+{
+  "started": "2026-12-29T05:50:42.202Z",
+  "intervalMs": 500,
+  "samples": 337,
+  "errors": 0,
+  "peak": {
+    "atMs": 136921,
+    "pid": 97953,
+    "browserPid": 97936,
+    "rssKiB": 8617536
+  },
+  "stages": [
+    {
+      "name": "shell",
+      "navigationMs": 4871,
+      "atMs": 5556,
+      "renderer": {
+        "pid": 97953,
+        "browserPid": 97936,
+        "rssKiB": 1257088
+      }
+    },
+    {
+      "name": "Mutter context",
+      "navigationMs": 84208,
+      "atMs": 84885,
+      "renderer": {
+        "pid": 97953,
+        "browserPid": 97936,
+        "rssKiB": 5437584
+      }
+    },
+    {
+      "name": "Mutter context",
+      "navigationMs": 84235,
+      "atMs": 84919,
+      "renderer": {
+        "pid": 97953,
+        "browserPid": 97936,
+        "rssKiB": 5405904
+      }
+    }
+  ],
+  "exitCode": 1,
+  "signal": null,
+  "elapsedMs": 168270
+}

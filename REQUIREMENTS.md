@@ -62,3 +62,9 @@ R35 • Correlate input, guest scheduling, kernel operations, worker and JIT tim
 R36 • Use the trace to identify a measurable cost, verify a focused optimization with identical workloads, and compare whole-application results independently from microbenchmark timings.
 
 R37 • Exercise GDM with the normal persistent disk and default network on a narrow touch viewport. Distinguish service startup, graphics, input and visible output. Report hardware context creation failures.
+
+R38 • Multiplex blocked Linux tasks without sharing TLS or stacks. Preserve fork, signals, exec and message handling, and verify a single lane and dedicated fallback.
+
+R39 • Reuse straight-line ARM64 instruction sequences and relocatable compiled library code with per-instance bindings. Verify code changes and relocation. Keep all execution JIT compiled.
+
+R40 • Promote blocks using observed recurrence and reuse, bound code caches and compare browser memory and graphics on Mac and Android.

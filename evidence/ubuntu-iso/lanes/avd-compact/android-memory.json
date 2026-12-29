@@ -1,0 +1,97 @@
+{
+  "source": "import",
+  "timeOrigin": "first memory row",
+  "samples": 36,
+  "missingStatus": 0,
+  "missingMaps": 0,
+  "peak": {
+    "threads": {
+      "value": 207,
+      "atMs": 159000,
+      "pid": 9635
+    },
+    "vmKiB": {
+      "value": 533508480,
+      "atMs": 165000,
+      "pid": 9635
+    },
+    "rssKiB": {
+      "value": 6548744,
+      "atMs": 180000,
+      "pid": 9635
+    },
+    "anonKiB": {
+      "value": 6434376,
+      "atMs": 180000,
+      "pid": 9635
+    },
+    "swapKiB": {
+      "value": 262732,
+      "atMs": 159000,
+      "pid": 9635
+    },
+    "rssPlusSwapKiB": {
+      "value": 6810008,
+      "atMs": 180000,
+      "pid": 9635
+    },
+    "maps": {
+      "value": 16230,
+      "atMs": 165000,
+      "pid": 9635
+    },
+    "mappedKiB": {
+      "value": 533508480,
+      "atMs": 165000,
+      "pid": 9635
+    },
+    "v8ExecMaps": {
+      "value": 941,
+      "atMs": 159000,
+      "pid": 9635
+    },
+    "v8GuardMaps": {
+      "value": 151,
+      "atMs": 21000,
+      "pid": 9635
+    },
+    "v8ExecKiB": {
+      "value": 705236,
+      "atMs": 159000,
+      "pid": 9635
+    }
+  },
+  "min": {
+    "availableKiB": {
+      "value": 228272,
+      "atMs": 159000,
+      "pid": 9635
+    },
+    "largestInternalGapKiB": {
+      "value": 65536,
+      "atMs": 159000,
+      "pid": 9635
+    }
+  },
+  "stages": {
+    "webGLMs": 89470
+  },
+  "last": {
+    "atMs": 180000,
+    "pid": 9635,
+    "threads": 207,
+    "vmKiB": 533508480,
+    "rssKiB": 6548744,
+    "anonKiB": 6434376,
+    "swapKiB": 261264,
+    "availableKiB": 254192,
+    "rssPlusSwapKiB": 6810008,
+    "maps": 16230,
+    "mappedKiB": 533508480,
+    "largestInternalGapKiB": 65536,
+    "v8ExecMaps": 941,
+    "v8GuardMaps": 117,
+    "v8ExecKiB": 705236
+  },
+  "crashObserved": true
+}

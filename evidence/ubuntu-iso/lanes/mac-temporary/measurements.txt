@@ -1,0 +1,29 @@
+shell ms 3386 ?distro=ubuntu-iso&data=0&net=0&gdm=1 offline
+47292 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+47315 Mutter context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+second frame ms 204362 { input: 'ready', frames: '2', draws: '10' }
+213703 Mutter GTK context ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)
+216179 Mutter GTK frame {"width":940,"height":600,"draws":41}
+217727 Mutter Files shown
+shown ms 13618 {
+219131 Mutter Files closed
+closed ms 1142 {
+221916 Mutter GTK frame {"width":940,"height":600,"draws":82}
+222920 Mutter Files shown
+shown ms 3620 {
+223558 Mutter GTK frame {"width":957,"height":608,"draws":117}
+224583 Mutter Files closed
+closed ms 1622 {
+  panel: 204362,
+  results: [ { open: 13618, close: 1142 }, { open: 3620, close: 1622 } ],
+  errors: []
+  wayland: true,
+      Id: 'gdm.service',
+      ActiveState: 'active',
+      Id: 'user@1000.service',
+      ActiveState: 'active',
+      Id: 'gnome-session@ubuntu.target',
+      ActiveState: 'active',
+      Id: 'org.gnome.Shell@ubuntu.service',
+      ActiveState: 'active',
+AssertionError [ERR_ASSERTION]: Startup exceeded the 30 second engineering target
