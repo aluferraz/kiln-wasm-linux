@@ -1,0 +1,65 @@
+#!/run/busybox sh
+# Kiln translates the native Linux binary. Cold startup can exceed
+# --standalone's 60-second limit. Wait for the guest's own service first.
+set -eu
+export KILN_PRIVATE_FILE_MAP=1 KILN_JIT_CACHE=desktop KILN_CACHE_MIB=48
+export OPENCODE_DISABLE_AUTOUPDATE=1 OPENCODE_DISABLE_MODELS_FETCH=1
+export OPENCODE_DISABLE_FILEWATCHER=1
+unset LD_LIBRARY_PATH
+cli=/opt/opencode/bin/opencode
+if [ -f /run/user/0/kiln-config/opencode/opencode.json ]; then
+  export XDG_CONFIG_HOME=/run/user/0/kiln-config
+fi
+case "${1-}" in
+  ''|run) ;;
+  *) exec "$cli" "$@" ;;
+esac
+for arg do
+  case "$arg" in --help|-h|--standalone|--server|--server=*) exec "$cli" "$@" ;; esac
+done
+# Both processes remain on this guest's loopback interface. Give the
+# client a per-invocation secret via its environment, never arguments.
+umask 077
+nonce=$(/run/busybox dd if=/dev/urandom bs=32 count=1 2>/dev/null | /run/busybox base64)
+if [ "${#nonce}" -ne 44 ]; then echo 'OpenCode needs system entropy.' >&2; exit 1; fi
+export OPENCODE_PASSWORD="$nonce" OPENCODE_SERVER_PASSWORD="$nonce"
+unset nonce
+tmp=$(/run/busybox mktemp -d /run/oc.XXXXXX)
+pid=
+finish(){
+  trap - EXIT
+  if [ -n "$pid" ]; then
+    kill "$pid" 2>/dev/null || :
+    wait "$pid" 2>/dev/null || :
+  fi
+  /run/busybox rm -rf "$tmp"
+}
+trap finish EXIT
+trap 'exit 130' INT TERM HUP
+/run/busybox mkfifo "$tmp/in"
+exec 3<>"$tmp/in"
+echo 'OpenCode is starting inside Linux. First launch may take several minutes.' >&2
+"$cli" serve --stdio --hostname 127.0.0.1 --port 0 <&3 3>&- >"$tmp/ready" &
+pid=$!
+start=$(/run/busybox date +%s)
+until [ -s "$tmp/ready" ]; do
+  if ! kill -0 "$pid" 2>/dev/null; then
+    echo 'OpenCode stopped during startup.' >&2; exit 1
+  fi
+  now=$(/run/busybox date +%s)
+  if [ $((now - start)) -gt 480 ]; then echo 'OpenCode startup timed out.' >&2; exit 124; fi
+  /run/busybox sleep 2
+done
+port=$(/run/busybox sed -n 's/^{"url":"http:\/\/127\.0\.0\.1:\([0-9]*\)"}$/\1/p' "$tmp/ready")
+case "$port" in *[!0-9]*|'') echo 'Invalid local endpoint' >&2; exit 1 ;; esac
+[ "$port" -gt 0 ] && [ "$port" -le 65535 ] || exit 1
+url=http://127.0.0.1:$port
+echo 'Checking the local OpenCode API…' >&2
+# Compile the authenticated handler before the client starts its short timer.
+# Credentials stay off the guest command line.
+if ! printf 'user = "opencode:%s"\n' "$OPENCODE_PASSWORD" | /run/curl -q --config - --noproxy '*' \
+    --max-time 180 -fsS -o /dev/null "$url/api/info"; then
+  echo 'OpenCode could not initialize its local API.' >&2; exit 1
+fi
+echo 'Loading the OpenCode client…' >&2
+"$cli" "$@" --server "$url" 3>&-

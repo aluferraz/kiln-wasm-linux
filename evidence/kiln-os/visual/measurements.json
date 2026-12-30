@@ -1,0 +1,27 @@
+{
+  "version": "159.0.8154.113",
+  "timings": {
+    "launchToTextMs": 4562,
+    "newTerminalMs": 1611,
+    "closeTerminalMs": 249,
+    "filesPaintMs": 2900,
+    "switchWorkspaceMs": 40
+  },
+  "bytesAtText": 30161211,
+  "screen": {
+    "api": "WebGPU",
+    "frames": "8",
+    "windows": "3",
+    "bytes": "12236928",
+    "adapter": "apple metal-3"
+  },
+  "guestMemoryKiB": "total        used        free      shared  buff/cache   available\nMem:        2593504       81456     2477172       15788       34876     2475120",
+  "passed": true,
+  "lastPixels": {
+    "first": 222,
+    "second": 0,
+    "footer": 3107,
+    "divider": 1006,
+    "seam": 4800
+  }
+}

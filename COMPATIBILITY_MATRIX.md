@@ -88,3 +88,9 @@ phone usability remain unverified. All timing goals failed.
 | R42 | Calculator from the dock, accelerated Qt, 7 + 2 = 9 on [Mac](evidence/ubuntu-touch/mac/result.png) and [Android](evidence/ubuntu-touch/android/result.png) | Single-pointer XTest, no physical handset test. |
 | R43 | Sparse immutable file mapping tests and measured boot improvements | Still misses the 30 s startup goal and takes tens of seconds to launch an application. |
 | R44 | [Mac](evidence/browser-fetch/mac.json), [Android AVD](evidence/browser-fetch/android.json) and [HTTPS tailnet](evidence/browser-fetch/tailnet.json) passed direct curl, signed update, apt install and execution. Two installed programs survived an [offline reboot](evidence/browser-fetch/offline.json). | CORS-enabled HTTPS, Touch main and universe suites. The browser cannot forward arbitrary sockets. Real CloudFront deployment, Safari and physical phones untested. |
+
+| Requirement | Verified | Limits |
+| --- | --- | --- |
+| R45 | [Mac](evidence/kiln-os/mac/results.json) and [Android](evidence/kiln-os/android/results.json) wrote and reopened a Git repo from a journaled 1 GiB disk. Sparse backup, restore, abort and legacy isolation passed. | Browser storage quotas apply. The Node CLI retains its previous disk API. |
+| R46 | [Wide desktop](evidence/kiln-os/mac/page.png) with WebGPU, [narrow desktop](evidence/kiln-os/android/page.png) with WebGL 2. Theme, Files, keyboard input and [workspace switch](evidence/kiln-os/visual/measurements.json) exercised. | Android startup and new window latency missed targets. Software composition is a fallback. |
+| R47 | Real Git, Python, Node, SQLite, GCC, shell utilities and the [OpenCode 2.7.0 command menu](evidence/kiln-os/opencode-commands.png) on two CPUs. CORS-enabled model catalog read with curl. | Slow TUI startup. No provider key, streamed answer or model-generated patch verified. |

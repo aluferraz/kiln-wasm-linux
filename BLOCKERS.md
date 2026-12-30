@@ -87,3 +87,33 @@ boot, so the delivered disk uses plain EROFS with independently compressed
 HTTP chunks. The normal GPU-backed profile is the tested configuration.
 Direct X11 app boot and forced software graphics are unverified diagnostic
 modes. See graphics/README.md for unsupported GL features.
+
+## Kiln OS
+
+The Mac desktop reached the 5 s target in the measured runs. The Android
+emulator missed both boot goals. New xterm and Files launches exceed
+their targets. Browser worker memory and the OpenCode cold start remain
+large. Kiln does not persist ARM64 machine-code caches across reloads.
+The phone seat has a fixed boot-time geometry and limited keyboard
+translation. The compositor accelerates window assembly. This does not
+provide GLX or arbitrary desktop GPU acceleration. Physical handset and
+Safari behavior remain unverified. Tool installation alone does not
+establish that every npm, language server or remote Git workflow works.
+
+The guest's private OpenCode API and client need substantial compilation
+time. The screen can go blank when the client changes terminal mode.
+Model authentication, streamed answers and model-driven edits have
+not been tested. The provider helper is limited to a compatible HTTP
+API on a CORS-enabled HTTPS endpoint in browser mode. Treat the guest,
+project configuration, mounted directories and all programs reading
+credentials as trusted.
+
+The strict OpenCode browser retry authenticated the private service
+in 81 s. The TUI subsequently reported a lost connection to that guest
+service. It timed out before the unsent draft/command-palette assertions.
+[Screen](evidence/kiln-os/opencode-retry.png) · [Timing and blocked request log](evidence/kiln-os/opencode-retry.json).
+No request to a remote provider was made during this check.
+
+The [two-CPU trial](evidence/kiln-os/opencode-two-cpus.json) recovered
+and accepted input. The extended startup and repeated internal
+connection timeouts still preclude a reliability claim.

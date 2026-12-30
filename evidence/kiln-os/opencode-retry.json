@@ -1,0 +1,11 @@
+{
+  "browser": "159.0.8154.113",
+  "passed": false,
+  "events": {
+    "launch": 1156,
+    "listening": 79333,
+    "authenticated": 80840,
+    "failure": 620844
+  },
+  "unexpected": []
+}

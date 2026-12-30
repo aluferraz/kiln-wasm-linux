@@ -1,0 +1,13 @@
+#!/run/busybox sh
+set -eu
+kiln-panel >/run/kiln-x11/panel.log 2>&1 &
+bspc monitor -d 1 2 3 4
+bspc config top_padding 44
+bspc config border_width 2
+bspc config window_gap 12
+kiln-app terminal &
+bspc config normal_border_color '#34445a'
+if [ "${KILN_NARROW:-0}" = 1 ]; then
+  bspc config single_monocle true
+  bspc config window_gap 4
+fi

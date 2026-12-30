@@ -1,0 +1,166 @@
+{
+  "started": "2026-12-30T13:04:16.415Z",
+  "client": "avd",
+  "agent": "http://127.0.0.1:14734/?distro=kiln-agent",
+  "desktop": "http://127.0.0.1:14734/?distro=kiln-desktop",
+  "repo": "/root/kiln-e2e-c1405038a2d5fde0",
+  "marker": "/tmp/kiln-input-c1405038a2d5fde0",
+  "requireGPU": true,
+  "timingsMs": {
+    "agentShell": 2070,
+    "git": 2111,
+    "ripgrep": 277,
+    "jq": 314,
+    "python": 2992,
+    "sync": 89,
+    "agentDisk": 66,
+    "agentStop": 6,
+    "desktopShell": 2051,
+    "persistence": 868,
+    "terminalVisible": 7170,
+    "xterm": 238,
+    "marker": 138,
+    "enterToMarker": 143,
+    "typeToMarker": 1503,
+    "ime": 213,
+    "theme": 532,
+    "yazi": 2628,
+    "filesProcess": 2644,
+    "desktopDisk": 64
+  },
+  "commands": {
+    "git": {
+      "code": 0,
+      "signal": null,
+      "stdout": "9e8ea22540ca1f6ad6d4a4b9337d94d03a0def73\n",
+      "stderr": ""
+    },
+    "ripgrep": {
+      "code": 0,
+      "signal": null,
+      "stdout": "{\"test\":\"c1405038a2d5fde0\",\"numbers\":[19,23]}\n",
+      "stderr": ""
+    },
+    "jq": {
+      "code": 0,
+      "signal": null,
+      "stdout": "42\n",
+      "stderr": ""
+    },
+    "python": {
+      "code": 0,
+      "signal": null,
+      "stdout": "c1405038a2d5fde0 42\n",
+      "stderr": ""
+    },
+    "sync": {
+      "code": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": ""
+    },
+    "persistence": {
+      "code": 0,
+      "signal": null,
+      "stdout": "9e8ea22540ca1f6ad6d4a4b9337d94d03a0def73\n{\"test\":\"c1405038a2d5fde0\",\"numbers\":[19,23]}\n{\"test\":\"c1405038a2d5fde0\",\"numbers\":[19,23]}\n",
+      "stderr": ""
+    },
+    "xterm": {
+      "code": 0,
+      "signal": null,
+      "stdout": "     0xa0000c \"Kiln / terminal\": (\"xterm\" \"XTerm\")  468x584+4+48  +4+48\n",
+      "stderr": ""
+    },
+    "marker": {
+      "code": 0,
+      "signal": null,
+      "stdout": "c1405038a2d5fde0\n",
+      "stderr": ""
+    },
+    "ime": {
+      "code": 0,
+      "signal": null,
+      "stdout": "keys\n",
+      "stderr": ""
+    },
+    "theme": {
+      "code": 0,
+      "signal": null,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "yazi": {
+      "code": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "errors": [],
+  "passed": true,
+  "browser": "162.0.8246.0",
+  "agentState": {
+    "profile": "kiln-agent",
+    "status": "Running",
+    "isolated": true,
+    "static": true,
+    "storage": "persistent",
+    "diskBytes": 1073741824,
+    "network": "fetch",
+    "visibility": "visible",
+    "vm": true,
+    "loadedBytes": 15914214
+  },
+  "agentDisk": {
+    "bytes": 1073741824,
+    "magic": 61267,
+    "blockSize": 4096,
+    "blocks": 262144,
+    "journal": true,
+    "uuid": "c85c9903cc2b484a8b8e1d6b04962043"
+  },
+  "desktopState": {
+    "profile": "kiln-desktop",
+    "status": "Starting X11",
+    "isolated": true,
+    "static": true,
+    "storage": "persistent",
+    "diskBytes": 1073741824,
+    "network": "fetch",
+    "visibility": "visible",
+    "vm": true,
+    "loadedBytes": 18213610
+  },
+  "screen": {
+    "id": "ubuntuOutput",
+    "gpu": true,
+    "width": 480,
+    "height": 640,
+    "dark": 290719,
+    "ink": 2258,
+    "visibleAtMs": 7159,
+    "api": "WebGL2",
+    "frames": "7",
+    "windows": "3",
+    "bytes": "3736704",
+    "adapter": "Google Inc. (Google (Apple)) ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)"
+  },
+  "desktopLoadedBytes": 33459563,
+  "after": {
+    "api": "WebGL2",
+    "frames": "66",
+    "windows": "3",
+    "bytes": "5868408",
+    "adapter": "Google Inc. (Google (Apple)) ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)"
+  },
+  "desktopDisk": {
+    "bytes": 1073741824,
+    "magic": 61267,
+    "blockSize": 4096,
+    "blocks": 262144,
+    "journal": true,
+    "uuid": "c85c9903cc2b484a8b8e1d6b04962043"
+  },
+  "stage": "complete",
+  "elapsedMs": 24751
+}

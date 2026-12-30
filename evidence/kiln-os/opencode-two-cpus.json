@@ -1,0 +1,18 @@
+{
+  "platform": "macOS Chrome",
+  "profile": "kiln-agent",
+  "cpus": 2,
+  "build": "static CloudFront export",
+  "elapsedSecondsSinceNavigation": {
+    "firstObservedClientLaunch": 107,
+    "typedUnsentDraft": 300,
+    "draftVisible": 326,
+    "commandPaletteVisible": 399
+  },
+  "eventStream": {
+    "initialTimeouts": 9,
+    "connected": true
+  },
+  "submittedToProvider": false,
+  "instrumentation": "Playwright in a new browser context. Polled terminal text, Linux processes, OpenCode log and guest TCP state. Rounded wall times. Probes and a concurrent trial affect timings."
+}

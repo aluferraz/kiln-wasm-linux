@@ -126,3 +126,32 @@ metadata and package digests. Tests used public GitHub Zen text and ARM64
 hello and figlet packages. They were installed on disposable browser
 disks and are excluded from the static export. Existing distribution and
 source obligations remain. No third-party clearance is implied.
+
+## Kiln OS • 2026-12-30
+
+The Alpine ARM64 image is based on the existing digest in container/images.mjs.
+BSPWM, xterm, fonts and developer tools come from Alpine repositories
+and npm, under their respective licenses. The deployment retains the
+Linux guest package database. The X.Org server archive checksum matches
+the Alpine 3.24 xorg-server recipe for 21.1.26. Its license file is
+installed alongside Kiln's build. The panel and launch scripts are new
+Kiln code. Window transport extends the project's previous X11 integration.
+The user interface and guest contain no Omarchy image, configuration or
+artwork. The visual and workflow reference was the public Omarchy site.
+
+OpenCode comes from the MIT-labelled @opencode/cli-linux-arm64-musl
+2.7.0 package. The Dockerfile verifies the package archive digest and
+retains its metadata. Compiler and package versions are listed in the
+build recipe or guest database. Alpine dependencies and transitive npm
+resolution may change. A complete license review and corresponding source
+distribution have not been established. No public OS images were uploaded.
+The disk, rendering, OpenCode diagnostics and validation work shared a
+workspace. The startup trials used disposable guests and ephemeral
+loopback credentials. No model API key or personal repository was used.
+
+The [package inventory](evidence/kiln-os/packages.json) captures the 200
+Alpine package records and 43 named Node package manifests found in the
+installed global tool trees and OpenCode package. Recreate it with
+`python3 userspace/kiln/inventory.py` after building the Docker image.
+It records declared licenses, not the entire dependency closure of
+bundled executables.

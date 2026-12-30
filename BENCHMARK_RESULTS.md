@@ -364,3 +364,57 @@ desktop readiness. The Universe run used a preceding build and reused
 the disk after installing hello. The fresh Mac and AVD runs used the final
 runtime and matching static headers. The tailnet hostname was redacted.
 See the [reproduction instructions](tools/static-network.md).
+
+## Kiln OS • 2026-12-30
+
+Cold launches on the Apple M3 Max. Each row is a single end-to-end run.
+The Mac was the HTTPS tailnet client as well as the host. Android ran
+Chromium under an ARM64 emulator using the Mac GPU. Both static runs
+used the final CloudFront export with no network backend.
+
+| Browser | Agent shell | Desktop shell | Tiled terminal | Enter to file verification | Presentation |
+| --- | ---: | ---: | ---: | ---: | --- |
+| [Mac Chrome](evidence/kiln-os/mac/results.json) | 1.20 s | 1.14 s | 4.67 s | 103 ms | WebGPU, Apple Metal |
+| [Android AVD](evidence/kiln-os/android/results.json) | 2.07 s | 2.05 s | 7.17 s | 143 ms | WebGL 2, emulator host GPU |
+| [Mac over HTTPS](evidence/kiln-os/tailnet.json) | 1.35 s | 1.27 s | 4.96 s | 331 ms | WebGPU, Apple Metal |
+
+The Agent check committed a Git file, then checked the worktree, object
+and commit again after switching to Desktop. Enter timing includes
+starting a separate process to verify the file created by the X terminal.
+The AVD also received text via the on-page mobile input adapter.
+
+An independent [Mac pixel test](evidence/kiln-os/visual/measurements.json)
+on an empty temporary session measured 4.56 s to the first terminal,
+1.61 s to a second terminal, 249 ms to close it, 2.90 s to Files pixels
+and 40 ms to switch workspace. Guest free reported 81,456 KiB used.
+That excludes the browser, driver and host JIT memory. The sum of
+encoded resource sizes at first text was 30,161,211 bytes (28.76 MiB).
+The persistence tests include reading Git data during graphical boot
+and load more. These sizes do not measure wire bytes or indicate an
+entire distribution download.
+
+On the Mac, an early OpenCode test showed the actual [OpenCode
+prompt](evidence/kiln-os/opencode.png) after approximately 352 seconds.
+This includes guest-local service startup and the TUI, with 10-second
+sampling. Its CLI-only version check took around 28 seconds. Provider
+inference is excluded. The [browser API check](evidence/kiln-os/browser-api.log)
+read the public model list and ran Git, Node and GCC without a relay.
+
+The 352 s OpenCode result describes one visible prompt. In the
+[separate offline retry](evidence/kiln-os/opencode-retry.json), the
+service opened its loopback port at 79.3 s and the authenticated probe
+succeeded at 80.8 s. The TUI reported a lost connection. The client
+test hit its 540 s prompt deadline at 620.8 s total. There were no
+external transport attempts. The prompt screenshot alone does not
+establish durable client connectivity.
+
+A [two-CPU Mac run](evidence/kiln-os/opencode-two-cpus.json) on the same
+export completed the interactive checks. OpenCode's log showed nine
+event-stream connection timeouts followed by a successful connection.
+We typed a draft at 300 s, observed it at 326 s and saw the command
+palette at 399 s. [Draft](evidence/kiln-os/opencode-draft.png) ·
+[Commands](evidence/kiln-os/opencode-commands.png). No prompt was sent
+to a model. These are observed elapsed times under concurrent load
+with periodic in-guest diagnostics. A separate JIT experiment using
+a larger helper-thread cache did not eliminate event connection failures
+and was excluded from the release.

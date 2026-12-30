@@ -163,3 +163,35 @@ offline switching passed. The ordinary browser's Chiaki discovery timed
 out locally without a relay. The [CloudFront export](evidence/browser-fetch/export.json)
 has 6,286 files. All 6,259 manifest references validated against the
 hash-checked chunks. No public publishing took place.
+
+## Kiln OS • 2026-12-30
+
+Both modes use the new Alpine image. The console and GUI read and write
+the same per-origin ext4 overlay. Their cold-boot initramfs was reduced
+from 14.2 MiB to 4.5 MiB. Reducing the root chunks to 256 KiB cut the
+amount of unrelated package data fetched during launch. The custom
+Xvfb build no longer links Mesa and LLVM for the X server. Clang can
+still load LLVM from the guest disk.
+
+The Android emulator initially used software scanout. The WebGL 2
+compositor and narrow layout then passed the GPU-required run. The
+independent Mac pixel benchmark reached the first screen within the
+5 s goal. Window launch times and Android latency still need work.
+The tests exercised a real Git commit across the profile switch, XTest
+input, the phone input adapter, theme changes and Yazi. The HTTPS
+tailnet served the new release with server networking disabled.
+
+The original ARM64 musl executable started with private file mappings
+and a larger cache. OpenCode's native child service took longer than
+the standalone launch deadline. A guest-only readiness check resolved
+the subsequent authentication and cold HTTP handler timeout. The
+interactive client reached its prompt on Mac. A model round trip is
+still open. The new CLI tests passed alongside the regression suite.
+No AWS deployment was performed.
+
+The strict single-CPU OpenCode retry timed out with the connection
+overlay visible. Using two CPUs and inspecting the guest's own logs
+showed a series of slow event-stream connections, then a successful
+connection, visible unsent text and an operational command palette.
+The release uses the stock JIT. Browser Fetch downloaded the public
+OpenRouter model list. No model request was submitted.

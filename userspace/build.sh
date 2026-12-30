@@ -11,8 +11,9 @@ fi
 profile=${PROFILE:-base}
 case "$profile" in
   base) output=build/init.cpio ;;
+  kiln) output=build/kiln.cpio ;;
   dev) output=build/dev.cpio ;;
-  *) echo 'PROFILE must be base or dev' >&2; exit 1 ;;
+  *) echo 'PROFILE must be base, dev or kiln' >&2; exit 1 ;;
 esac
 output=${OUTPUT:-$output}
 mkdir -p build/extra build/wasmapk
@@ -29,7 +30,7 @@ while read -r hash file; do
 done < "$work/checksums"
 docker run --rm -i -v "$image:/site:ro" -v "$PWD/userspace:/userspace:ro" \
   -v "$work:/packages:ro" -v "$PWD/build/extra:/extra:ro" \
-  -e SHA="$sha" alpine:3.23 sh -eu > "$work/output" <<'BUILD'
+  -e SHA="$sha" -e BOOT_PROFILE="$profile" alpine:3.23 sh -eu > "$work/output" <<'BUILD'
 set -o pipefail
 echo "$SHA  /site" | sha256sum -c - >&2
 apk add -q erofs-utils cpio gzip >&2
@@ -59,7 +60,21 @@ echo '127.0.0.1 localhost kiln' > etc/hosts
 echo 'nameserver 192.0.2.1' > etc/resolv.conf
 ln -s /proc/mounts etc/mtab
 cp -a /extra/. .
+mkdir -p opt/kiln-os
+cp /userspace/kiln/bin/* opt/kiln-os/
+chmod 755 opt/kiln-os/*
 if [ -x usr/bin/a64 ] && [ ! -e bin/a64 ]; then ln -s ../usr/bin/a64 bin/a64; fi
+if [ "$BOOT_PROFILE" = kiln ]; then
+  # Linux switches into the Alpine EROFS root. Don't ship other profiles,
+  # build tools, or the developer archives in the early boot image.
+  test -x opt/kiln-os/kiln-panel
+  test -x usr/bin/a64
+  rm -rf bin/apk bin/jq bin/make bin/lua lib/*.a lib/pkgconfig usr/include include share/info \
+    opt/gdm opt/gnome usr/bin/kiln-chiaki usr/share/kiln-gl sbin/mke2fs
+  for file in opt/arm64/*; do
+    [ "$file" = opt/arm64/gl ] || rm -rf "$file"
+  done
+fi
 find . -exec touch -h -d @0 {} +
 find . | LC_ALL=C sort | cpio --quiet --reproducible --owner=0:0 -o -H newc | gzip -n -1
 BUILD

@@ -85,3 +85,19 @@ Run `npm test` and `node storage.test.js` from `web/`. Tests use Google Chrome i
 - [Lowland machine sources](https://github.com/tombl/distro/tree/2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd/packages/lowland) use the MIT license for JavaScript and TypeScript. `assets.js` copies sources to the ignored `.lowland/` tree, compiles the trap helper via WABT, points worker imports at TypeScript, resolves the kernel in the guest directory and allows an optional shared-memory page limit.
 - [xterm.js and its fit addon](https://github.com/xtermjs/xterm.js) use the MIT license. The generated guest directory includes their license notices and Lowland's.
 - [Linux](https://github.com/tombl/linux), BusyBox and the other guest packages have separate licenses. See the kernel recipes and [userspace documentation](../userspace/README.md) for artifact sources. Before redistributing a built site, supply corresponding sources and licensing materials for the exact guest binaries. Generated files are excluded from version control.
+
+## Kiln OS profiles
+
+Use `profile: 'kiln-agent'` or `profile: 'kiln-desktop'`. With persistent
+storage the two profiles share a new 1 GiB sparse IndexedDB disk, independent
+of the original disk. Supply the profile to `diskSizeFor(profile)`,
+`exportDisk(profile)`, `resetDisk(profile)` and `importDisk(file, profile)`.
+Kiln OS exports are Blobs. Use a File for an import to stream the image.
+The page requests a 480 × 640 seat on narrow screens and 1024 × 640 on
+wider screens. This choice is made at boot. See [Kiln OS](../userspace/kiln/README.md).
+
+Use `KILN_URL=... node tools/kiln-desktop-bench.mjs` for the Mac
+WebGPU visual latency test, or `KILN_URL=... node tools/opencode-browser.mjs`
+for the long OpenCode cold-start test. The latter types a local draft
+without submitting it and blocks external browser traffic. Use a separate
+test origin to avoid interfering with other running sessions.

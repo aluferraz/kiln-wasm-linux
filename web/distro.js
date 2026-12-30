@@ -1,6 +1,8 @@
 import {blockDevice} from './.lowland/machine/index.ts'
 
-export const distributions = ['alpine', 'debian', 'ubuntu','ubuntu-touch','ubuntu-gui', 'desktop','chiaki','toolbox']
+export const distributions = ['alpine', 'debian', 'ubuntu','ubuntu-touch','ubuntu-gui', 'desktop','chiaki','toolbox','kiln-agent','kiln-desktop']
+export const isKilnOS = profile => profile==='kiln-agent'||profile==='kiln-desktop'
+export const imageName = profile => isKilnOS(profile)?'kiln':profile
 
 // A read-only EROFS device is enumerated after the optional writable disk.
 // Kernel-side overlayfs puts changes in the corresponding distro's upperdir.

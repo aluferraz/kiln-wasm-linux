@@ -34,3 +34,13 @@ Open `/?distro=ubuntu-touch`. [Test the export](tools/static-network.md) on a de
 ## Ubuntu Desktop payload
 
 The normal web build stages Ubuntu Desktop automatically. Allow about 4.6 GB for installation media and 4.1 GB per uncoupled copy of the two filesystem layers. `node userspace/canonical/stage.mjs web/dist` verifies the extents and can populate an existing distribution with hard links. The site requires the index and the ubuntu/chunks directory. Files are individually below 25 MiB. The full site exceeds 5 GB. Check your host's aggregate limits and distribution obligations. The application does not fetch an entire ISO on page load.
+
+## Kiln OS payload
+
+The two modes use the same `guest/kiln.erofs.json` and 256 KiB chunk
+boundaries, plus `guest/kiln.cpio`, `guest/kiln-data.img.gz` and the common
+kernel. Keep these files and the associated chunks together. See the
+[verified release inventory](evidence/kiln-os/release.json) for this build.
+The complete archive includes other distributions. The browser starts
+from a fraction of that data. Review all applicable redistribution terms
+before public hosting.

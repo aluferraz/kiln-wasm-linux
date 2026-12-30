@@ -9,7 +9,7 @@ Boot an offline BusyBox shell on the Wasm kernel. Press Ctrl-] to quit.
   --cwd PATH             Guest working directory for --run
   --timeout SECONDS      Limit startup and execution time (exit 124)
   --input TEXT           Send console text ({seconds} delay) or supply --run stdin
-  --distro NAME          none (Wasm, default), alpine, debian, ubuntu, desktop or toolbox (ARM64)
+  --distro NAME          none (Wasm, default), alpine, debian, ubuntu, desktop, toolbox, kiln-agent or kiln-desktop (ARM64)
   --safe                 Mount data without applying saved system overlays
   --systemd              Request systemd startup (requires --distro ubuntu)
   --net                  Enable public IPv4 TCP, UDP and DNS
@@ -45,8 +45,8 @@ function parse() {
   if (v.net && (v['no-net'] || v.packages)) throw Error('--net conflicts with --no-net or --packages')
   if (v['no-net'] && v.packages) throw Error('--packages conflicts with --no-net')
   if (v.cpus !== undefined && !/^[1-8]$/.test(v.cpus)) throw Error('--cpus requires 1–8')
-  if (!['none','alpine','debian','ubuntu','desktop','toolbox'].includes(v.distro)) {
-    throw Error('Expected --distro none, alpine, debian, ubuntu, desktop or toolbox')
+  if (!['none','alpine','debian','ubuntu','desktop','toolbox','kiln-agent','kiln-desktop'].includes(v.distro)) {
+    throw Error('Expected --distro none, alpine, debian, ubuntu, desktop, toolbox, kiln-agent or kiln-desktop')
   }
   if (v.mem !== undefined && (!/^\d+$/.test(v.mem) || !Number.isSafeInteger(+v.mem) || +v.mem < 1)) {
     throw Error('--mem requires a positive integer in MiB')

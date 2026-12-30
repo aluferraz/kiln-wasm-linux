@@ -86,3 +86,20 @@ to the actual HTTPS response, update signed Ubuntu Touch indexes, install a
 previously missing ARM64 package with apt, verify dpkg status and run it.
 Reject any WebSocket or Kiln relay attempt. This replaces the ordinary
 browser relay and Wisp portions of R15 and the hosted default in R26.
+
+R45 • Boot one custom ARM64 Alpine image in a graphical tiling session
+and an independent development console. Share overlay changes across both
+modes without changing the legacy disk. Verify the separate 1 GiB ext4
+disk, export, import, offline boot, reset and recovery after an invalid import.
+
+R46 • Composite guest X11 layers using WebGPU or WebGL 2. Support
+workspaces, panel shortcuts, a phone seat and text input. Measure
+first visible terminal, second terminal, file manager and workspace changes.
+Targets are under 2 s to the console, 5 s to the graphical terminal,
+100 ms to a new terminal, 500 ms to Files, 256 MiB idle guest use and
+30 MiB of assets through desktop boot.
+
+R47 • Deliver development tools and the official OpenCode CLI. Test
+Git history, Python, Node, SQLite, a compiled C program, the OpenCode
+command line and interactive prompt. Report provider and tool-use
+validation independently from application startup.

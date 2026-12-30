@@ -1,0 +1,6 @@
+{"name":"provider-config","ms":201,"exit":0,"stdout":"Provider selected for this boot. Set KILN_API_KEY in this shell before launching","stderr":""}
+{"name":"public-model-list","ms":1528,"exit":0,"stdout":"true\n","stderr":""}
+{"name":"workspace","ms":254,"exit":0,"stdout":"README.md\n","stderr":""}
+{"name":"node","ms":4088,"exit":0,"stdout":"42\n","stderr":""}
+{"name":"compiler","ms":1698,"exit":0,"stdout":"","stderr":""}
+[["openrouter.ai",200]]

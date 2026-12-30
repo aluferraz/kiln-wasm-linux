@@ -140,3 +140,30 @@ or SquashFS data. Linux resolves backing faults and COW. The translator
 still checks guest permissions and generation tags. Unavailable slots,
 mutable files or unsupported layouts use the existing copy path. This
 optimization is enabled for the Touch session only.
+
+## Kiln OS
+
+The two profile names select one immutable EROFS block device. A small
+initramfs binds versioned entry points into the volatile guest /run,
+mounts a shared upper layer and starts the session service. The initial
+interactive console and X terminal shells execute Wasm BusyBox. Alpine
+programs including OpenCode use the ARM64 JIT. The Node SDK opens one
+read-only image file and reads requested sectors. The browser fetches
+hash-checked chunks and bounds the read cache. The kernel uses streaming
+Wasm compilation. User-code JIT caches live within a session.
+
+The browser disk uses a distinct origin-scoped database and exclusive
+Web Lock. A sparse template seeds the ext4 journal. A bounded dirty
+page path serializes reads and writes. Import populates the inactive
+generation and flips the active range in an IndexedDB transaction. A
+failed import retains the original range.
+
+Desktop starts a local Xvfb build without DRI, GLX or a TCP listener.
+BSPWM manages the windows. A small Xlib panel handles launch actions
+and workspaces. XComposite publishes stacking order, damage and shapes.
+The browser keeps a texture per window, submits instanced draws and
+forwards input over vsock to XTest. Desktop and Agent retain Browser
+Fetch and have no Internet relay client. The OpenCode client and its
+private API run inside the same Linux guest with a new per-launch
+password and loopback port. The launcher checks the authenticated
+endpoint before starting the client to avoid its short readiness timeout.

@@ -1,0 +1,21 @@
+{
+  "files": 11587,
+  "size": 6761708402,
+  "largest": 14858361,
+  "verifiedChunks": 11548,
+  "sha256": {
+    "index.html": "74c1635f03f5940282221f488d11edce5843521caa4241ae464e1c9c6bf1ad64",
+    "kernel.js": "7bdda9099f1280bce370a59655da337867e77dd96558ff1cf97ccf4ffac0cc1d",
+    "index.js": "a3fd4b35b1bac99be3976401b32920a73c8246e7116b4304aad83ce354b63227",
+    "guest/kiln.erofs.json": "1620d1512a11c1ea50da1ee7b886bb3cb53f43b81dd0386f3eeca6473c22fe5b",
+    "guest/kiln-data.img.gz": "6795979a95e6af0f1a5dbd8605c8036795c90ff9674dc67b23aa6fd5761dc70f",
+    "guest/kiln.cpio": "2b7cac693cddd6fa2e9e7531b1e2052b346f0652788629efb850671a685107e3",
+    "guest/vmlinux.wasm": "77c38856653b9c79f6c58b4ce36663b6ba9a75269bbef679ceb6cda0dc3471d3",
+    "assets/remote-tMt4PvdK.js": "51d91dba51e4bfbdda7c49961f759d9eb23d5c1d011c4624f4f5468d727bfc8f",
+    "assets/index-Bx4hjW8Y.css": "fb552c792c40754e31b0022506b90c8ed42459245abfb89f9a63194e4be8cd27",
+    "assets/kernel-DT8RZQ4o.js": "61072e2eee74662e215a6bc18332a89e12c49049ee43aad7e4b29e24b81f8ba9",
+    "assets/dist-DHuL5CKX.js": "99b674e7fa5e964a3282a5c1fd9b41cf5215e8bf0862e1e0a1b386bd1d5b0fe2",
+    "assets/worker-DTh4wQhT.js": "f29fa6d3fecb70250065edd0c6ac995e9a9d9d051692b19531bf6ebe5f06aab2",
+    "assets/naga_bg-D2NEIlqr.wasm": "7a23e58326314109e7a06e4696839887b8a63ba57b5cf80f3d0694104c36ee0b"
+  }
+}

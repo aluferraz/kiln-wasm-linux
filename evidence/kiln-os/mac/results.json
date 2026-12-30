@@ -1,0 +1,159 @@
+{
+  "started": "2026-12-30T13:04:22.527Z",
+  "client": "desktop",
+  "agent": "http://127.0.0.1:14734/?distro=kiln-agent",
+  "desktop": "http://127.0.0.1:14734/?distro=kiln-desktop",
+  "repo": "/root/kiln-e2e-3be8c85a389d366d",
+  "marker": "/tmp/kiln-input-3be8c85a389d366d",
+  "requireGPU": true,
+  "timingsMs": {
+    "agentShell": 1199,
+    "git": 677,
+    "ripgrep": 182,
+    "jq": 269,
+    "python": 1782,
+    "sync": 96,
+    "agentDisk": 38,
+    "agentStop": 2,
+    "desktopShell": 1143,
+    "persistence": 400,
+    "terminalVisible": 4673,
+    "xterm": 92,
+    "marker": 101,
+    "enterToMarker": 103,
+    "typeToMarker": 503,
+    "theme": 244,
+    "yazi": 2147,
+    "filesProcess": 2152,
+    "desktopDisk": 44
+  },
+  "commands": {
+    "git": {
+      "code": 0,
+      "signal": null,
+      "stdout": "a8e74a904ab551fc24436dfd5ab1b1526a0000bf\n",
+      "stderr": ""
+    },
+    "ripgrep": {
+      "code": 0,
+      "signal": null,
+      "stdout": "{\"test\":\"3be8c85a389d366d\",\"numbers\":[19,23]}\n",
+      "stderr": ""
+    },
+    "jq": {
+      "code": 0,
+      "signal": null,
+      "stdout": "42\n",
+      "stderr": ""
+    },
+    "python": {
+      "code": 0,
+      "signal": null,
+      "stdout": "3be8c85a389d366d 42\n",
+      "stderr": ""
+    },
+    "sync": {
+      "code": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": ""
+    },
+    "persistence": {
+      "code": 0,
+      "signal": null,
+      "stdout": "a8e74a904ab551fc24436dfd5ab1b1526a0000bf\n{\"test\":\"3be8c85a389d366d\",\"numbers\":[19,23]}\n{\"test\":\"3be8c85a389d366d\",\"numbers\":[19,23]}\n",
+      "stderr": ""
+    },
+    "xterm": {
+      "code": 0,
+      "signal": null,
+      "stdout": "     0xa0000c \"Kiln / terminal\": (\"xterm\" \"XTerm\")  996x568+12+56  +12+56\n",
+      "stderr": ""
+    },
+    "marker": {
+      "code": 0,
+      "signal": null,
+      "stdout": "3be8c85a389d366d\n",
+      "stderr": ""
+    },
+    "theme": {
+      "code": 0,
+      "signal": null,
+      "stdout": "1\n",
+      "stderr": ""
+    },
+    "yazi": {
+      "code": 0,
+      "signal": null,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "errors": [],
+  "passed": true,
+  "browser": "159.0.8154.113",
+  "agentState": {
+    "profile": "kiln-agent",
+    "status": "Running",
+    "isolated": true,
+    "static": true,
+    "storage": "persistent",
+    "diskBytes": 1073741824,
+    "network": "fetch",
+    "visibility": "visible",
+    "vm": true,
+    "loadedBytes": 15914214
+  },
+  "agentDisk": {
+    "bytes": 1073741824,
+    "magic": 61267,
+    "blockSize": 4096,
+    "blocks": 262144,
+    "journal": true,
+    "uuid": "c85c9903cc2b484a8b8e1d6b04962043"
+  },
+  "desktopState": {
+    "profile": "kiln-desktop",
+    "status": "Starting X11",
+    "isolated": true,
+    "static": true,
+    "storage": "persistent",
+    "diskBytes": 1073741824,
+    "network": "fetch",
+    "visibility": "visible",
+    "vm": true,
+    "loadedBytes": 19033077
+  },
+  "screen": {
+    "id": "ubuntuOutput",
+    "gpu": true,
+    "width": 1024,
+    "height": 640,
+    "dark": 601214,
+    "ink": 6705,
+    "visibleAtMs": 4670,
+    "api": "WebGPU",
+    "frames": "8",
+    "windows": "3",
+    "bytes": "9640576",
+    "adapter": "apple metal-3"
+  },
+  "desktopLoadedBytes": 33818030,
+  "after": {
+    "api": "WebGPU",
+    "frames": "60",
+    "windows": "3",
+    "bytes": "9782596",
+    "adapter": "apple metal-3"
+  },
+  "desktopDisk": {
+    "bytes": 1073741824,
+    "magic": 61267,
+    "blockSize": 4096,
+    "blocks": 262144,
+    "journal": true,
+    "uuid": "c85c9903cc2b484a8b8e1d6b04962043"
+  },
+  "stage": "complete",
+  "elapsedMs": 17011
+}

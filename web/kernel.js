@@ -4,12 +4,12 @@ import {processAPI} from './process.js'
 import {chunkStore,fetchParts} from './chunks.js'
 import {androidHost,isAndroid} from '../android/host.js'
 import {directHost} from '../network/direct.mjs'
-import {distributions} from './distro.js'
+import {distributions,isKilnOS,imageName} from './distro.js'
 import {fetchNetwork, internetNetwork, packageNetwork, guestServices} from './network.js'
 import {vsockDevice,bootMachine, bootConsole, blockDevice, consoleDevice, entropyDevice} from './.lowland/machine/index.ts'
 
 import {openDisk} from './storage.js'
-export {exportDisk, importDisk, resetDisk, diskSize} from './storage.js'
+export {exportDisk, importDisk, resetDisk, diskSize, diskSizeFor} from './storage.js'
 
 export async function createKernel({ ubuntuISO, onOutput, onDownload, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = 'fetch', cpus = 1 } = {}) {
   if ((!globalThis.crossOriginIsolated && !isAndroid()) || typeof SharedArrayBuffer === 'undefined') {
@@ -20,6 +20,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, timeout = 
     ubuntuISO=ubuntuISO||true
     memoryMiB??=3072
   }
+  if(isKilnOS(profile))memoryMiB??=2560
   const distro = distributions.includes(profile)
   if (!distro && !['base','dev'].includes(profile)) throw RangeError('Invalid profile')
   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 8) throw RangeError('Expected 1–8 CPUs')
@@ -37,7 +38,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, timeout = 
   trace?.('boot-request',{cpus,memoryMiB,profile})
   const started = performance.now()
   const initcpio = profile==='dev' ? await fetchParts('dev.cpio') : await (async()=>{
-    const res=await fetch(new URL('./guest/init.cpio',document.baseURI))
+    const res=await fetch(new URL(isKilnOS(profile)?'./guest/kiln.cpio':'./guest/init.cpio',document.baseURI))
     if(!res.ok)throw Error('Cannot load init.cpio (HTTP '+res.status+')')
     return new Uint8Array(await res.arrayBuffer())
   })()
@@ -49,7 +50,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, timeout = 
     media=layers.map(layer=>blockDevice(layer))
     args=[...args,'kiln.distro=ubuntu-iso','kiln.gnome=1','kiln.persistent='+(storage?'1':'0')]
   }else if (distro) {
-    store=await chunkStore(new URL('./guest/'+profile+'.erofs.json',document.baseURI),{onProgress:onDownload})
+    store=await chunkStore(new URL('./guest/'+imageName(profile)+'.erofs.json',document.baseURI),{onProgress:onDownload})
     try{
       const header=new Uint8Array(4096)
       await store.read(0,header)
@@ -90,7 +91,7 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, timeout = 
     new WritableStream({write}),
   )
   if (![false, 'fetch', 'packages'].includes(network) && typeof network?.consoleIP !== 'string') throw Error('Invalid network mode')
-  const disk = storage ? await openDisk(storage) : null
+  const disk = storage ? await openDisk(storage,profile) : null
   let vm, net,traceTimer,drainTrace
   try {
     if (typeof network?.consoleIP==='string') {

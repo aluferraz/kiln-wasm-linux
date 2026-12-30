@@ -1,0 +1,26 @@
+#!/run/busybox sh
+# Generate only the provider description. Credentials stay in the environment.
+set -eu
+if [ "$#" -ne 2 ]; then
+  echo 'Usage: kiln-provider https://HOST/v1 MODEL_ID' >&2; exit 2
+fi
+case "$1" in
+  https://*.*/*) endpoint=${1%/} ;;
+  *) echo 'A public HTTPS endpoint with a path is required.' >&2; exit 2 ;;
+esac
+case "${endpoint#https://}" in
+  *[!a-zA-Z0-9./_~-]*|*..*|.*|/*) echo 'Invalid endpoint.' >&2; exit 2 ;;
+esac
+case "$2" in ''|*[!a-zA-Z0-9._:/-]*) echo 'Invalid model ID.' >&2; exit 2 ;; esac
+# Internal HTTP is translated to HTTPS only on the dedicated Fetch NIC.
+if [ -x /run/kiln-fetch/curl ]; then
+  endpoint="http://${endpoint#https://}"
+fi
+umask 077
+dir=/run/user/0/kiln-config/opencode
+/run/busybox mkdir -p "$dir"
+file=$(/run/busybox mktemp "$dir/config.XXXXXX")
+trap '/run/busybox rm -f "$file"' EXIT
+printf '{"model":"kiln/%s","providers":{"kiln":{"env":["KILN_API_KEY"],"package":"@opencode/ai/providers/openai-compatible","settings":{"baseURL":"%s","encoding":"none"},"models":{"%s":{}}}}}\n' "$2" "$endpoint" "$2" >"$file"
+/run/busybox mv "$file" "$dir/opencode.json"
+echo 'Provider selected for this boot. Set KILN_API_KEY in this shell before launching opencode.'

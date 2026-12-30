@@ -97,6 +97,12 @@ if (!process.argv.includes('--host')) {
     if(e.code!=='ENOENT')throw e
     await rm(dir+'ubuntu-touch.erofs',{force:true})
   })
+  for (const file of ['kiln.erofs','kiln-data.img.gz','kiln.cpio']){
+    await copyFile('../build/'+file,dir+file).catch(async e=>{
+      if(e.code!=='ENOENT')throw e
+      await rm(dir+file,{force:true})
+    })
+  }
   await prepareChiaki()
   await splitAssets(dir)
 }

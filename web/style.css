@@ -241,3 +241,18 @@ body[data-touch] #preview:has(#touchOutput:not([hidden])) { justify-content:flex
   body[data-touch] header .controls {gap:5px}
   body[data-touch] header button {min-height:34px}
 }
+
+body[data-kiln] header>a {display:none}
+body[data-kiln] #preview canvas {background:#101821}
+#kilnText {position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;font-size:16px}
+#kilnKeys {width:auto;padding:0 10px}
+body[data-narrow] #workspace:has(#preview:not([hidden])) {min-height:0}
+body[data-narrow] #preview canvas {height:0}
+@media(max-width:640px){
+  body[data-narrow] main {height:auto;padding-top:8px}
+  body[data-narrow] section:has(#preview:not([hidden])) {height:calc(126vw + 92px);max-height:85dvh}
+  body[data-narrow] section:has(#preview:not([hidden])) :is(.bar,#console-tabs) {display:none}
+  body[data-narrow] #preview>div {flex:none}
+  body[data-narrow] #scene {font-size:12px}
+  body[data-kiln] .profile select {font-size:13px}
+}

@@ -160,6 +160,7 @@ export function terminalTabs({ terminal, fit, send, resizePrimary, ready }) {
     'keydown',
     (event) => {
       if (!ready() || event.metaKey) return
+      if (document.body.hasAttribute('data-kiln') && event.target instanceof HTMLCanvasElement) return
       let i
       if (event.altKey && !event.ctrlKey && !event.shiftKey && /^Digit[1-9]$/.test(event.code))
         i = Number(event.code.slice(-1)) - 1

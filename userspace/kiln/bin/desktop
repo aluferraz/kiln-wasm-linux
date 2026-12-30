@@ -1,0 +1,19 @@
+#!/run/busybox sh
+set -eu
+export DISPLAY=:0 LANG=C.UTF-8 XDG_CURRENT_DESKTOP=bspwm
+unset LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_FILENAMES LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
+run=/run/kiln-x11
+/run/busybox mkdir -p "$run"
+width=1024
+[ "${KILN_NARROW:-0}" != 1 ] || width=480
+Xvfb :0 -screen 0 "${width}x640x24" -nolisten tcp -noreset >"$run/server.log" 2>&1 &
+server=$!
+for i in $(/run/busybox seq 1 300); do
+  if [ -S /tmp/.X11-unix/X0 ]; then break; fi
+  kill -0 "$server" || { /run/busybox cat "$run/server.log"; exit 1; }
+  /run/busybox sleep 0.1
+done
+kiln-x11 ready
+kiln-x11 input >"$run/input.log" 2>&1 &
+(kiln-compositor >"$run/compositor.log" 2>&1 || exec kiln-scanout >"$run/scanout.log" 2>&1) &
+exec bspwm -c /run/kiln-os/wm-start

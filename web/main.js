@@ -1,3 +1,5 @@
+import {isKilnOS} from './distro.js'
+import {kilnKeyboard} from './kiln-keyboard.js'
 import {launchTouchApp,touchApps,touchApp,touchMonitor,touchProgress} from './touch.js'
 import {gdmProgress} from './gdm-progress.js'
 import {windowGPU} from './window-gpu.js'
@@ -18,7 +20,7 @@ import {gpuChannel} from './accelerator.js'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
-import { createKernel, exportDisk, importDisk, resetDisk, diskSize } from './kernel.js'
+import { createKernel, exportDisk, importDisk, resetDisk, diskSizeFor } from './kernel.js'
 
 const el = selector => document.querySelector(selector)
 const terminal = new Terminal({
@@ -139,7 +141,7 @@ el('#profile').value=profile
 let requestedCPUs=params.get('cpus'),cpus
 function selectCPUs(){
   cpus=cpuCount(requestedCPUs,navigator.hardwareConcurrency,profile)
-  el('#cpus').title='Auto uses half of '+(navigator.hardwareConcurrency||'unknown')+' available logical processors, up to '+(['ubuntu-iso','ubuntu-touch'].includes(profile)?2:8)
+  el('#cpus').title=profile==='kiln-agent'?'One CPU by default for OpenCode': 'Auto uses half of '+(navigator.hardwareConcurrency||'unknown')+' available logical processors, up to '+(['ubuntu-iso','ubuntu-touch','kiln-desktop'].includes(profile)?2:8)
   el('#cpus').value=String(cpus)
 }
 selectCPUs()
@@ -150,9 +152,11 @@ const tabs=terminalTabs({terminal,fit,send:data=>machine?.write(data),resizePrim
 let io,camera,ble,usb,closeUbuntu,closeDesktop,closePlayback,closeMenu,playing=false,menuReady=false
 let ubuntuSurface
 const desktopCanvas=()=>ubuntuSurface||el(menuReady?'#qtOutput':'#gpuOutput')
+kilnKeyboard(el('#kilnKeys'),el('#kilnText'),()=>ubuntuSurface)
 function ubuntuFrame(w,h,stats){
   const surface=el(stats?'#ubuntuOutput':'#ubuntuCPU')
   if(stats){
+    surface.dataset.api=stats.api||'WebGPU'
     surface.dataset.frames=String(stats.frames)
     surface.dataset.windows=String(stats.windows)
     surface.dataset.bytes=String(stats.uploadedBytes)
@@ -165,12 +169,14 @@ function ubuntuFrame(w,h,stats){
   if(ubuntuSurface===surface)return
   if(ubuntuSurface)ubuntuSurface.hidden=true
   ubuntuSurface=surface
-  el('#gpuStatus').textContent=stats?'WebGPU · '+stats.vendor+' '+stats.architecture:'Software display'
+  el('#gpuStatus').textContent=stats?(stats.api||'WebGPU')+' · '+stats.vendor+' '+stats.architecture:'Software display'
   menuReady=true
   endLaunch()
   el('#gpuOutput').hidden=true
   surface.hidden=false
-  el('#scene').textContent=stats?'JWM · GPU compositing':'JWM · Software display'
+  el('#scene').textContent=profile==='kiln-desktop'
+    ?'Kiln OS · '+(stats?.api==='WebGL2'?'WebGL 2':stats?'WebGPU':'Software')
+    :'JWM · '+(stats?'GPU compositing':'Software display')
   if(!stats)el('#scene').title='The hardware compositor could not start or disconnected.'
   status('Running')
   preview.hidden=false
@@ -299,7 +305,8 @@ el('#network').value=network
 const tools = document.querySelectorAll('.tools button')
 const diskLabel = el('#disk-status')
 if(params.get('data')==='0')diskLabel.textContent='Temporary session'
-const diskDefault = diskLabel.textContent
+const diskDefault = () => params.get('data')==='0'?'Temporary session':
+  isKilnOS(profile)?'1 GiB · Shared by Kiln OS modes':'128 MiB · Saved in this browser'
 function status(text) {
   el('#status').textContent = text
   el('#status').className = text.toLowerCase()
@@ -336,9 +343,9 @@ async function run(action) {
   } finally {
     busy = false
     controls()
-    diskLabel.textContent = diskDefault
+    diskLabel.textContent = diskDefault()
     // Focusing xterm opens the soft keyboard over the phone during boot.
-    if(profile!=='ubuntu-touch'||!machine)tabs.focus()
+    if(!['ubuntu-touch','kiln-desktop'].includes(profile)||!machine)tabs.focus()
   }
 }
 async function stop() {
@@ -347,7 +354,15 @@ async function stop() {
   try { await vm.sync() } finally { await vm.stop() }
 }
 async function boot() {
+  const kilnDesktop=profile==='kiln-desktop'
+  diskLabel.textContent=diskDefault()
+  document.body.toggleAttribute('data-kiln',isKilnOS(profile))
+  for(const canvas of [el('#ubuntuOutput'),el('#ubuntuCPU')])canvas.setAttribute('aria-label',kilnDesktop?'Kiln OS desktop':'Ubuntu desktop')
   const fromISO=profile==='ubuntu-iso'
+  const narrow=kilnDesktop&&params.get('layout')!=='wide'&&(matchMedia('(max-width: 640px)').matches||params.get('layout')==='phone')
+  el('#kilnKeys').hidden=!kilnDesktop||(!narrow&&!navigator.maxTouchPoints)
+  el('#kilnText').hidden=true
+  document.body.toggleAttribute('data-narrow',narrow)
   const touch=profile==='ubuntu-touch'
   const app=touchApp(params.get('app'))
   document.body.toggleAttribute('data-touch',touch)
@@ -366,19 +381,19 @@ async function boot() {
     'Browser Fetch · HTTPS sites must allow CORS. Raw sockets are unavailable.'
   status('Booting')
   el('#qtSource').hidden=profile!=='chiaki'
-  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-touch':'Ubuntu 26.10 · Lomiri','ubuntu-gui':'Ubuntu 26.10 · Desktop','ubuntu-iso':'Ubuntu 26.10 · GNOME',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
+  el('#system').textContent = 'Linux 7.1.5 · ' + ({'kiln-agent':'Kiln OS · Agent','kiln-desktop':'Kiln OS · BSPWM',base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-touch':'Ubuntu 26.10 · Lomiri','ubuntu-gui':'Ubuntu 26.10 · Desktop','ubuntu-iso':'Ubuntu 26.10 · GNOME',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
-  const hint={dev:'Loading Python and Git…',chiaki:'Downloading Chiaki-ng and Debian…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…','ubuntu-gui':'Loading Ubuntu Desktop…',toolbox:'Loading Alpine with Node and Python…'}
+  const hint={'kiln-desktop':'Starting Kiln OS Desktop…','kiln-agent':'Starting Kiln OS Agent…',dev:'Loading Python and Git…',chiaki:'Downloading Chiaki-ng and Debian…',desktop:'Loading Debian X11 (355 MiB)…',ubuntu:'Loading Ubuntu 26.10…','ubuntu-gui':'Loading Ubuntu Desktop…',toolbox:'Loading Alpine with Node and Python…'}
   terminal.writeln(hint[profile] || 'Booting Linux in WebAssembly…')
   terminal.write('\x1b[38;2;178;186;191m')
   preview.hidden=true
-  el('#gpuStatus').textContent=(profile==='ubuntu-gui'||fromISO)?'Checking GPU':navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
+  el('#gpuStatus').textContent=(profile==='ubuntu-gui'||fromISO||kilnDesktop)?'Checking GPU':navigator.gpu ? 'WebGPU' : 'WebGPU unavailable'
   release()
-  showQt.textContent=(profile==='ubuntu-gui'||fromISO)?'Show Ubuntu desktop':'Show Chiaki-ng'
-  if(profile==='ubuntu-gui'||fromISO){
-    launch.querySelector('strong').textContent='Starting Ubuntu Desktop'
+  showQt.textContent=kilnDesktop?'Show Kiln OS':(profile==='ubuntu-gui'||fromISO||kilnDesktop)?'Show Ubuntu desktop':'Show Chiaki-ng'
+  if(profile==='ubuntu-gui'||fromISO||kilnDesktop){
+    launch.querySelector('strong').textContent=kilnDesktop?'Starting Kiln OS':'Starting Ubuntu Desktop'
     detail.textContent=fromISO?'Loading Ubuntu Desktop and starting Wayland…':'Loading the Linux image and starting X11…'
     launch.hidden=false
   }
@@ -529,15 +544,15 @@ async function boot() {
       showTouch(cpu,'X11 · Software')
     },error=>terminal.writeln('Touch display: '+error.message))
     closeDesktop=desktopInput(graphics.device,el('#touchOutput'),cpu)
-  }else if(profile==='ubuntu-gui'){
+  }else if(profile==='ubuntu-gui'||kilnDesktop){
     const compositor=windowGPU(graphics.device,el('#ubuntuOutput'),ubuntuFrame,e=>{
       terminal.writeln('Window GPU unavailable: '+e.message)
       el('#gpuStatus').textContent='Switching to software'
-    })
+    },{webgl:kilnDesktop,width:narrow?480:1024,height:640})
     const scanout=ubuntuDisplay(graphics.device,el('#ubuntuCPU'),ubuntuFrame,e=>{
       endLaunch()
       status('Display error')
-      terminal.writeln('Ubuntu: '+e.message)
+      terminal.writeln('Display: '+e.message)
     })
     closeUbuntu=()=>{compositor();scanout()}
     closeDesktop=desktopInput(graphics.device,el('#ubuntuOutput'),el('#ubuntuCPU'))
@@ -558,12 +573,12 @@ async function boot() {
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
-    args:['kiln.tabs=9','kiln.hardware=1',...(touch?['kiln.touch='+app]:[]),...(touch&&params.get('gl')==='0'?['kiln.touchgl=0']:[]),...(gdm?['kiln.gdm=1']:[]),...(compact?['kiln.compact=1']:[]),...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
+    args:['kiln.tabs=9','kiln.hardware=1',...(narrow?['kiln.narrow=1']:[]),...(touch?['kiln.touch='+app]:[]),...(touch&&params.get('gl')==='0'?['kiln.touchgl=0']:[]),...(gdm?['kiln.gdm=1']:[]),...(compact?['kiln.compact=1']:[]),...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
     memoryMiB:params.has('mem')?Number(params.get('mem')):fromISO?3072:['ubuntu-gui','ubuntu-touch','chiaki'].includes(profile)?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     ubuntuISO:fromISO?isoFile:undefined,
     onDownload: ({received,loaded})=>{
-      if((fromISO||['ubuntu-gui','ubuntu-touch','chiaki'].includes(profile))&&!machine&&!launch.hidden)
+      if((fromISO||kilnDesktop||['ubuntu-gui','ubuntu-touch','chiaki'].includes(profile))&&!machine&&!launch.hidden)
         detail.textContent='Loading Linux · '+(received/1048576).toFixed(1)+' MiB in '+loaded+' chunks'
     },
     network: network==='direct'?{consoleIP}:network==='offline'?false:network,
@@ -584,11 +599,15 @@ async function boot() {
   started = performance.now()
   tabs.resize()
   if(systemd||gdm)terminal.writeln('Ubuntu systemd is starting. The local shell will appear when ready.')
-  if(!systemd&&!gdm)await vm.write('uname -srmo; id\r')
+  if(profile==='kiln-agent'){
+    terminal.writeln('\r\n\x1b[1;36mKiln OS · Agent\x1b[0m    /root/work   ·   Alt + 1–9 for shells')
+    terminal.writeln('Git  ·  rg  ·  jq  ·  Python  ·  Node  ·  GCC  ·  Neovim  ·  OpenCode')
+    await vm.write('pwd\r')
+  }else if(!systemd&&!gdm&&!kilnDesktop)await vm.write('uname -srmo; id\r')
   status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
   if(touch&&!menuReady)status('Starting Qt')
   if(profile==='chiaki')watchLaunch(vm)
-  if((profile==='ubuntu-gui'||fromISO)&&!menuReady){
+  if((profile==='ubuntu-gui'||fromISO||kilnDesktop)&&!menuReady){
     if(gnome&&!gdm&&!globalThis.__kilnBenchmark)watchGnome(vm)
     status(gnome?'Starting GNOME':'Starting X11')
     if(progress)progress.start()
@@ -653,7 +672,7 @@ for (const button of tools) {
 el('#export').onclick = () => run(async () => {
   diskLabel.textContent = 'Preparing image…'
   if (machine) await machine.sync()
-  const bytes = await (machine ? machine.exportDisk() : exportDisk())
+  const bytes = await (machine ? machine.exportDisk() : exportDisk(profile))
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([bytes], {type:'application/octet-stream'}))
   link.download = 'kiln-data.img'
@@ -661,17 +680,17 @@ el('#export').onclick = () => run(async () => {
   setTimeout(() => URL.revokeObjectURL(link.href), 30000)
 })
 function replaceDisk(file) {
-  if (file && file.size !== diskSize) return alert('Choose a 128 MiB Kiln disk image.')
+  if (file && file.size !== diskSizeFor(profile)) return alert('Choose a '+(isKilnOS(profile)?'1 GiB':'128 MiB')+' Kiln disk image.')
   const prompt = file
     ? 'Replace the entire local disk with ' + file.name + '? Only use images you trust.'
     : 'Delete all files on the local disk and start with an empty disk?'
   if (!confirm(prompt + ' Profiles share this disk. The machine will restart. This cannot be undone.')) return
   run(async () => {
     diskLabel.textContent = file ? 'Importing…' : 'Resetting…'
-    const data = file && await file.arrayBuffer()
+    const data = file && (isKilnOS(profile)?file:await file.arrayBuffer())
     await stop()
-    if (file) await importDisk(data)
-    else await resetDisk()
+    if (file) await importDisk(data,profile)
+    else await resetDisk(profile)
     await boot()
   })
 }
@@ -685,13 +704,18 @@ el('#image').onchange = event => {
 function launcher(){
   if(!machine||busy||el('#settings').open)return
   const dialog=el('#launcher'), search=el('#findApp')
-  const suffix=({base:'',dev:'',alpine:'-arm64',toolbox:'-arm64'})[profile]??'-gnu'
+  const suffix=({base:'',dev:'',alpine:'-arm64',toolbox:'-arm64','kiln-agent':'-arm64','kiln-desktop':'-arm64'})[profile]??'-gnu'
   const programs=[
     ['Graphics adapter','webgpu info'],['GPU fractal','webgpu demo'],
     ['OpenGL ES','gl-demo'+suffix],['Desktop OpenGL','gl-demo'+suffix+' --desktop'],
     ['Vulkan compute','vk-demo'+suffix+' 37'],['Video decoding','va-demo'+suffix],
     ['Framebuffer','webgpu fb'],['Kernel release','uname -a'],['Disk space','df -h']
   ]
+  if(profile==='kiln-agent')programs.unshift(['OpenCode · experimental','opencode'],['Neovim','nvim'],['Files · Yazi','yazi'],['Git status','git status'],['Node.js','node'],['Python','python3'],['Task manager','htop'])
+  if(profile==='kiln-desktop'){
+    const apps=[['Terminal','terminal'],['Files · Yazi','files'],['Editor · Neovim','editor'],['OpenCode · experimental','agent'],['Task manager','monitor']]
+    programs.unshift(...apps.map(([name,app])=>[name,'kiln-app '+app+' &',null,true]),['Desktop log','/run/busybox tail -40 /run/desktop.log'])
+  }
   if(profile==='toolbox')programs.unshift(['Node.js','node'],['OpenSSL','openssl version'],['Process monitor','htop'])
   if(profile==='dev'||profile==='toolbox')programs.unshift(['Python','python3'],['Git','git --version'])
   if(profile==='ubuntu-iso'||(profile==='ubuntu-gui'&&params.get('gnome')==='1')){
@@ -756,7 +780,7 @@ function launcher(){
           tabs.write(cmd+'\r')
           desktopCanvas().focus()
         }else{
-          if(['ubuntu-gui','ubuntu-iso','ubuntu-touch'].includes(profile) && !preview.hidden)el('#hidePreview').click()
+          if(['ubuntu-gui','ubuntu-iso','ubuntu-touch','kiln-desktop'].includes(profile) && !preview.hidden)el('#hidePreview').click()
           tabs.write(cmd+'\r')
           tabs.focus()
         }

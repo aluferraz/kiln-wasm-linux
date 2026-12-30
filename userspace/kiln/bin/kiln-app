@@ -1,0 +1,26 @@
+#!/run/busybox sh
+set -eu
+unset LD_LIBRARY_PATH
+export DISPLAY=:0 LANG=C.UTF-8
+cd /root/work
+name=${1:-terminal}
+case "$name" in
+  terminal) export ENV=/run/kiln-os/welcome; set -- /run/busybox sh -i ;;
+  editor) set -- nvim ;;
+  files) set -- yazi ;;
+  monitor) set -- htop ;;
+  agent) set -- opencode ;;
+  *) echo 'Usage: kiln-app terminal|files|editor|monitor|agent' >&2; exit 2 ;;
+esac
+export PS1='\[\033[1;36m\]kiln\[\033[0m\] \w \[\033[1;33m\]>\[\033[0m\] '
+bg='#161b22'; accent='#ff9469'
+theme=0
+if [ -f /root/.kiln-theme ]; then read -r theme </root/.kiln-theme || :; fi
+case "$theme" in
+  1) bg='#142526'; accent='#7fecd4' ;;
+  2) bg='#201d30'; accent='#c5a4ff' ;;
+esac
+exec xterm -fn 9x15 -geometry 92x28 -bg "$bg" -fg '#e4e9f1' -cr "$accent" -b 16 \
+  -xrm 'XTerm*color4: #669ee8' -xrm 'XTerm*color12: #a1c4ff' -xrm 'XTerm*color6: #80e7db' \
+  -xrm "XTerm*color3: $accent" -xrm "XTerm*color11: $accent" \
+  -title "Kiln / $name" -xrm 'XTerm*backarrowKey: false' -xrm 'XTerm*allowWindowOps: false' -e "$@"

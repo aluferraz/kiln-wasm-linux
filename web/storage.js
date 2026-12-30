@@ -1,8 +1,14 @@
+import {kilnSize,openKiln,importKiln} from './kiln-storage.js'
+
 // A raw 128 MiB ext4 disk. IndexedDB stores independently replaceable 16 KiB
 // pages. Missing pages are zeroes. Imports replace the disk in one transaction.
 export const diskSize = 128 * 1024 * 1024
 const pageSize = 16 * 1024
 const name = 'kiln-data-128-v1'
+const kilnName = 'kiln-data-1024-v1'
+export function diskSizeFor(profile) {
+  return profile === 'kiln-agent' || profile === 'kiln-desktop' ? kilnSize : diskSize
+}
 
 const empty = new Uint8Array(pageSize)
 function validate(pages) {
@@ -57,7 +63,7 @@ async function template() {
     : response.body.pipeThrough(new DecompressionStream('gzip')))
 }
 
-function database() {
+function database(name) {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(name, 1)
     request.onupgradeneeded = () => request.result.createObjectStore('pages')
@@ -82,13 +88,13 @@ function transaction(db, mode, run) {
 
 // Keep the Web Lock for the complete device lifetime, including the last
 // transaction. The browser also releases it if the owning document dies.
-async function exclusive() {
+async function exclusive(nameOverride = name) {
   if (!navigator.locks || !globalThis.indexedDB) throw Error('Persistent storage is unavailable')
   const acquired = Promise.withResolvers()
   const release = Promise.withResolvers()
-  const end = navigator.locks.request(name, {ifAvailable:true}, async lock => {
+  const end = navigator.locks.request(nameOverride, {ifAvailable:true}, async lock => {
     if (!lock) throw Error('Disk is already in use. Stop the other session first.')
-    const db = await database()
+    const db = await database(nameOverride)
     acquired.resolve(db)
     await release.promise
     db.close()
@@ -127,29 +133,46 @@ async function load(db) {
   return validate(image)
 }
 
-async function offline(fn) {
-  const lock = await exclusive()
+async function offline(fn, dbName = name) {
+  const lock = await exclusive(dbName)
   try { return await fn(lock.db) }
   finally { await lock.close() }
 }
 
-export function resetDisk() {
+export function resetDisk(profile) {
+  if (diskSizeFor(profile) === kilnSize) return offline(db => replace(db), kilnName)
   return offline(db => replace(db))
 }
 
-export async function importDisk(data) {
+export async function importDisk(data, profile) {
+  if (diskSizeFor(profile) === kilnSize) return offline(db => importKiln(db, transaction, data), kilnName)
+  if (data instanceof Blob) {
+    if (data.size !== diskSize) throw Error('Expected a 128 MiB disk image')
+    const image = await sparse(data.stream())
+    return offline(db => replace(db, image))
+  }
   if (data instanceof ArrayBuffer) data = new Uint8Array(data)
   if (!(data instanceof Uint8Array) || data.length !== diskSize) throw Error('Expected a 128 MiB disk image')
   const image = await sparse([data.slice()])
   return offline(db => replace(db, image))
 }
 
-export function exportDisk() {
+export async function exportDisk(profile) {
+  if (diskSizeFor(profile) === kilnSize) {
+    const disk = await openDisk('persistent', profile)
+    try { return await disk.export() }
+    finally { await disk.close() }
+  }
   return offline(load).then(raw)
 }
 
-export async function openDisk(mode) {
+export async function openDisk(mode, profile) {
   if (!['persistent','memory'].includes(mode)) throw Error('Unknown storage mode')
+  if (diskSizeFor(profile) === kilnSize) {
+    const lock = mode === 'persistent' ? await exclusive(kilnName) : null
+    try { return await openKiln(lock, transaction) }
+    catch (error) { await lock?.close(); throw error }
+  }
   const lock = mode === 'persistent' ? await exclusive() : null
   let image
   try { image = lock ? await load(lock.db) : await template() }

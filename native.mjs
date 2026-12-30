@@ -2,7 +2,9 @@ import {processAPI} from './web/process.js'
 import { memoryMounts } from './network/9p-mounts.mjs'
 import { guestServices, internetNetwork, packageNetwork } from './web/network.js'
 import { prepareMounts } from './native-mounts.mjs'
-import {distributions, distroDevice} from './web/distro.js'
+import {open} from 'node:fs/promises'
+import {readSync} from 'node:fs'
+import {distributions, distroDevice, isKilnOS, imageName} from './web/distro.js'
 import { readFile } from 'node:fs/promises'
 import { openDisk } from './native-disk.mjs'
 import { vsockDevice, blockDevice, bootMachine, entropyDevice, consoleDevice } from './web/.lowland/machine/index.ts'
@@ -28,7 +30,7 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
   if (!Number.isInteger(cpus) || cpus < 1 || cpus > 8) throw Error('Expected 1–8 CPUs')
   if (typeof packages !== 'boolean') throw Error('Expected packages to be boolean')
   const minimum = profile === 'dev' ? 1024 : 256
-  mem ??= profile === 'dev' ? 1536 : 384
+  mem ??= isKilnOS(distro) ? 2560 : profile === 'dev' ? 1536 : 384
   if (!Number.isInteger(mem) || mem < minimum || mem > 4095) throw Error(`Expected ${minimum}–4095 MiB for ${profile}`)
   signal?.throwIfAborted()
   if (!mounts || typeof mounts !== 'object' ||
@@ -37,7 +39,7 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
   }
   const shares = await prepareMounts(Array.isArray(mounts) ? mounts : [], data)
   const memory = memoryMounts(mounts, exec)
-  const initcpio = await readFile(new URL(profile === 'dev' ? './build/dev.cpio' : './build/init.cpio', import.meta.url))
+  const initcpio = await readFile(new URL(isKilnOS(distro) ? './build/kiln.cpio' : profile === 'dev' ? './build/dev.cpio' : './build/init.cpio', import.meta.url))
   const listeners = new Set(onOutput ? [onOutput] : [])
   const ready = Promise.withResolvers()
   // Abort may win while bootMachine is still creating its workers.
@@ -72,9 +74,10 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
   const plugins = [device, entropyDevice(), vsock, ...shares.devices, ...memory.devices]
   const processes=processAPI(vsock)
   const disk = data === undefined ? null : await openDisk(data)
-  let adapter, machine, stopForwards
+  let adapter, machine, stopForwards, rootFile
   async function release() {
     stopForwards?.()
+    await rootFile?.close()
     try { await adapter?.close() }
     finally { await disk?.close() }
   }
@@ -82,8 +85,21 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
     signal?.throwIfAborted()
     if (disk) plugins.push(blockDevice(disk))
     if (distro !== 'none') {
-      const root = await readFile(new URL('./build/'+distro+'.erofs',import.meta.url))
-      plugins.push(distroDevice(root))
+      const url = new URL('./build/'+imageName(distro)+'.erofs',import.meta.url)
+      if (isKilnOS(distro)) {
+        // Read only requested sectors of the shared toolchain image.
+        rootFile = await open(url,'r')
+        const {size} = await rootFile.stat()
+        const hdr=Buffer.alloc(4)
+        if (size%512 || readSync(rootFile.fd,hdr,0,4,1024)!==4 || hdr.readUInt32LE()!==0xe0f5e1e2)
+          throw Error('Invalid Kiln OS root image')
+        plugins.push(blockDevice({capacity:size,read(offset,target){
+          if(offset<0 || offset+target.byteLength>size)throw RangeError('Kiln OS read outside image')
+          const n=readSync(rootFile.fd,target,0,target.byteLength,offset)
+          if(n!==target.byteLength)throw Error('Short Kiln OS read')
+          return n
+        }}))
+      } else plugins.push(distroDevice(await readFile(url)))
       args.push('kiln.distro='+distro, 'kiln.persistent='+(disk?'1':'0'))
     }
     if (network || packages) {

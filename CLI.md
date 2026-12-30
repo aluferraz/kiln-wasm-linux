@@ -113,3 +113,11 @@ The WebGPU device is provided by the browser UI, not the Node command line. See 
 - `--safe` skips saved overlays and makes the disk available for repair. Keep a backup before modifying it.
 - Timed input accepts a delay in braces. Example in Bash or Zsh: `node cli.mjs --input '{2}uname -a\n{1}exit\n'`.
 - The SDK also supports [runtime 9P mounts](network/9p.md) and [independent pipes and PTYs](sessions/README.md). The CLI does not offer a switch to disable JIT.
+
+## Kiln OS
+
+Use `node cli.mjs --distro kiln-agent --run 'python3 --version'`. The Kiln
+OS modes default to 2560 MiB virtual guest memory. The Node host serves
+only requested sectors from the EROFS root and uses its existing optional
+data image. The 1 GiB IndexedDB disk is specific to the browser. Use the
+[web desktop](userspace/kiln/README.md) for graphical presentation.

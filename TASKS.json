@@ -1015,6 +1015,87 @@
       "status": "done",
       "accept": "R44 Export static assets, check HTTPS deployment and interactive console",
       "verified": "Checked 6259 manifest references, macOS console, AVD offline reboot, deployed tailnet and local CloudFront export."
+    },
+    {
+      "id": "os-root",
+      "owner": "root",
+      "depends": [
+        "fetch-release"
+      ],
+      "status": "done",
+      "accept": "R45 Build a lazy Alpine ARM64 image with shared desktop and console profiles",
+      "verified": "Kiln boots through the browser and CLI. Deployment manifest and all release chunks validated."
+    },
+    {
+      "id": "os-disk",
+      "owner": "metrics",
+      "depends": [
+        "os-root"
+      ],
+      "status": "done",
+      "accept": "R45 Shared sparse 1 GiB browser disk isolated from earlier installs",
+      "verified": "Roundtrip, malformed image rollback, legacy isolation, Linux ext4 and persistent Git checks passed."
+    },
+    {
+      "id": "os-desktop",
+      "owner": "root",
+      "depends": [
+        "os-root"
+      ],
+      "status": "done",
+      "accept": "R46 Guest BSPWM session, pointer-accessible panel, tiled apps and narrow layout",
+      "verified": "Window switching, xterm input, theme, Files and editor launched."
+    },
+    {
+      "id": "os-gl",
+      "owner": "shapes",
+      "depends": [
+        "os-desktop"
+      ],
+      "status": "done",
+      "accept": "R46 Render XComposite layers with hardware WebGL 2 when WebGPU unavailable",
+      "verified": "WebGPU verified on Apple Metal. WebGL 2 verified on Android Emulator host graphics."
+    },
+    {
+      "id": "os-e2e",
+      "owner": "staticbench",
+      "depends": [
+        "os-gl",
+        "os-disk"
+      ],
+      "status": "done",
+      "accept": "R45 R46 Exercise the browser profile switch and input on Mac and AVD",
+      "verified": "Both passed, including persisted Git content, GPU pixels, theme and Yazi process."
+    },
+    {
+      "id": "os-performance",
+      "owner": "root",
+      "depends": [
+        "os-e2e"
+      ],
+      "status": "partial",
+      "accept": "R46 Meet desktop and command latency targets",
+      "verified": "Mac first screen below 5 s. Android and new window launches still exceed targets."
+    },
+    {
+      "id": "os-oc-runtime",
+      "owner": "lomiri_perf",
+      "depends": [
+        "os-root"
+      ],
+      "status": "done",
+      "accept": "R47 Test musl CLI and identify private service launch constraints",
+      "verified": "Official ARM64 version and help verified. The guest-only service needs additional startup time and per-launch authentication."
+    },
+    {
+      "id": "os-oc-provider",
+      "owner": "root",
+      "depends": [
+        "os-oc-runtime"
+      ],
+      "status": "partial",
+      "accept": "R47 Validate the OpenCode interactive client and a complete provider tool call",
+      "verified": "Two CPUs reached the prompt, accepted a draft and opened Commands. One-CPU retry lost its stream. The public model list works over Fetch. No authenticated model generation or code edit verified."
     }
   ]
 }

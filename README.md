@@ -6,6 +6,8 @@ Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the br
 
 | Profile | Userspace | CLI |
 |---|---|---|
+| [Kiln OS · Desktop](userspace/kiln/README.md) | Tiled Alpine X11, WebGPU or WebGL 2 composition and an adaptable phone layout | Open `/?distro=kiln-desktop` |
+| [Kiln OS · Agent](userspace/kiln/README.md) | Development console, Git, Python, Node.js, GCC, Neovim, experiment with OpenCode 2.7.0 | Open `/?distro=kiln-agent` or run `node cli.mjs --distro kiln-agent` |
 | Base | Wasm BusyBox, Lua, jq, make, curl, apk | `npm start` |
 | Dev | Wasm Python, Git, OpenSSL and ncurses | `node cli.mjs --profile dev` |
 | Alpine 3.24 | Alpine ARM64, musl and ash | `node cli.mjs --distro alpine` |
@@ -17,6 +19,14 @@ Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the br
 | [Ubuntu Desktop ISO](userspace/canonical/README.md) | Canonical 26.10 ARM64 files, experimental GNOME Wayland and GTK WebGL 2, severe latency | Open `/?distro=ubuntu-iso` for automatic verified downloads or add `&gdm=1` for [GDM](userspace/gdm/README.md) |
 | [Ubuntu Desktop](userspace/ubuntu-gui/README.md) | Ubuntu 26.10 desktop packages with a JWM session | Open `/?distro=ubuntu-gui` |
 | Debian X11 | Xvfb, twm, xterm and xclock | Select Debian X11 in the browser |
+
+## Kiln OS
+
+Desktop and Agent both open `/root/work` and share a dedicated 1 GiB
+browser disk. Select either mode from the profile menu. The [guide](userspace/kiln/README.md)
+covers shortcuts, the toolchain and provider setup. The original ARM64
+OpenCode client can take several minutes to show its first prompt.
+[Mac desktop](evidence/kiln-os/mac/page.png) · [Android desktop](evidence/kiln-os/android/page.png) · [OpenCode commands](evidence/kiln-os/opencode-commands.png)
 
 ## Run
 
