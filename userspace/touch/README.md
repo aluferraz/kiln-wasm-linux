@@ -15,6 +15,27 @@ disk. Add `&data=0` for a temporary session, or `&net=0` for offline use after
 the required image data is available. Two guest CPUs are the automatic
 maximum. An explicit `cpus` setting overrides that choice.
 
+## Install packages
+
+Close the display with × to reach the **kiln#** administrative console. The
+Terminal app runs as the unprivileged Ubuntu user. The browser needs access
+to the remote endpoints. No Kiln networking service is required.
+
+```sh
+apt update && apt install -y hello
+hello
+curl -fsSL https://api.github.com/zen
+```
+
+The first update retrieves the signed ARM64 indexes for main and universe
+including the updates and security suites. It can take minutes together
+with installation. Check free space with `df -h /` before larger installs.
+Files persist in the current browser origin unless `data=0` was selected.
+The `http://` URLs in APT output describe the internal guest connection.
+The browser uses HTTPS to the mirror. Ubuntu's keyring and package hash
+checks remain active. See [networking](../../network/README.md) for curl
+limitations and [validation](../../tools/static-network.md) for the tests.
+
 ## Build and verify
 
 Follow the main repository setup on a host with Docker ARM64 support.

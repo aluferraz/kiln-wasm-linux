@@ -22,5 +22,5 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           node tools/browser-smoke.mjs
-      - run: node --test web/touch-unit.test.mjs web/touch-chunks.test.mjs web/chunks.test.mjs
+      - run: node --test web/fetch-bridge.test.mjs web/defaults.test.mjs web/touch-unit.test.mjs web/touch-chunks.test.mjs web/chunks.test.mjs
       - run: npm run test:mmu

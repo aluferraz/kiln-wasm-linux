@@ -964,6 +964,57 @@
       "status": "partial",
       "accept": "R43 Improve startup and measure GPU input response. Reach a usable screen within 30 seconds.",
       "verified": "Mac 41.99s and Android AVD 95.71s. Cold app launch and physical-device behavior remain open."
+    },
+    {
+      "id": "fetch-mirror",
+      "owner": "mirrors",
+      "depends": [
+        "touch-launcher"
+      ],
+      "status": "done",
+      "accept": "R44 Verify CORS for Ubuntu ARM64 metadata and package bytes",
+      "verified": "Signed main and universe indexes, hello and figlet available from SDU."
+    },
+    {
+      "id": "fetch-apt",
+      "owner": "aptcheck",
+      "depends": [
+        "fetch-mirror"
+      ],
+      "status": "done",
+      "accept": "R44 Review Ubuntu Touch APT and signature policy",
+      "verified": "Live signed index and archive downloads validated with Ubuntu archive keyring."
+    },
+    {
+      "id": "fetch-bridge",
+      "owner": "root",
+      "depends": [
+        "fetch-mirror",
+        "fetch-apt"
+      ],
+      "status": "done",
+      "accept": "R44 Default browser to Fetch with a transient guest configuration and server-only relay options",
+      "verified": "Release bundle contains no network relay route or WebSocket client. Browser, isolation and offline checks passed."
+    },
+    {
+      "id": "fetch-validation",
+      "owner": "staticbench",
+      "depends": [
+        "fetch-bridge"
+      ],
+      "status": "done",
+      "accept": "R44 Exercise direct curl and an actual package installation on Mac and AVD",
+      "verified": "Independent dpkg status, program output, byte comparisons and persistent disk verified."
+    },
+    {
+      "id": "fetch-release",
+      "owner": "root",
+      "depends": [
+        "fetch-validation"
+      ],
+      "status": "done",
+      "accept": "R44 Export static assets, check HTTPS deployment and interactive console",
+      "verified": "Checked 6259 manifest references, macOS console, AVD offline reboot, deployed tailnet and local CloudFront export."
     }
   ]
 }

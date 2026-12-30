@@ -345,3 +345,22 @@ include cache hits and are not wire traffic measurements. The guest's
 private-mapping microbenchmark dropped from 243 ms to 191.5 ms on average
 for 16 sparse mappings. Small command startup was little changed. See
 [guest tests](evidence/ubuntu-touch/comparison/sparse.log).
+
+## Ubuntu Touch Browser Fetch • 2026-12-29
+
+| Run | Package | curl | Index update | apt install | End to end |
+| --- | --- | ---: | ---: | ---: | ---: |
+| [Mac Chrome, static localhost](evidence/browser-fetch/mac.json) | hello | 0.39 s | 70.68 s | 89.39 s | 164.26 s |
+| [Android AVD, static localhost](evidence/browser-fetch/android.json) | hello | 1.86 s | 126.91 s | 138.68 s | 272.79 s |
+| [Android AVD, reused disk](evidence/browser-fetch/universe.json) | figlet | 2.62 s | 49.07 s | 180.78 s | 238.50 s |
+| [Mac Chrome, HTTPS tailnet](evidence/browser-fetch/tailnet.json) | hello | 0.69 s | 53.94 s | 103.56 s | 162.55 s |
+
+Single live runs under variable host load, including simultaneous Mac and
+Android work. Totals include loading the application, verification, execution
+and disk sync. The new-disk updates retrieved 16.7 MB of signed Ubuntu
+indexes. curl times include starting the guest process. These are elapsed
+times for the whole commands. They do not isolate network latency or
+desktop readiness. The Universe run used a preceding build and reused
+the disk after installing hello. The fresh Mac and AVD runs used the final
+runtime and matching static headers. The tailnet hostname was redacted.
+See the [reproduction instructions](tools/static-network.md).

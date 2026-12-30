@@ -28,7 +28,7 @@ try{
   const n=cpuCount(null,await p.evaluate(()=>navigator.hardwareConcurrency))
   assert.equal(await p.inputValue('#cpus'),String(n))
   await p.locator('#stop:enabled').waitFor({timeout:90000})
-  assert.equal(await p.inputValue('#network'),'internet')
+  assert.equal(await p.inputValue('#network'),'fetch')
   console.log('Shell ms',Date.now()-start,'CPUs',n)
   const screen=p.locator('#ubuntuOutput')
   const tty=p.locator('#terminal .xterm-rows')

@@ -78,3 +78,11 @@ and in an Android emulator using the tailnet URL.
 
 R43 • Reduce cold-start work while preserving JIT execution and writable
 overlay semantics. Record measured desktop readiness and input visibility.
+
+R44 • Ordinary browser sessions must default to a direct JavaScript Fetch
+bridge on static hosting. Keep server socket transports separate. Preserve
+offline operation. On macOS and Android AVD, compare guest curl output
+to the actual HTTPS response, update signed Ubuntu Touch indexes, install a
+previously missing ARM64 package with apt, verify dpkg status and run it.
+Reject any WebSocket or Kiln relay attempt. This replaces the ordinary
+browser relay and Wisp portions of R15 and the hosted default in R26.

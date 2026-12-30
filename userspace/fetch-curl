@@ -1,0 +1,34 @@
+#!/run/busybox sh
+# The browser owns remote TLS. Only give curl HTTP on the isolated,
+# in-memory Fetch NIC. Its reserved peer has no route to a real network.
+# Keep the distribution's curl responsible for CLI, output and status.
+set -eu
+case "${0##*/}" in curl) ;; *) exit 2;; esac
+real=/usr/bin/curl
+if [ ! -x "$real" ]; then
+    if [ -x /bin/curl ]; then real=/bin/curl; else real=/run/curl; fi
+fi
+case "${1:-}" in --version|-V|--help|-h|--manual) exec "$real" "$@" ;; esac
+# Rotate arguments once, without eval, word splitting or touching data
+# arguments. The adapter deliberately rejects unsupported TLS controls.
+n=$#
+secure=0
+literal=0
+while [ "$n" -gt 0 ]; do
+    arg=$1; shift; n=$((n - 1))
+    if [ "$literal" = 1 ]; then
+        literal=0
+    else
+        case "$arg" in
+            https://*) secure=1; arg="http://${arg#https://}" ;;
+            --url=https://*) secure=1; arg="--url=http://${arg#--url=https://}" ;;
+            --cert*|--key*|--cacert*|--capath*|--pinnedpubkey*|--proxy*|--preproxy*|-x*|--connect-to*|--resolve*|--config*|-K*|--next|--proto*|--insecure|--tls*|--ssl*|--doh-url*|--unix-socket*|--abstract-unix-socket*)
+                echo "curl: unsupported transport option in browser Fetch mode: ${arg%%=*}" >&2; exit 2 ;;
+            -H|--header|-d|--data|--data-ascii|--data-binary|--data-raw|--data-urlencode|--json|-o|--output|-w|--write-out|-A|--user-agent|-X|--request|-u|--user|-F|--form|-T|--upload-file|-e|--referer|-b|--cookie|-c|--cookie-jar|-D|--dump-header) literal=1 ;;
+        esac
+    fi
+    set -- "$@" "$arg"
+done
+# Ordinary HTTP still uses Linux routing, including guest loopback.
+if [ "$secure" = 0 ]; then exec "$real" -q --noproxy '*' "$@"; fi
+exec "$real" -q --noproxy '*' --proto '=http' --connect-to '::198.18.0.1:80' "$@"

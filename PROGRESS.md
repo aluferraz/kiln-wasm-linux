@@ -145,3 +145,21 @@ normal launch path. A prior Android graphics crash at first presentation
 prompted a WebGL readback path. The user sees genuine guest pixels in
 either case. The deployment check confirmed the served kernel and init
 match the build. The existing Ubuntu ISO save and reload test also passed.
+
+## R44 • 2026-12-29
+
+Browser Fetch is live by default. The managed tailnet site serves static
+assets with its optional relay disabled. Node transports remain opt-in.
+The first Ubuntu Touch update ran out of APT cache space. Preallocating
+64 MiB for metadata and streaming framed downloads allowed main and universe
+to load. A stale harness assertion rejected APT 3's numeric install summary.
+After correction, clean Mac and AVD reruns verified package selection,
+dpkg, execution, curl byte equality and sync. A second ARM64 package from
+universe ran on Android and both programs worked after an offline reboot.
+
+101 regression checks passed. The static Chrome Qt smoke test reached the
+menu with zero missing assets. Base, Alpine and Debian curl checks and
+offline switching passed. The ordinary browser's Chiaki discovery timed
+out locally without a relay. The [CloudFront export](evidence/browser-fetch/export.json)
+has 6,286 files. All 6,259 manifest references validated against the
+hash-checked chunks. No public publishing took place.

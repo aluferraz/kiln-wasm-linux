@@ -16,7 +16,7 @@ for (const pkg of ['xterm', 'addon-fit']) {
 }
 
 // Avoid rewriting TypeScript modules while a CLI guest is loading them.
-const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:12'
+const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:14'
 if (await readFile('.lowland/.version', 'utf8').catch(() => '') !== stamp) {
 await cp(source + '/src', '.lowland', {recursive:true, filter: file => !file.endsWith('.test.ts')})
 // Use Vite's TS pipeline instead of invoking the upstream Nix/TypeScript build.
@@ -37,6 +37,14 @@ await patch('machine/boot.ts', 'new URL("../../vmlinux.wasm", import.meta.url)',
 await patch('machine/boot.ts', '  cpus: number;', '  cpus: number;\n  maxPages?: number;')
 await patch('machine/boot.ts', '      KERNEL_MEMORY_MAXIMUM_PAGES,', '      options.maxPages ?? KERNEL_MEMORY_MAXIMUM_PAGES,')
 
+// Fetch decoded any content encoding. Frame the resulting byte stream
+// explicitly so APT can distinguish successful EOF from truncation.
+const http='network/http-to-fetch.ts'
+await patch(http,'  chunked_body,','  chunked_body, chunked_encoder,')
+await patch(http,'out.set("connection", "close");', `const chunked = response.body && method!=="HEAD" && ![204,205,304].includes(response.status);
+      if (chunked) out.set("transfer-encoding","chunked");
+      out.set("connection", "close");`)
+await patch(http,'response_reader = response.body?.getReader();',`response_reader = chunked ? response.body!.pipeThrough(chunked_encoder()).getReader() : response.body?.getReader();`)
 await patch('machine/wasm.ts', 'const supported_user_module_imports = new Set([', 'const supported_user_module_imports = new Set([\n  "kiln\\0run\\0function",')
 await patch('machine/wasm.ts', 'return new Map([', 'return new Map([\n    ["kiln\\0run", "i32,i32,i32,i32,i32->i32"],')
 await patch('machine/worker.ts', 'import { platform }', 'import { compiler } from "../../recompiler.js"\nimport { platform }')

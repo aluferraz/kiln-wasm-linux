@@ -1,0 +1,170 @@
+{
+  "url": "http://127.0.0.1:14731/?distro=ubuntu-touch",
+  "curl": "https://api.github.com/zen",
+  "pkg": "figlet",
+  "platform": "Android emulator",
+  "commands": {
+    "identity": {
+      "argv": [
+        "/bin/sh",
+        "-ec",
+        "echo \"PATH=$PATH\"; uname -m; cat /etc/os-release; command -v apt; command -v curl; df -h /"
+      ],
+      "startedMs": 2286,
+      "stdout": "PATH=/run/kiln-fetch:/opt/kiln-gl/bin:/usr/local/bin:/bin:/sbin:/usr/bin:/usr/sbin\naarch64\nPRETTY_NAME=\"Ubuntu 26.10\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"26.10\"\nVERSION=\"26.10 (Stonking Stingray)\"\nVERSION_CODENAME=stonking\nRELEASE_TYPE=stable\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nDOCUMENTATION_URL=\"https://docs.ubuntu.com\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nLOGO=ubuntu-logo\nVENDOR_NAME=\"Canonical\"\nVENDOR_URL=\"https://canonical.com/\"\nUBUNTU_CODENAME=stonking\n/bin/apt\n/run/kiln-fetch/curl\nFilesystem      Size  Used Avail Use% Mounted on\noverlay         104M   30M   66M  31% /\n",
+      "stderr": "",
+      "type": "exit",
+      "code": 0,
+      "sha256": "c8adb845ea1e5d87d2b80bf98c16552c6c0558b3538daef45932939ea1f49c6a",
+      "durationMs": 1775
+    },
+    "curl": {
+      "argv": [
+        "curl",
+        "-fsSL",
+        "https://api.github.com/zen"
+      ],
+      "startedMs": 4062,
+      "stdout": "Responsive is better than fast.",
+      "stderr": "",
+      "type": "exit",
+      "code": 0,
+      "sha256": "1f38dd4b761858487798ea7d96fcbdd9f94bf51536d8433b1868638e1f116ff2",
+      "durationMs": 2619
+    },
+    "preinstall": {
+      "argv": [
+        "sh",
+        "-c",
+        "dpkg-query -W -f='${Status}' \"$1\" 2>/dev/null || test \"$?\" = 1",
+        "kiln",
+        "figlet"
+      ],
+      "startedMs": 6682,
+      "stdout": "",
+      "stderr": "",
+      "type": "exit",
+      "code": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "durationMs": 1231
+    },
+    "update": {
+      "argv": [
+        "apt-get",
+        "update"
+      ],
+      "startedMs": 7920,
+      "stdout": "Get:1 http://mirrors.sdu.edu.cn/ubuntu stonking InRelease\nGet:2 http://mirrors.sdu.edu.cn/ubuntu stonking-updates InRelease\nGet:3 http://mirrors.sdu.edu.cn/ubuntu stonking-security InRelease\nFetched 315 kB in 9s (37.0 kB/s)\nReading package lists...\n",
+      "stderr": "",
+      "type": "exit",
+      "code": 0,
+      "sha256": "30f7089d44475f7371c0c35548a46ad954e688cd412cb7ba9ef862fd8ff26934",
+      "durationMs": 49068
+    },
+    "install": {
+      "argv": [
+        "apt",
+        "install",
+        "-y",
+        "figlet"
+      ],
+      "startedMs": 56991,
+      "stdout": "Reading package lists...\nBuilding dependency tree...\nReading state information...\nSolving dependencies...\nInstalling:\n  figlet\n\nSummary:\n  Upgrading: 0, Installing: 1, Removing: 0, Not Upgrading: 11\n  Download size: 137 kB\n  Space needed: 821 kB / 68.8 MB available\n\nGet:1 http://mirrors.sdu.edu.cn/ubuntu stonking/universe arm64 figlet arm64 2.2.5-3.1 [137 kB]\nFetched 137 kB in 2s (83.0 kB/s)\nSelecting previously unselected package figlet.\r\n(Reading database ... \r(Reading database ... 5%\r(Reading database ... 10%\r(Reading database ... 15%\r(Reading database ... 20%\r(Reading database ... 25%\r(Reading database ... 30%\r(Reading database ... 35%\r(Reading database ... 40%\r(Reading database ... 45%\r(Reading database ... 50%\r(Reading database ... 55%\r(Reading database ... 60%\r(Reading database ... 65%\r(Reading database ... 70%\r(Reading database ... 75%\r(Reading database ... 80%\r(Reading database ... 85%\r(Reading database ... 90%\r(Reading database ... 95%\r(Reading database ... 100%\r(Reading database ... 35531 files and directories currently installed.)\r\nPreparing to unpack .../figlet_2.2.5-3.1_arm64.deb ...\r\nUnpacking figlet (2.2.5-3.1) ...\r\nSetting up figlet (2.2.5-3.1) ...\r\nupdate-alternatives: using /usr/bin/figlet-utf8 to provide /usr/bin/figlet (figlet) in auto mode\r\nupdate-alternatives: warning: skip creation of /usr/share/man/man6/figlet.6.gz because associated file /usr/share/man/man6/figlet-utf8.6.gz (of link group figlet) does not exist\r\n",
+      "stderr": "",
+      "type": "exit",
+      "code": 0,
+      "sha256": "9746de6ad0f584816f9c7856d786c3077b01e39c9b95d23ed2898caa5a044aeb",
+      "durationMs": 180784
+    },
+    "postinstall": {
+      "argv": [
+        "dpkg-query",
+        "-W",
+        "-f=${Status} ${Version} ${Architecture}",
+        "figlet"
+      ],
+      "startedMs": 237775,
+      "stdout": "install ok installed 2.2.5-3.1 arm64",
+      "stderr": "",
+      "type": "exit",
+      "code": 0,
+      "sha256": "7a9213fd1953fd16164ca3934c4f4fab6c6470e314dd8023fcbadfefa9a8d00d",
+      "durationMs": 402
+    },
+    "execute": {
+      "argv": [
+        "figlet",
+        "ok"
+      ],
+      "startedMs": 238177,
+      "stdout": "       _    \n  ___ | | __\n / _ \\| |/ /\n| (_) |   < \n \\___/|_|\\_\\\n            \n",
+      "stderr": "",
+      "type": "exit",
+      "code": 0,
+      "sha256": "8f8a144f6dba0729baae23122e2138117269b4336797ad5e1df0d7a6e3b223e3",
+      "durationMs": 317
+    }
+  },
+  "responses": [
+    {
+      "stage": "boot",
+      "url": "http://127.0.0.1:14731/",
+      "status": 200,
+      "method": "GET",
+      "cors": null
+    },
+    {
+      "stage": "curl",
+      "url": "https://api.github.com/zen",
+      "status": 200,
+      "method": "GET",
+      "cors": "*",
+      "bytes": 31,
+      "sha256": "1f38dd4b761858487798ea7d96fcbdd9f94bf51536d8433b1868638e1f116ff2"
+    },
+    {
+      "stage": "update",
+      "url": "https://mirrors.sdu.edu.cn/ubuntu/dists/stonking/InRelease",
+      "status": 200,
+      "method": "GET",
+      "cors": "*"
+    },
+    {
+      "stage": "update",
+      "url": "https://mirrors.sdu.edu.cn/ubuntu/dists/stonking-updates/InRelease",
+      "status": 200,
+      "method": "GET",
+      "cors": "*"
+    },
+    {
+      "stage": "update",
+      "url": "https://mirrors.sdu.edu.cn/ubuntu/dists/stonking-security/InRelease",
+      "status": 200,
+      "method": "GET",
+      "cors": "*"
+    },
+    {
+      "stage": "install",
+      "url": "https://mirrors.sdu.edu.cn/ubuntu/pool/universe/f/figlet/figlet_2.2.5-3.1_arm64.deb",
+      "status": 200,
+      "method": "GET",
+      "cors": "*"
+    }
+  ],
+  "errors": [],
+  "passed": true,
+  "browser": "162.0.8246.0",
+  "boot": {
+    "status": "Starting Qt",
+    "isolated": true,
+    "profile": "ubuntu-touch",
+    "network": "fetch",
+    "static": true,
+    "storage": "persistent",
+    "backend": "fetch",
+    "diskBytes": 134217728,
+    "elapsedMs": 2198
+  },
+  "stage": "complete",
+  "elapsedMs": 238496
+}

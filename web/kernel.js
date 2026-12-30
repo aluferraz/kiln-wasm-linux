@@ -5,14 +5,13 @@ import {chunkStore,fetchParts} from './chunks.js'
 import {androidHost,isAndroid} from '../android/host.js'
 import {directHost} from '../network/direct.mjs'
 import {distributions} from './distro.js'
-import {internetNetwork, packageNetwork, guestServices} from './network.js'
-import {browserHost} from '../network/browser.mjs'
+import {fetchNetwork, internetNetwork, packageNetwork, guestServices} from './network.js'
 import {vsockDevice,bootMachine, bootConsole, blockDevice, consoleDevice, entropyDevice} from './.lowland/machine/index.ts'
 
 import {openDisk} from './storage.js'
 export {exportDisk, importDisk, resetDisk, diskSize} from './storage.js'
 
-export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkUnavailable, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = false, cpus = 1 } = {}) {
+export async function createKernel({ ubuntuISO, onOutput, onDownload, timeout = 45000, storage = false, vsock = undefined, plugins = [], args = [], profile = 'base', safe = false, memoryMiB, systemd = false, network = 'fetch', cpus = 1 } = {}) {
   if ((!globalThis.crossOriginIsolated && !isAndroid()) || typeof SharedArrayBuffer === 'undefined') {
     throw Error('Shared memory is unavailable. Use localhost or HTTPS with COOP and COEP headers.')
   }
@@ -28,6 +27,8 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
   if (systemd && profile !== 'ubuntu') throw Error('systemd requires Ubuntu')
   if (systemd) args=[...args,'kiln.systemd=1']
   if (memoryMiB!==undefined && (!Number.isInteger(memoryMiB)||memoryMiB<128||memoryMiB>4095))throw RangeError('Expected 128–4095 MiB')
+  if(network===true)network='fetch'
+  if(network==='fetch')args=[...args,'kiln.fetch=1']
   const sessions=vsock || plugins.find(p=>typeof p.listen==='function' && typeof p.connect==='function') || vsockDevice()
   if(!plugins.includes(sessions))plugins=[...plugins,sessions]
   args=[...args,'kiln.sessions=1']
@@ -88,22 +89,13 @@ export async function createKernel({ ubuntuISO, onOutput, onDownload, onNetworkU
     new ReadableStream({ start(controller) { input = controller } }),
     new WritableStream({write}),
   )
-  if (![false, true, 'packages'].includes(network) && typeof network?.wisp !== 'string' && typeof network?.consoleIP !== 'string') throw Error('Invalid network mode')
+  if (![false, 'fetch', 'packages'].includes(network) && typeof network?.consoleIP !== 'string') throw Error('Invalid network mode')
   const disk = storage ? await openDisk(storage) : null
   let vm, net,traceTimer,drainTrace
   try {
     if (typeof network?.consoleIP==='string') {
       net=internetNetwork(await (isAndroid()?androidHost:directHost)(network.consoleIP))
-    } else if (network?.wisp !== undefined) {
-      const { wispHost } = await import('./wisp.js')
-      net = internetNetwork(await wispHost(network.wisp))
-    } else if (network === true) {
-      try {net = internetNetwork(await browserHost(profile==='chiaki'))}
-      catch(error){
-        if(!onNetworkUnavailable)throw error
-        onNetworkUnavailable(error)
-      }
-    }
+    } else if (network==='fetch') net=fetchNetwork()
     else if (network === 'packages' && !distro) net = packageNetwork()
     vm = await bootMachine({
       cpus,

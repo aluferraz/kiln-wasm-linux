@@ -58,7 +58,7 @@ const server = createServer(async (req, res) => {
     if (extname(file) === '.html')
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://assets.low.land wss:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'",
       )
     let body = file
     let info = await stat(file)

@@ -1,0 +1,17 @@
+{
+  "files": 6286,
+  "bytes": 6202128526,
+  "sha256": {
+    "cloudfront/assets/dist-DHuL5CKX.js": "99b674e7fa5e964a3282a5c1fd9b41cf5215e8bf0862e1e0a1b386bd1d5b0fe2",
+    "cloudfront/assets/kernel-BYHaNDEI.js": "be471b98b147d5fe40a7188319e9d3c613e4ea49b45c1dbae7f936275c6c3d2d",
+    "cloudfront/assets/remote-tMt4PvdK.js": "51d91dba51e4bfbdda7c49961f759d9eb23d5c1d011c4624f4f5468d727bfc8f",
+    "cloudfront/assets/worker-DTh4wQhT.js": "f29fa6d3fecb70250065edd0c6ac995e9a9d9d051692b19531bf6ebe5f06aab2",
+    "cloudfront/guest/init.cpio": "4b08306e193ec86bce325d7b3f8a40ecac80b5a7449e46b6acba09b47e384ba1",
+    "cloudfront/guest/ubuntu-touch.erofs.json": "ef246db9c4620b66be9bc3addaa41f3803292d9675395e132d94d235d7b40c0e",
+    "cloudfront/guest/vmlinux.wasm": "77c38856653b9c79f6c58b4ce36663b6ba9a75269bbef679ceb6cda0dc3471d3",
+    "cloudfront/index.html": "79de7a774921e69f5ec05d7b328b92c3e0c370eaf6e02a03e98c5e150e17bca0",
+    "cloudfront/index.js": "5d22ee8f874b1d44e57c855f6a453133f1f84d55ebf3c6adbe147a1375a3f40c",
+    "cloudfront/kernel.js": "833e153ac2e0f4cec39d5418e9b76b47b42092a084e89ec2ffef2236811202d1",
+    "cloudfront-headers.json": "52fba9a9b3271ce139a1d095f856d5bac2aea0e9dead25217a0aef16bcdda2bf"
+  }
+}

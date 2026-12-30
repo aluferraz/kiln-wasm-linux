@@ -26,6 +26,7 @@ disk_failed() {
   while :; do sleep 3600; done
 }
 . /etc/kiln-mounts.sh
+fetch_mode=0
 gnome=0
 gdm=0
 distro=none
@@ -40,6 +41,7 @@ for opt in $(cat /proc/cmdline); do
     kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=ubuntu-touch|kiln.distro=ubuntu-iso|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
     kiln.touch=files|kiln.touch=calculator|kiln.touch=terminal|kiln.touch=settings|kiln.touch=shell) export KILN_TOUCH_APP=${opt#*=} ;;
     kiln.touchgl=0) export KILN_TOUCH_SOFTWARE=1 ;;
+    kiln.fetch=1) fetch_mode=1 ;;
     kiln.gdm=1) gdm=1 ;;
     kiln.gnome=1) gnome=1 ;;
     kiln.sessions=1) sessions=1 ;;
@@ -98,6 +100,7 @@ if [ "$hardware" = 1 ]; then
 fi
 if [ "$distro" = none ]; then
   export SSL_CERT_FILE=/etc/ssl/cert.pem
+  if [ "$fetch_mode" = 1 ]; then export PATH=/opt/kiln-fetch:$PATH; fi
   kiln_mounts '' || disk_failed
   cd /root
   if [ "$sessions" = 1 ]; then /usr/bin/sessiond </dev/null >/run/session.log 2>&1 & fi
@@ -198,6 +201,14 @@ else
       ln -sf ../install-tool "/system/run/commands/$app"
     done
     export PATH=$PATH:/run/commands
+  fi
+  if [ "$fetch_mode" = 1 ]; then
+    mkdir -p /system/run/kiln-fetch || disk_failed
+    mount -o bind /opt/kiln-fetch /system/run/kiln-fetch || disk_failed
+    export PATH=/run/kiln-fetch:$PATH
+    if [ "$distro" = ubuntu-touch ]; then
+      export APT_CONFIG=/run/kiln-fetch/apt.conf
+    fi
   fi
   kiln_mounts /system || disk_failed
   if [ "$distro" = ubuntu-iso ] || [ "$distro" = ubuntu-gui ] || [ "$distro" = ubuntu-touch ] || [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then

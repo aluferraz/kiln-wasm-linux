@@ -1,0 +1,11 @@
+{
+  "mode": "offline",
+  "storage": "persistent",
+  "result": {
+    "stdout": "figlet\t2.2.5-3.1\nhello\t2.12.3-1\nHello, world!\n       _    \n  ___ | | __\n / _ \\| |/ /\n| (_) |   < \n \\___/|_|\\_\\\n            \n/bin/curl\n",
+    "stderr": "",
+    "exitCode": 0,
+    "signal": null
+  },
+  "unexpected": []
+}

@@ -45,6 +45,11 @@ rm -f var/log/apk.log sbin/site-init sbin/install-lowland
 cp /userspace/init init
 cp /userspace/install-tool /tmp/root/etc/kiln-install-tool
 cp /userspace/mounts.sh etc/kiln-mounts.sh
+mkdir -p opt/kiln-fetch
+cp /userspace/fetch-curl opt/kiln-fetch/curl
+cp /userspace/fetch-apt.conf opt/kiln-fetch/apt.conf
+cp /userspace/fetch-ubuntu.sources opt/kiln-fetch/ubuntu.sources
+chmod 755 opt/kiln-fetch/curl
 chmod 755 init
 mkdir -p home data
 chmod 700 root

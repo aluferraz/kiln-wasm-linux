@@ -110,3 +110,19 @@ client driver includes the Wayland notice. Deployment is to the requested
 private tailnet only. Review corresponding sources, package redistribution
 rights, artwork and Ubuntu/UBports marks before public release. This is
 not an official phone port or a legal clearance.
+
+## R44 • 2026-12-29
+
+The browser adapter and tests were written for Kiln against the existing
+pinned Lowland HTTP/Fetch API. The build adds HTTP chunk framing through
+Lowland's stream encoder. No new runtime dependency or reference-project
+code entered the build. The mirror and APT reviews used public package
+metadata and responses. The shell review inspected Kiln's own artifacts.
+These tasks used a shared workspace. No new source isolation is claimed.
+
+Ubuntu Touch downloads new packages at runtime from the [SDU Ubuntu
+mirror](https://mirrors.sdu.edu.cn/ubuntu/). APT verifies signed Ubuntu
+metadata and package digests. Tests used public GitHub Zen text and ARM64
+hello and figlet packages. They were installed on disposable browser
+disks and are excluded from the static export. Existing distribution and
+source obligations remain. No third-party clearance is implied.

@@ -22,7 +22,7 @@ Cross-Origin-Opener-Policy: same-origin
 Cross-Origin-Embedder-Policy: require-corp
 ```
 
-The hosted UI starts with Internet when the relay is available. Switch to Offline or use `?net=0` to disconnect. Static builds start offline. Choose Packages for the restricted Lowland package network. The adapter allows HTTPS GET and HEAD requests to the Lowland Wasm package index and APKs at `assets.low.land`, without credentials or redirects. The server's CSP and repository CORS policy must permit these requests. Preinstalled programs run locally. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
+**Browser Fetch** is the default in both the UI and browser SDK. It reaches CORS-enabled HTTPS endpoints on port 443 from static and hosted builds. [Ubuntu Touch](../userspace/touch/README.md#install-packages) supports signed APT installs and curl. Switch to Offline or use `?net=0` to disconnect. Packages restricts Base/Dev to HTTPS GET and HEAD against the Lowland Wasm package index and APKs at `assets.low.land`. The kernel reports no kernel memory protection on this architecture. Use trusted guest code.
 
 ## Distribution and graphics support
 
@@ -36,7 +36,7 @@ Open **Apps** to launch GL, Vulkan, WebGPU and video checks at a guest shell pro
 
 [Graphics and video](../graphics/README.md) · [V4L2 camera](../kernel/camera.md) · [USB bridge](../usb/README.md) · [Network](../network/README.md) · [Process API](../sessions/README.md)
 
-The UI uses half of navigator.hardwareConcurrency, rounded down with a minimum of one and maximum of eight, or two when unknown. The page accepts `?distro=ubuntu-gui`, `?distro=desktop`, `?distro=ubuntu&systemd=1`, `?cpus=2`, `?mem=1024`, `?data=0`, `?safe=1` and `?wisp=wss://server/path/`. ARM64 compilation is always enabled. There is no interpreter switch.
+The UI uses half of navigator.hardwareConcurrency, rounded down with a minimum of one and maximum of eight, or two when unknown. The page accepts `?distro=ubuntu-gui`, `?distro=desktop`, `?distro=ubuntu&systemd=1`, `?cpus=2`, `?mem=1024`, `?data=0`, `?safe=1` and `?distro=ubuntu-touch`. ARM64 compilation is always enabled. There is no interpreter switch.
 
 ## Storage
 
@@ -72,7 +72,7 @@ await vm.stop()
 console.log(await vm.exited)
 ```
 
-- `createKernel` waits for the shell prompt. The initial output handler receives boot logs. Additional subscriptions see subsequent bytes. The default shell startup timeout is 45,000 ms. CPU count ranges from 1 through 8. Profiles are `base`, `dev`, `alpine` and `debian`. Use `network: true` to opt into package access in the SDK.
+- `createKernel` waits for the shell prompt. The initial output handler receives boot logs. Additional subscriptions see subsequent bytes. The default shell startup timeout is 45,000 ms. CPU count ranges from 1 through 8. Profiles are `base`, `dev`, `alpine` and `debian`. The default is `network: 'fetch'`. Use `network: false` to disconnect or `network: 'packages'` to restrict Base/Dev to the package repository.
 - The SDK defaults to `storage: false` (no block device). Use `'memory'` for a temporary ext4 disk or `'persistent'` for the same disk as the UI.
 - `write` queues a UTF-8 string or Uint8Array for the tty. Observe the combined output stream for command completion. `stats()` reports elapsed time, byte counts and allocated kernel memory.
 - `vm.sync()` waits for outstanding device writes. It sends no shell input. `vm.exportDisk()` returns a Uint8Array. These operations cannot force applications to flush user-space buffers. The named exports `exportDisk()`, `importDisk(bytes)` and `resetDisk()` access the persistent disk while stopped. There is no live CPU checkpoint.

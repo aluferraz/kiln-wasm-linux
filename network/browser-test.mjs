@@ -1,4 +1,4 @@
-// Explicit live test. Run against serve.mjs with KILN_NETWORK=1.
+// Live Fetch and offline tests. No server networking needed.
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -15,7 +15,7 @@ try {
   const ready = () => page.locator('#stop:enabled').waitFor({ timeout: 45000 })
   try {
     await ready()
-    assert.equal(await page.inputValue('#network'), 'internet')
+    assert.equal(await page.inputValue('#network'), 'fetch')
     for (const profile of (process.env.KILN_PROFILES || 'base,alpine,debian').split(',')) {
       await ready()
       if (await page.inputValue('#profile') !== profile) {
@@ -24,16 +24,10 @@ try {
       }
       await wait('uid=0(root)')
       await page.click('#terminal')
-      await page.keyboard.type('cat /proc/net/pnp; curl -fsS --max-time 25 https://example.com/ | grep -q "Example Domain" && echo https-$((6*7))')
+      await page.keyboard.type('curl -fsS --max-time 25 https://api.github.com/zen && echo https-$((6*7))')
       await page.keyboard.press('Enter')
-      await wait('#PROTO: DHCP')
       await wait('https-42')
-      if (profile === 'base') {
-        await page.keyboard.type('nslookup -type=A example.com 1.1.1.1 && echo udp-$((5*9))')
-        await page.keyboard.press('Enter')
-        await wait('udp-45')
-      }
-      console.log('Browser guest DHCP, DNS and HTTPS passed:', profile)
+      console.log('Direct browser Fetch passed:', profile)
     }
     await page.selectOption('#network', 'offline')
     await ready()

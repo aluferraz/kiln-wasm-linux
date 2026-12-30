@@ -270,12 +270,11 @@ for(const id of ['audio','mic','serial','camera','ble','usb']){
   }
 }
 sourceLinks()
-const standalone=!!document.querySelector('meta[name="kiln-static"]')
+
 const direct=isAndroid() || (typeof TCPSocket==='function' && typeof UDPSocket==='function')
 let consoleIP=''
-if(standalone)el('#network option[value=internet]').remove()
 if(direct)el('#network').add(new Option('Direct console','direct'))
-let network=initialNetwork({profile,direct,standalone,offline:params.get('net')==='0'})
+let network=initialNetwork({profile,direct,offline:params.get('net')==='0'})
 function askConsole(){
   const dialog=el('#directSetup'),input=el('#directIP')
   input.value=consoleIP
@@ -297,14 +296,6 @@ function askConsole(){
   })
 }
 el('#network').value=network
-const wisp = new URL(location.href).searchParams.get('wisp')
-if (wisp) {
-  el('#network').add(new Option('Wisp', 'wisp'))
-  if (confirm('Route guest traffic and DNS through ' + wisp + '? Only accept a Wisp server you trust.')) {
-    network = 'wisp'
-    el('#network').value = network
-  }
-}
 const tools = document.querySelectorAll('.tools button')
 const diskLabel = el('#disk-status')
 if(params.get('data')==='0')diskLabel.textContent='Temporary session'
@@ -368,7 +359,11 @@ async function boot() {
     consoleIP=await askConsole()
     if(!consoleIP)network=el('#network').value='offline'
   }
-  el('#networkNote').hidden=!(standalone && !direct && profile==='chiaki' && network==='offline')
+  const netNote=el('#networkNote')
+  netNote.hidden=network!=='fetch'
+  netNote.textContent=profile==='chiaki'?'Browser Fetch cannot carry Remote Play. Use the installed app for direct console access.':
+    profile==='ubuntu-touch'?'Browser Fetch · Use apt update before the first install. HTTPS sites must allow CORS.':
+    'Browser Fetch · HTTPS sites must allow CORS. Raw sockets are unavailable.'
   status('Booting')
   el('#qtSource').hidden=profile!=='chiaki'
   el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-touch':'Ubuntu 26.10 · Lomiri','ubuntu-gui':'Ubuntu 26.10 · Desktop','ubuntu-iso':'Ubuntu 26.10 · GNOME',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
@@ -571,18 +566,16 @@ async function boot() {
       if((fromISO||['ubuntu-gui','ubuntu-touch','chiaki'].includes(profile))&&!machine&&!launch.hidden)
         detail.textContent='Loading Linux · '+(received/1048576).toFixed(1)+' MiB in '+loaded+' chunks'
     },
-    network: network==='direct'?{consoleIP}:network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
-    onNetworkUnavailable:()=>{
-      network=el('#network').value='offline'
-      terminal.writeln('Internet transport unavailable. Starting offline.')
-    },
+    network: network==='direct'?{consoleIP}:network==='offline'?false:network,
     onOutput: data => {terminal.write(data);progress?.output(data);touchUpdate?.(data)},
   })
   terminal.write('\x1b[0m')
   machine = vm
+  if(globalThis.__kilnBenchmark===true)globalThis.__kilnTestVM=vm
   vm.exited.then(({code, message}) => {
     if (vm !== machine) return
     machine = null
+    if(globalThis.__kilnTestVM===vm)delete globalThis.__kilnTestVM
     release()
     status(code ? 'Failed' : 'Stopped')
     terminal.writeln(code ? '\r\nMachine failed. ' + (message || '') : '\r\nMachine stopped.')
@@ -627,9 +620,7 @@ el('#profile').onchange = event => {
 }
 el('#network').onchange = event => {
   const next = event.target.value
-  if (!confirmStop(next === 'wisp' ? 'Route guest traffic and DNS through ' + wisp + '?' : next === 'internet'
-    ? 'Allow public internet TCP, UDP and DNS through this server and restart?'
-    : 'Change networking and restart?')) {
+  if (!confirmStop('Change networking and restart?')) {
     el('#network').value = network
     return
   }

@@ -4,9 +4,9 @@ import {touchApp,touchMonitor,touchProgress,launchTouchApp} from './touch.js'
 import {cpuCount,initialNetwork} from './defaults.js'
 import {monitorShader} from './monitor-shader.js'
 
-test('Touch boots with Internet, bounds concurrent CPUs and permits an explicit override',()=>{
+test('Touch boots with Browser Fetch, bounds concurrent CPUs and permits an explicit override',()=>{
   const profile='ubuntu-touch'
-  assert.equal(initialNetwork({profile}),'internet')
+  assert.equal(initialNetwork({profile}),'fetch')
   assert.equal(cpuCount(null,16,profile),2)
   assert.equal(cpuCount(null,2,profile),1)
   assert.equal(cpuCount('3',16,profile),3)

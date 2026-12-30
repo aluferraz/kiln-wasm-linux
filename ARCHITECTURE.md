@@ -20,13 +20,13 @@ Interactive tabs use separate HVC consoles. PTYs and independent command streams
 
 ## Network and display
 
-Linux runs its own virtual Ethernet, IPv4, TCP and UDP stack. Explicit Internet mode uses Node sockets or a browser WebSocket relay. The relay restricts public destinations, connection counts, origins and Tailscale users. A separate Wisp v2 client supports trusted proxy endpoints. Offline is the default.
+Linux runs its own virtual Ethernet, IPv4, TCP and UDP stack. The default browser NIC maps names to a virtual peer at 198.18.0.1. It accepts HTTP on port 80 and reconstructs a credential-free HTTPS Fetch request from the target name and path. Browser DNS, certificate validation and CORS apply. The host streams decoded responses back with chunked framing and cancels when the guest disconnects. The Touch console inherits a transient APT configuration and a PATH adapter for curl. Node retains its separate opt-in direct sockets and Wisp transports. See [networking](network/README.md).
 
 Linux DRM supports a virtio-gpu scanout and framebuffer writes. EGL, GL and GLES guest libraries submit operations to WebGL 2. The Vulkan compute ICD translates guest SPIR-V via Naga to WebGPU. VA-API decoding uses browser WebCodecs. The X11 profile runs Xvfb, twm, xterm and xclock, with XDamage scanout to /dev/fb0 and input over vsock. [Device details](web/README.md) and [driver coverage](graphics/README.md) describe what is available.
 
 ## Remote Play
 
-The [browser client](userspace/chiaki/README.md) runs the direct LAN transport of libchiaki in a disposable ARM64 guest process. Its stdin carries pairing data or controller input. Framed stdout delivers session state, keys and compressed media for WebCodecs. Pairings live in a tab-local map. The Tailscale relay has optional per-user, address-specific discovery grants. The host does not run a native streaming client.
+The [installed client](userspace/chiaki/README.md) runs the direct LAN transport of libchiaki in a disposable ARM64 guest process. Its stdin carries pairing data or controller input. Framed stdout delivers session state, keys and compressed media for WebCodecs. Pairings live in a tab-local map. The Tailscale relay has optional per-user, address-specific discovery grants. The host does not run a native streaming client.
 
 The chiaki profile has its own Debian overlay. An Xvfb display with GLX and guest Mesa softpipe runs the Linux executable from the official ARM64 AppImage. The X11 bridge feeds the browser framebuffer and forwards input. The guest does not use the separate library client. See [the build instructions](userspace/chiaki-gui/README.md).
 
@@ -48,7 +48,7 @@ The loader accepts versioned image indexes and fetches 2 MiB raw extents by cont
 
 The ubuntu-gui profile is a separate Ubuntu 26.10 ARM64 EROFS with its own overlay under /data/ubuntu-gui. The browser starts the Wasm kernel, existing ARM64 JIT and Xvfb in the guest. A JWM session and xterm run under UID 1000. The root administration terminal remains separate. The original software 1024×640 screen travels over guest vsock 4291. Subsequent updates send only the bounding rectangle reported by XDamage, containing 32-bit BGRX pixels. The browser validates the rectangle and converts it to RGBA. XTest on port 4290 handles input.
 
-The UI reads navigator.hardwareConcurrency, halves it and rounds down to reserve CPU capacity for the host. The selectable range is one to eight, with two as the fallback. URL and manual overrides take precedence. The existing Internet mode starts automatically when hosted with the network backend. When the transport probe fails, the page reports that and starts offline. Direct console applications and static-only hosting retain their network boundaries.
+The UI reads navigator.hardwareConcurrency, halves it and rounds down to reserve CPU capacity for the host. The selectable range is one to eight, with two as the fallback. URL and manual overrides take precedence. Browser Fetch starts without probing a backend, including on static hosting. A network error fails the individual request. The guest remains usable offline. Installed console applications retain their direct transport.
 
 ## Hardware window composition
 

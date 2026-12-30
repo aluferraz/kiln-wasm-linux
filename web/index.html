@@ -109,13 +109,13 @@
       <select id="network" disabled>
         <option value="offline">Offline</option>
         <option value="packages">Packages (Base/Dev)</option>
-        <option value="internet">Internet</option>
+        <option value="fetch" title="Browser HTTPS requests subject to CORS">Browser Fetch</option>
       </select>
     </label>
     <span id="memory"></span>
     <span>Alt + 1–9 switches shells</span>
   </footer>
-  <p id="networkNote" hidden>Offline · Direct console access requires the installed Kiln app.</p>
+  <p id="networkNote" hidden>Direct console access requires the installed Kiln app.</p>
   <dialog id="isoSetup">
     <h2>Ubuntu Desktop 26.10 · ARM64</h2>
     <p>Choose Canonical’s ARM64 desktop ISO. Kiln reads its desktop files locally with its Wasm Linux kernel. GNOME support is experimental.</p>

@@ -14,9 +14,9 @@ test('scale guest CPU count within the supported limits and respect overrides',(
 })
 test('automatic network selection keeps offline and direct-only modes available',()=>{
   for(const profile of ['base','alpine','ubuntu','ubuntu-gui','desktop','chiaki']){
-    assert.equal(initialNetwork({profile}),'internet')
+    assert.equal(initialNetwork({profile}),'fetch')
     assert.equal(initialNetwork({profile,offline:true}),'offline')
-    assert.equal(initialNetwork({profile,standalone:true}),'offline')
+    assert.equal(initialNetwork({profile,standalone:true}),'fetch')
   }
   assert.equal(initialNetwork({profile:'chiaki',direct:true,standalone:true}),'direct')
   assert.equal(initialNetwork({profile:'chiaki',direct:true,standalone:true,offline:true}),'offline')

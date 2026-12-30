@@ -1,3 +1,4 @@
+import {browserFetch} from "./fetch-bridge.js"
 import { ethernetNetwork } from './.lowland/machine/index.ts'
 import { machinePlugin } from './.lowland/machine/plugin.ts'
 import { network_on } from './.lowland/network/network.ts'
@@ -86,4 +87,20 @@ export function internetNetwork(host) {
     },
     close() { network.close(); host.close() },
   }
+}
+
+// DNS returns the address of the isolated Fetch NIC. The browser resolves
+// the guest Host header itself. There are no external TCP or UDP sockets.
+export function fetchNetwork(){
+  const adapter=hostFetchNetwork({fetch:browserFetch()})
+  const network=createNetwork({
+    resolveDns:adapter.resolveDns,
+    connectTcp(session){
+      if(session.target.hostname!=='198.18.0.1'||session.target.port!==80)
+        throw Error('Fetch mode supports HTTP to the virtual peer only')
+      return adapter.connectTcp(session)
+    }
+  })
+  const attachment=network.attach({})
+  return {attachment,plugin:attachment,close:()=>network.close()}
 }

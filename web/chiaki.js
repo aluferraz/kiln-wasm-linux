@@ -42,7 +42,7 @@ document.querySelector('form').onsubmit = e => {
 }
 
 async function run(action) {
-  if(active) return
+  if(!direct || active) return
   const abort = active = new AbortController()
   update()
   let vm, player, detach, secret, result, error
@@ -58,7 +58,7 @@ async function run(action) {
       document.querySelector('form').reset()
     }
     message('Starting Kiln Linux…')
-    const boot = createKernel({network:direct?{consoleIP:host.value}:true,cpus:2,memoryMiB:384})
+    const boot = createKernel({network:{consoleIP:host.value},cpus:2,memoryMiB:384})
     boot.then(machine=>{ if(active!==abort) void machine.stop() },()=>{})
     vm = await Promise.race([boot,cancelled])
     message(action==='discover'?'Checking console…':action==='register'?'Pairing…':'Connecting…')
@@ -114,15 +114,10 @@ async function run(action) {
   }
 }
 
-async function load() {
-  if(direct){select();return}
-  if(document.querySelector('meta[name="kiln-static"]'))throw Error('Direct console access requires the installed Kiln app.')
-  const response = await fetch('/kiln/consoles',{cache:'no-store'})
-  if(!response.ok) throw Error('Use the authenticated Kiln network relay to access your consoles.')
-  const addresses = await response.json()
-  for(const ip of addresses) get('known').append(new Option(ip,ip))
-  host.value=addresses[0] || ''
-
-  select()
+if(direct)select()
+else{
+  host.disabled=model.disabled=true
+  for(const control of document.querySelectorAll('form input,form button'))control.disabled=true
+  message('Direct console access requires the installed Kiln app.')
+  hint.textContent='Browser Fetch cannot carry Remote Play TCP and UDP.'
 }
-load().catch(e=>message(e.message))

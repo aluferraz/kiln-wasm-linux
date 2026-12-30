@@ -34,7 +34,7 @@ try{
   page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,130))})
   const start=Date.now()
   await page.goto('http://127.0.0.1:'+server.address().port+'/?distro=chiaki&data=0&cpus=2&mem=2048')
-  assert.equal(await page.inputValue('#network'),'offline')
+  assert.equal(await page.inputValue('#network'),'fetch')
   await page.waitForFunction(()=>!document.querySelector('#stop').disabled||document.querySelector('#status').textContent==='Failed',null,{timeout:90000})
   console.log('Boot',Date.now()-start,{count,peak,bytes,missing})
   const log=await page.locator('#terminal .xterm-rows').innerText()
