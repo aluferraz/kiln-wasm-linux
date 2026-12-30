@@ -25,7 +25,7 @@ export async function chunkStore(url,{fetcher=fetch,parallel=6,cacheMiB=96,onPro
   const manifest=JSON.parse(new TextDecoder().decode(await bytes(response,MiB)))
   const {parts,size,partSize}=manifest
   if(manifest.version!==1 || !Number.isSafeInteger(size)||size<=0||size>4*1024*MiB||
-     ![2*MiB,8*MiB].includes(partSize)||!Array.isArray(parts)||parts.length!==Math.ceil(size/partSize)||
+     ![MiB/2,2*MiB,8*MiB].includes(partSize)||!Array.isArray(parts)||parts.length!==Math.ceil(size/partSize)||
      parts.some(p=>typeof p.hash!=='string'||!(/^[a-f0-9]{64}$/).test(p.hash)||
        !Number.isInteger(p.size)||p.size<1||p.size>partSize||typeof p.gzip!=='boolean'))
     throw Error('Invalid chunk index')
@@ -102,6 +102,7 @@ export async function chunkStore(url,{fetcher=fetch,parallel=6,cacheMiB=96,onPro
     capacity:size,
     async read(offset,target){
       if(!Number.isSafeInteger(offset)||offset<0||offset+target.length>size)throw RangeError('Disk read out of bounds')
+      globalThis.__kilnBlockRead?.(offset,target.length)
       let copied=0
       while(copied<target.length){
         const at=offset+copied,i=Math.floor(at/partSize),start=at%partSize

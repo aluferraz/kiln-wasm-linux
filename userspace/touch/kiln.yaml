@@ -1,0 +1,10 @@
+kiln:
+  Names:
+    - kiln
+  PrettyName: Kiln Phone
+  DeviceType: phone
+  GridUnit: 8
+  PrimaryOrientation: Portrait
+  SupportedOrientations:
+    - Portrait
+  WebkitDpr: 1

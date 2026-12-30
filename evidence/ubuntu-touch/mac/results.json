@@ -1,0 +1,82 @@
+{
+  "errors": [],
+  "kernel": {
+    "ms": 2397,
+    "requests": 155,
+    "bytes": 29569052,
+    "unique": 155,
+    "uniqueBytes": 29569052
+  },
+  "home": {
+    "ms": 41988,
+    "requests": 998,
+    "bytes": 182133657,
+    "unique": 817,
+    "uniqueBytes": 151870382,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "5",
+    "draws": "56"
+  },
+  "openMs": 24015,
+  "calculator": {
+    "ms": 66990,
+    "requests": 1053,
+    "bytes": 192072563,
+    "unique": 840,
+    "uniqueBytes": 156797034,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "611",
+    "draws": "3723",
+    "appRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "appDraws": "35"
+  },
+  "settled": {
+    "ms": 68998,
+    "requests": 1053,
+    "bytes": 192072563,
+    "unique": 840,
+    "uniqueBytes": 156797034,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "614",
+    "draws": "3735",
+    "appRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "appDraws": "69"
+  },
+  "firstTapMs": 734,
+  "key": {
+    "ms": 70447,
+    "requests": 1089,
+    "bytes": 196256530,
+    "unique": 865,
+    "uniqueBytes": 159172222,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "617",
+    "draws": "3747",
+    "appRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "appDraws": "95"
+  },
+  "keySettled": {
+    "ms": 71659,
+    "requests": 1089,
+    "bytes": 196256530,
+    "unique": 865,
+    "uniqueBytes": 159172222,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "619",
+    "draws": "3755",
+    "appRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "appDraws": "121"
+  },
+  "result": {
+    "ms": 78329,
+    "requests": 1089,
+    "bytes": 196256530,
+    "unique": 865,
+    "uniqueBytes": 159172222,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "635",
+    "draws": "3819",
+    "appRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "appDraws": "243"
+  }
+}

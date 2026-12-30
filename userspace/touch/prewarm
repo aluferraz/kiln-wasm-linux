@@ -1,0 +1,23 @@
+#!/bin/bash
+# Compile Ubuntu's own QML on ARM64 against the runtime Qt libraries.
+# Retain only the QML and JS caches from this isolated temporary user.
+set -eu
+export DISPLAY=:89 XDG_RUNTIME_DIR=/run/user/1000 XDG_CURRENT_DESKTOP=Lomiri
+export GRID_UNIT_PX=8 NATIVE_ORIENTATION=Portrait UITK_ICON_THEME=suru LANG=C.UTF-8
+export DEVICEINFO_DEVICE_NAME=kiln DEVICEINFO_DEVICE_PATH=/etc/deviceinfo/devices
+export QSG_RENDER_LOOP=basic LP_NUM_THREADS=1 QT_AUTO_SCREEN_SCALE_FACTOR=0
+Xvfb :89 -screen 0 360x720x24 -nolisten tcp -noreset >/tmp/x.log 2>&1 &
+sleep .5
+QT_QPA_PLATFORM=mirserver XDG_SESSION_TYPE=wayland MIR_SERVER_CONSOLE_PROVIDER=none \
+  WAYLAND_DISPLAY=wayland-0 LOMIRI_RUNNING_IN_VM=1 MIR_SERVER_X11_OUTPUT=360x720 \
+  lomiri --mode=full-shell >/tmp/shell.log 2>&1 &
+pid=$!
+sleep 3
+kill -0 "$pid" || { tail -30 /tmp/shell.log; exit 1; }
+for app in lomiri-calculator-app lomiri-filemanager-app lomiri-terminal-app lomiri-system-settings; do
+  WAYLAND_DISPLAY=wayland-0 QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe "$app" >/tmp/"$app".log 2>&1 &
+done
+sleep 3
+test -n "$(find "$HOME/.cache" -name '*.qmlc' -print -quit)"
+cd "$HOME/.cache"
+find . -type f \( -name '*.qmlc' -o -name '*.jsc' \) -print0 | tar --null -T- -cf /tmp/qt-cache.tar

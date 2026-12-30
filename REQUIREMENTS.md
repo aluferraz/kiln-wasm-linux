@@ -68,3 +68,13 @@ R38 • Multiplex blocked Linux tasks without sharing TLS or stacks. Preserve fo
 R39 • Reuse straight-line ARM64 instruction sequences and relocatable compiled library code with per-instance bindings. Verify code changes and relocation. Keep all execution JIT compiled.
 
 R40 • Promote blocks using observed recurrence and reuse, bound code caches and compare browser memory and graphics on Mac and Android.
+
+R41 • Offer a distinct browser profile for the Ubuntu Touch Lomiri phone
+shell with a portrait display, real launcher icons and packaged ARM64 apps.
+
+R42 • Run the original Calculator through accelerated Mir and Wayland.
+Verify a dock tap, rendered keypad and arithmetic with Chrome on the Mac
+and in an Android emulator using the tailnet URL.
+
+R43 • Reduce cold-start work while preserving JIT execution and writable
+overlay semantics. Record measured desktop readiness and input visibility.

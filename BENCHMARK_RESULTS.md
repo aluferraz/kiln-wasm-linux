@@ -301,3 +301,47 @@ reached 197.5 s and 7.21 GiB on a temporary Mac session, but first
 open took 18.61 s versus 13.62 s in the deployed test. Differences
 in delivery and host load confound that comparison. Kept the export
 path exercised on both the Mac and AVD.
+
+## Ubuntu Touch phone profile
+
+The deployed tailnet page ran the Linux Wasm kernel and Ubuntu 26.10 ARM64
+binaries through Kiln's JIT. The Mac used Chrome in a 412 × 888 touch
+viewport. Android used Chromium on an Android 14 ARM64 phone AVD with
+8 GiB, six emulator cores and host graphics. Kiln used two guest CPUs,
+persistent disk and Internet mode in both. The Mac browser context was
+fresh. Android reused its testing tab, disk and browser cache. The last
+change to suppress terminal autofocus during boot was applied after
+the Android test.
+
+| Diagnostic in seconds | Mac Chrome | Android AVD |
+|---|---:|---:|
+| Console controls enabled | 2.40 | 6.51 |
+| Wallpaper and dock visible | 41.99 | 95.71 |
+| Calculator from dock tap | 24.02 | 28.11 |
+| First digit visible after tap | 0.73 | 1.56 |
+
+[Mac timings](evidence/ubuntu-touch/mac/results.json) and
+[AVD timings](evidence/ubuntu-touch/android/results.json) are individual
+runs. The shell check samples wallpaper and icon pixels. The app check
+requires visible keypad labels, an orange equals key and positive client
+draw counts. The first digit check polls the result area at 50 ms
+intervals. The final arithmetic result was verified visually. Both
+graphics paths reported Apple Metal, through the emulator's GLES
+translator on Android.
+
+Earlier Mac and AVD runs took 66.61 and 122.49 seconds to the dock.
+A repeat on Mac took 46.97 seconds. The newer build sized the distribution
+wallpaper for the portrait screen, omitted hardware-only session services
+and increased the shell page cache. Caches, host load and test order varied.
+These measurements do not isolate each change. No run met a 30-second
+startup target. See [comparison data](evidence/ubuntu-touch/comparison).
+
+In separate local trials, removing unused Xvfb GLX loading reduced the
+number of unique 4 KiB blocks read before the desktop from 110,894
+(433.2 MiB) to 62,252 (243.2 MiB). The final disk had 59,012 such blocks
+(230.5 MiB) in a local trial. The deployed Mac test requested about 145 MiB
+of distinct compressed disk chunks to the dock. Chunk response counters
+include cache hits and are not wire traffic measurements. The guest's
+private-mapping microbenchmark dropped from 243 ms to 191.5 ms on average
+for 16 sparse mappings. Small command startup was little changed. See
+[guest tests](evidence/ubuntu-touch/comparison/sparse.log).

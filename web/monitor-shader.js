@@ -14,8 +14,19 @@ export function monitorShader(source,fragment){
     const glOutput='kilnMonitorColor'
     // Keep extension directives ahead of any non-preprocessor declarations.
     body=body.replace(/\bgl_FragColor\b/g,glOutput)
-    const offset=[...body.matchAll(/^[ \t]*#\s*extension\b[^\n]*/gm)].at(-1)
-    const at=offset?offset.index+offset[0].length:0
+    // Qt wraps optional extensions in #ifdef. Insert the fragment
+    // output outside every such block, even when the extension is absent.
+    let at=0,depth=0,pending=false
+    for(const directive of body.matchAll(/^[ \t]*#\s*(if|ifdef|ifndef|endif|extension)\b[^\n]*/gm)){
+      const kind=directive[1]
+      if(kind==='extension')pending=true
+      else if(kind==='endif')depth--
+      else depth++
+      if(pending && depth===0){
+        at=directive.index+directive[0].length
+        pending=false
+      }
+    }
     body=body.slice(0,at)+'\nout highp vec4 '+glOutput+';\n'+body.slice(at)
   }
   return '#version 300 es\n'+body

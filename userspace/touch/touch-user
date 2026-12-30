@@ -1,0 +1,43 @@
+#!/bin/sh
+set -eu
+cd "$HOME"
+unset LD_LIBRARY_PATH LIBGL_ALWAYS_SOFTWARE GALLIUM_DRIVER QT_QUICK_BACKEND VK_DRIVER_FILES VK_ICD_FILENAMES
+export DISPLAY=:0 XDG_RUNTIME_DIR=/run/user/1000 XDG_CURRENT_DESKTOP=Lomiri XDG_SESSION_DESKTOP=lomiri
+export DBUS_SESSION_BUS_ADDRESS=unix:path=$XDG_RUNTIME_DIR/bus WAYLAND_DISPLAY=wayland-0
+export DEVICEINFO_DEVICE_NAME=kiln DEVICEINFO_DEVICE_PATH=/etc/deviceinfo/devices
+export GRID_UNIT_PX=8 NATIVE_ORIENTATION=Portrait QT_WAYLAND_FORCE_DPI=96 QT_AUTO_SCREEN_SCALE_FACTOR=0
+export LOMIRI_RUNNING_IN_VM=1 UITK_ICON_THEME=suru QML_NO_TOUCH_COMPRESSION=1
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1 QSG_RENDER_LOOP=basic QSG_INFO=1
+export LP_NUM_THREADS=1 KILN_PRIVATE_FILE_MAP=1
+if [ ! -S "$XDG_RUNTIME_DIR/bus" ]; then
+    dbus-daemon --config-file=/usr/share/dbus-1/kiln.conf --address="$DBUS_SESSION_BUS_ADDRESS" --fork --nopidfile
+fi
+export KILN_CACHE_MIB=32 KILN_JIT_CACHE=desktop
+case "${1:-}" in
+    shell)
+        export XDG_SESSION_TYPE=wayland QT_QPA_PLATFORM=mirserver KILN_CACHE_MIB=64
+        export MIR_SERVER_CONSOLE_PROVIDER=none MIR_SERVER_X11_OUTPUT=360x720
+        if [ "${KILN_TOUCH_SOFTWARE:-0}" = 1 ]; then
+            export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe
+        else
+            export LD_LIBRARY_PATH=/opt/kiln-mir LD_PRELOAD=/opt/kiln-mir/frame-map.so
+        fi
+        exec /usr/bin/lomiri --mode=full-shell ;;
+    calculator) set -- /usr/bin/lomiri-calculator-app ;;
+    files) set -- /usr/bin/lomiri-filemanager-app ;;
+    terminal) set -- /usr/bin/lomiri-terminal-app ;;
+    settings) set -- /usr/bin/lomiri-system-settings ;;
+    *) exit 64 ;;
+esac
+if [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ]; then
+    export QT_QPA_PLATFORM=wayland XDG_SESSION_TYPE=wayland
+    if [ "${KILN_TOUCH_SOFTWARE:-0}" != 1 ]; then
+        export LD_LIBRARY_PATH=/opt/kiln-mir-app KILN_SEALED_FRAMES=1
+        exec "$@"
+    fi
+else
+    export QT_QPA_PLATFORM=xcb XDG_SESSION_TYPE=x11
+    set -- "$@" -geometry 360x720+0+0
+fi
+export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=softpipe
+exec "$@"

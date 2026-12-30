@@ -14,11 +14,14 @@ static unsigned hand;
 static u32 allocated[MAX_PAGES / 32];
 static unsigned next_word;
 static bool paging;
+static bool private_files;
 
 static bool kernel_io(unsigned operation, void *buffer, u32 offset) {
   return syscall(KILN_PAGES, operation, buffer, offset, 4096) == 0;
 }
 bool start_paging(void) {
+  const char *mode = getenv("KILN_PRIVATE_FILE_MAP");
+  private_files = mode && !strcmp(mode, "1");
   const char *size = getenv("KILN_CACHE_MIB");
   if (size) {
     char *end;
@@ -53,8 +56,9 @@ static void forget(Page *p) {
   if (p->slot) {
     unsigned slot = p->slot - 1;
     // If the kernel cannot drop the page, never issue this slot again.
-    if (!sv48(4,p,0,0,0) && (p->shared ?
-        !syscall(254,7,slot,1,0,0,0) : kernel_io(3, NULL, slot * 4096)))
+    // unmap_pages already returned private file runs to anonymous memory.
+    if ((p->unbound || !sv48(4,p,0,0,0)) && (p->file_private || (p->shared ?
+        !syscall(254,7,slot,1,0,0,0) : kernel_io(3, NULL, slot * 4096))))
       allocated[slot / 32] &= ~(1u << (slot % 32));
   }
 }
@@ -73,6 +77,10 @@ static unsigned reserve(void) {
 static bool fault(Page *p) {
   if (!paging)
     return false;
+  if(p->unbound){
+    if(!bind_slot(p))return false;
+    p->unbound=false;
+  }
   if(!p->slot){
     p->slot=reserve();
     if(!p->slot)return false;

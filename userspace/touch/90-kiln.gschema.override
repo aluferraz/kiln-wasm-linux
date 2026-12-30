@@ -1,0 +1,5 @@
+[com.lomiri.Shell]
+usage-mode='Staged'
+
+[com.lomiri.Shell.Launcher]
+items=['application:///lomiri-filemanager-app.desktop','application:///lomiri-calculator-app.desktop','application:///lomiri-terminal-app.desktop','application:///lomiri-system-settings.desktop']

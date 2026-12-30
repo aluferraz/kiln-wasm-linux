@@ -37,7 +37,9 @@ safe=0
 systemd=0
 for opt in $(cat /proc/cmdline); do
   case "$opt" in
-    kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=ubuntu-iso|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
+    kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=ubuntu-touch|kiln.distro=ubuntu-iso|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
+    kiln.touch=files|kiln.touch=calculator|kiln.touch=terminal|kiln.touch=settings|kiln.touch=shell) export KILN_TOUCH_APP=${opt#*=} ;;
+    kiln.touchgl=0) export KILN_TOUCH_SOFTWARE=1 ;;
     kiln.gdm=1) gdm=1 ;;
     kiln.gnome=1) gnome=1 ;;
     kiln.sessions=1) sessions=1 ;;
@@ -154,7 +156,7 @@ else
     mount -o bind /data /system/data || disk_failed
   fi
   mount -o bind /dev/pts /system/dev/pts || disk_failed
-  if [ "$systemd" = 1 ] || [ "$distro" = ubuntu-iso ]; then
+  if [ "$systemd" = 1 ] || [ "$distro" = ubuntu-iso ] || [ "$distro" = ubuntu-touch ]; then
     mount -t tmpfs tmpfs /system/run || disk_failed || disk_failed
     touch /system/run/busybox
     export SYSTEMD_PROC_CMDLINE="$(cat /proc/cmdline)"
@@ -198,10 +200,12 @@ else
     export PATH=$PATH:/run/commands
   fi
   kiln_mounts /system || disk_failed
-  if [ "$distro" = ubuntu-iso ] || [ "$distro" = ubuntu-gui ] || [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then
+  if [ "$distro" = ubuntu-iso ] || [ "$distro" = ubuntu-gui ] || [ "$distro" = ubuntu-touch ] || [ "$distro" = desktop ] || [ "$distro" = chiaki ]; then
     # Persistent upper layers must not retain X11 locks and Unix sockets.
     mount -t tmpfs -o mode=1777,nosuid,nodev tmpfs /system/tmp || disk_failed
-    if [ "$gnome" = 1 ] && [ "$distro" != desktop ] && [ "$distro" != chiaki ]; then
+    if [ "$distro" = ubuntu-touch ]; then
+      chroot /system /usr/local/bin/touch-session </dev/null >/system/run/desktop.log 2>&1 &
+    elif [ "$gnome" = 1 ] && [ "$distro" != desktop ] && [ "$distro" != chiaki ]; then
       mkdir -p /system/run/kiln-gnome || disk_failed
       mount -o bind /opt/gnome /system/run/kiln-gnome || disk_failed
       export XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0

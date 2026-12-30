@@ -912,6 +912,58 @@
       ],
       "accept": "GDM through verified Ubuntu GNOME in <30s and both Files cycles <2s open, <1s close on Mac and AVD. Reduce peak working set and wake overhead.",
       "verified": "Mac persistent 343.867s, temporary 204.362s. AVD observed second frame at 253.305s. Both platforms missed all latency gates."
+    },
+    {
+      "id": "touch-shell",
+      "owner": "root",
+      "depends": [
+        "task-lanes"
+      ],
+      "status": "done",
+      "accept": "R41 Package a separate ARM64 Lomiri phone UI with a visible dock and working input",
+      "verified": "Both tailnet tests captured all four dock icons and wallpaper."
+    },
+    {
+      "id": "touch-launcher",
+      "owner": "lomiri_research",
+      "depends": [
+        "touch-shell"
+      ],
+      "status": "done",
+      "accept": "R42 Launch installed software through the Lomiri dock",
+      "verified": "POSIX job manager integrated. Tested real Calculator launch and arithmetic in Kiln."
+    },
+    {
+      "id": "touch-gpu",
+      "owner": "lomiri_gpu",
+      "depends": [
+        "touch-shell"
+      ],
+      "status": "done",
+      "accept": "R42 Hardware WebGL for Mir and its Qt Wayland client",
+      "verified": "Verified two GPU contexts, draw counts and visible app pixels on both platforms."
+    },
+    {
+      "id": "lazy-mapping",
+      "owner": "lomiri_perf",
+      "depends": [
+        "task-lanes"
+      ],
+      "status": "done",
+      "accept": "R43 Defer immutable private file reads with Linux COW",
+      "verified": "Focused Debian and sparse memory tests passed in both modes."
+    },
+    {
+      "id": "touch-timing",
+      "owner": "root",
+      "depends": [
+        "touch-launcher",
+        "touch-gpu",
+        "lazy-mapping"
+      ],
+      "status": "partial",
+      "accept": "R43 Improve startup and measure GPU input response. Reach a usable screen within 30 seconds.",
+      "verified": "Mac 41.99s and Android AVD 95.71s. Cold app launch and physical-device behavior remain open."
     }
   ]
 }

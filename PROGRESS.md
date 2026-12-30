@@ -128,3 +128,20 @@ second frame was observed at 253.3 s. All three latency gates failed.
 The browser stayed at six Kiln workers. WebGPU compute and scanout
 were separately verified on Apple Metal. The last status-label change
 keeps the WebGL renderer visible when an independent WebGPU probe fails.
+
+## Lomiri and Qt mobile
+
+Deployed the independent Ubuntu Touch profile at /?distro=ubuntu-touch.
+The full browser tests showed the wallpaper and four Suru dock icons, opened
+Calculator via the guest launcher and entered 7 + 2 = 9 on Mac and AVD.
+File Manager showed Documents, Downloads and Pictures on the AVD in the
+preceding trial. The image provides a dedicated persistent overlay.
+Rebuilding, measurement methodology and renderer limits are documented
+under userspace/touch, graphics and BENCHMARK_RESULTS.md.
+
+An initial software Qt client failed before painting. A standalone POSIX
+job manager and separate hardware EGL driver for Wayland now support the
+normal launch path. A prior Android graphics crash at first presentation
+prompted a WebGL readback path. The user sees genuine guest pixels in
+either case. The deployment check confirmed the served kernel and init
+match the build. The existing Ubuntu ISO save and reload test also passed.

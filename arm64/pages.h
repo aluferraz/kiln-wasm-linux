@@ -19,5 +19,6 @@ bool copyout(u64 dst, const void *src, size_t n);
 char *readpath(char *dst, u64 src);
 
 int shared_pages(u64,u64,unsigned,int,u64);
+bool private_file_pages(u64,u64,unsigned,int,u64);
 
 u32 code_version(u64 addr);

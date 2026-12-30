@@ -7,6 +7,7 @@
  */
 #include <linux/file.h>
 #include <linux/fs.h>
+#include <linux/magic.h>
 #include <linux/mm.h>
 #include <linux/mman.h>
 #include <linux/mutex.h>
@@ -77,8 +78,10 @@ static int rebind(unsigned int op, unsigned int first, unsigned int count,
 	if (!count || first >= RAM_BYTES/PAGE_SIZE || count > RAM_BYTES/PAGE_SIZE-first)
 		return -EINVAL;
 	addr = PHYSICAL + first * PAGE_SIZE;
-	if (op == 6) {
-		flags |= MAP_SHARED;
+	if (op == 6 || op == 9) {
+		if (op == 9 && (fd < 0 || !current->mm->context.kiln_translator))
+			return -EOPNOTSUPP;
+		flags |= op == 6 ? MAP_SHARED : MAP_PRIVATE;
 		if (fd >= 0) {
 			file = fget(fd);
 			if (!file)
@@ -86,6 +89,22 @@ static int rebind(unsigned int op, unsigned int first, unsigned int count,
 			if (!S_ISREG(file_inode(file)->i_mode)) {
 				fput(file);
 				return -ENODEV;
+			}
+			if (op == 9) {
+				/* A cached private page must remain valid after close.
+				 * Only immutable distro data (also via overlayfs) qualifies.
+				 * Actual ARM permissions are checked by the Sv48 PTE.
+				 * The backing VMA permits Linux COW, never host execution. */
+				struct inode *data = d_real_inode(file->f_path.dentry);
+				if (!data || !S_ISREG(data->i_mode) ||
+				    (data->i_sb->s_magic != EROFS_SUPER_MAGIC_V1 &&
+				     data->i_sb->s_magic != SQUASHFS_MAGIC) ||
+				    !(file->f_mode & FMODE_READ) || (file->f_mode & FMODE_WRITE) ||
+				    (u64)pgoff + count > DIV_ROUND_UP_ULL(i_size_read(data), PAGE_SIZE)) {
+					fput(file);
+					return -EOPNOTSUPP;
+				}
+				prot = PROT_READ | PROT_WRITE;
 			}
 		} else {
 			flags |= MAP_ANONYMOUS;
@@ -118,7 +137,7 @@ SYSCALL_DEFINE6(kiln_sv48, unsigned int, op, unsigned int, low, unsigned int, hi
 		        MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE|MAP_FIXED_NOREPLACE,0);
 		return IS_ERR_VALUE(addr) ? (long)addr : 0;
 	}
-	if (op == 6 || op == 7)
+	if (op == 6 || op == 7 || op == 9)
 		return rebind(op,low,high,(int)value,arg,len);
 	if (op > 8 || (va >> 48) || !PAGE_ALIGNED(va))
 		return -EINVAL;

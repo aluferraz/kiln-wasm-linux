@@ -124,3 +124,35 @@ The surfaceless client accumulates up to 16 fixed-size state and draw requests. 
 The scope is a single active native window up to 1920 × 1080. Context handles in a process share one browser GL state. There is no GLX, independent multi-context state or general EGL conformance. WebGL 2 has no clamp-to-border, so the driver approximates that edge mode with clamp-to-edge. Test other GTK applications independently.
 
 `node web/gtk.test.mjs` runs real ARM64 Nautilus and a compositor in a disposable network-isolated Ubuntu container and exercises the browser WebGL renderer via a private test stream. Build its compiler image as described in userspace/gnome/README.md. The test measures real GL draws and nonuniform pixel output. The production path has no WebSocket or Docker runtime dependency and uses vsock inside the browser. Run `node userspace/gnome/files.mjs` against the deployed application to check the full path.
+
+## Lomiri and Qt 5
+
+With the GL and Wayland headers prepared and the ARM64 `kiln-touch:base`
+image available, run these commands from the repository root.
+
+```sh
+bash graphics/mir-build.sh
+bash graphics/mir-app-build.sh
+node web/mir.test.mjs
+KILN_TEST_CALCULATOR=1 KILN_MIR_BACKEND=webgl node web/mir.test.mjs
+```
+
+The first library serves Mir's X11 platform at 360 × 720. Xvfb provides
+the native XID and input. EGL swaps publish the browser WebGL 2 canvas
+directly. The second library serves individual Qt 5 Wayland applications.
+It presents a shared-memory buffer that Mir reads as BGRA. The return trip
+involves pixel readback. Keep the shell and client library paths separate.
+Use `QSG_RENDER_LOOP=basic` and one native window per process. EGL handles
+in a process share one GL state. The driver supports Qt's packed
+depth-stencil, staged non-indexed client arrays, and pre-upload red/blue
+texture swizzles. It lacks compressed texture formats, arbitrary sampler
+swizzles, indexed client arrays and GLX.
+
+The native test uses the real distribution shell in an offline ARM64
+container and renders in local Chrome. Its two private Unix sockets and
+loopback test bridge replace the VM's vsock transport. It checks hardware
+adapter identification, draws, output color variation and a visible
+Calculator region. Captures are written under `build/touch/test-egl`.
+Omitting `KILN_MIR_BACKEND=webgl` tests the client with Mesa softpipe while
+retaining accelerated shell presentation. Neither route measures the Wasm
+kernel, ARM64 JIT or user input.

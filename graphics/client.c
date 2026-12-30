@@ -12,14 +12,35 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#if defined(KILN_MIR_X11) || defined(KILN_MIR_APP)
+#define KILN_QT5
+#endif
+#ifdef KILN_MIR_X11
+#include <pthread.h>
+#include <stdio.h>
+#include <sys/un.h>
+#define LOCAL _Thread_local
+static pthread_mutex_t stream_lock=PTHREAD_MUTEX_INITIALIZER;
+static void unlock(pthread_mutex_t **m){pthread_mutex_unlock(*m);}
+#define GUARD(lock) pthread_mutex_t *guard __attribute__((cleanup(unlock))) = &(lock); pthread_mutex_lock(guard)
+#define TRACE(...) do {if (getenv("KILN_MIR_TRACE")) fprintf(stderr, __VA_ARGS__);} while (0)
+#else
+#define LOCAL
+#endif
+
 #define LIMIT (8u * 1024 * 1024)
 #define ARGS(...) ((uint32_t[10]){__VA_ARGS__})
-static int fd = -1, current, surface, context, initialized;
-static int surfaceless, no_config;
+static int fd = -1, surface, initialized;
+static LOCAL int current;
+#ifndef KILN_MIR_X11
+static int no_config, context;
 static EGLenum client_api;
-static GLenum error;
-static EGLint last = EGL_SUCCESS, width, height, api = EGL_OPENGL_ES_API;
-static int pack = 4, unpack = 4;
+#endif
+static LOCAL int surfaceless;
+static LOCAL GLenum error;
+static LOCAL EGLint last = EGL_SUCCESS, api = EGL_OPENGL_ES_API;
+static EGLint width, height;
+static LOCAL int pack = 4, unpack = 4;
 static uint32_t bits(float f) {
   uint32_t u;
   memcpy(&u, &f, 4);
@@ -79,6 +100,9 @@ lost:
 }
 static uint32_t rpc(uint32_t method, const uint32_t *args, const void *data, size_t n, void *output,
                     size_t cap, size_t *received) {
+#ifdef KILN_MIR_X11
+  GUARD(stream_lock);
+#endif
   if (received)
     *received = 0;
   if (fd < 0 || !current) {
@@ -135,7 +159,37 @@ static void remove_names(GLsizei n, const GLuint *o, uint32_t op) {
     if (o[i])
       call(op, ARGS(o[i]), NULL, 0);
 }
+#ifdef KILN_QT5
+// Never truncate an AArch64 client-side array pointer into a WebGL offset.
+#ifdef KILN_MIR_APP
+#define glBindTexture kiln_bind_texture
+#define glDeleteTextures kiln_delete_textures
+#define glActiveTexture kiln_active_texture
+#endif
+#define glVertexAttribPointer kiln_attrib_offset
+#define glDrawElements kiln_index_offset
+#define glDrawArrays kiln_draw_arrays
+#define glBindBuffer kiln_bind_buffer
+#define glEnableVertexAttribArray kiln_enable_attrib
+#define glDisableVertexAttribArray kiln_disable_attrib
+#define glTexParameteri kiln_texture_param
+#endif
 #include "stubs.h"
+#ifdef KILN_QT5
+#ifdef KILN_MIR_APP
+#undef glBindTexture
+#undef glDeleteTextures
+#undef glActiveTexture
+#endif
+#undef glVertexAttribPointer
+#undef glDrawElements
+#undef glDrawArrays
+#undef glBindBuffer
+#undef glEnableVertexAttribArray
+#undef glDisableVertexAttribArray
+#undef glTexParameteri
+#include "mir-gles.inc"
+#endif
 GLenum glGetError(void) {
   if (error) {
     GLenum e = error;
@@ -200,6 +254,9 @@ void glGetShaderSource(GLuint id, GLsizei cap, GLsizei *n, char *p) {
   get_text(M_getShaderSource, id, cap, n, p);
 }
 const GLubyte *glGetString(GLenum name) {
+#ifdef KILN_QT5
+  if(name==GL_EXTENSIONS && current)return (const GLubyte *)"GL_OES_packed_depth_stencil";
+#endif
   static char strings[5][512];
   int i = name == GL_SHADING_LANGUAGE_VERSION ? 4 : (int)(name - GL_VENDOR);
   if (i < 0 || i >= 5) {
@@ -218,7 +275,15 @@ static size_t query(int op, const uint32_t *a, void *out) {
   }
   return n / 4;
 }
-void glGetIntegerv(GLenum p, GLint *v) { if(p==GL_NUM_EXTENSIONS){*v=0;return;} query(M_getParameter, ARGS(p), v); }
+void glGetIntegerv(GLenum p, GLint *v) {
+#ifdef KILN_QT5
+  // WebGL has no program-binary import/export. Qt probes the number
+  // before deciding whether to use its persistent shader cache.
+  if (p==GL_NUM_PROGRAM_BINARY_FORMATS){*v=0;return;}
+#endif
+  if(p==GL_NUM_EXTENSIONS){*v=0;return;}
+  query(M_getParameter, ARGS(p), v);
+}
 void glGetFloatv(GLenum p, GLfloat *v) { query(M_getFloat, ARGS(p), v); }
 void glGetBooleanv(GLenum p, GLboolean *v) {
   int t[16];
@@ -306,12 +371,20 @@ void glPixelStorei(GLenum p, GLint value) {
   call(M_pixelStorei, ARGS(p, value), NULL, 0);
 }
 static size_t image_size(int w, int h, GLenum format, GLenum type, int align) {
+#ifdef KILN_MIR_X11
+  // QtMir provides wl_shm windows in BGRA byte order. Preserve those
+  // bytes on the wire so the browser can swizzle outside the ARM64 guest.
+  if(format==0x80e1)format=GL_RGBA;
+#endif
   int channels = format == GL_RGBA                                                  ? 4
                  : format == GL_RGB                                                 ? 3
                  : format == GL_RG || format == GL_LUMINANCE_ALPHA                  ? 2
                  : format == GL_RED || format == GL_ALPHA || format == GL_LUMINANCE ? 1
                                                                                     : 0;
   if (w < 0 || h < 0 || w > 4096 || h > 4096 || !channels || type != GL_UNSIGNED_BYTE) {
+#ifdef KILN_MIR_X11
+    TRACE("Mir EGL: unsupported image %d x %d format %x type %x\n",w,h,format,type);
+#endif
     error = GL_INVALID_VALUE;
     return LIMIT + 1;
   }
@@ -320,13 +393,19 @@ static size_t image_size(int w, int h, GLenum format, GLenum type, int align) {
 }
 void glTexImage2D(GLenum t, GLint level, GLint internal, GLsizei w, GLsizei h, GLint border,
                   GLenum fmt, GLenum type, const void *p) {
-  call(M_texImage2D, ARGS(t, level, internal, w, h, border, fmt, type), p,
-       p ? image_size(w, h, fmt, type, unpack) : 0);
+  size_t size = p ? image_size(w, h, fmt, type, unpack) : 0;
+#ifdef KILN_MIR_APP
+  if(mir_upload(M_texImage2D,ARGS(t,level,internal,w,h,border,fmt,type),p,size))return;
+#endif
+  call(M_texImage2D, ARGS(t, level, internal, w, h, border, fmt, type), p,size);
 }
 void glTexSubImage2D(GLenum t, GLint level, GLint x, GLint y, GLsizei w, GLsizei h, GLenum fmt,
                      GLenum type, const void *p) {
-  call(M_texSubImage2D, ARGS(t, level, x, y, w, h, fmt, type), p,
-       image_size(w, h, fmt, type, unpack));
+  size_t size = image_size(w, h, fmt, type, unpack);
+#ifdef KILN_MIR_APP
+  if(mir_upload(M_texSubImage2D,ARGS(t,level,x,y,w,h,fmt,type),p,size))return;
+#endif
+  call(M_texSubImage2D, ARGS(t, level, x, y, w, h, fmt, type), p,size);
 }
 void glReadPixels(GLint x, GLint y, GLsizei w, GLsizei h, GLenum fmt, GLenum type, void *p) {
   size_t n = image_size(w, h, fmt, type, pack);
@@ -347,6 +426,8 @@ void glDepthRange(double n, double f) { glDepthRangef(n, f); }
 
 #ifdef KILN_WAYLAND
 #include "wayland.inc"
+#elif defined(KILN_MIR_X11)
+#include "gl-sync.inc"
 #else
 #define TRACE(...) ((void)0)
 #endif
@@ -371,6 +452,9 @@ EGLint eglGetError(void) {
   last = EGL_SUCCESS;
   return e;
 }
+#ifdef KILN_MIR_X11
+#include "mir-x11.inc"
+#else
 EGLDisplay eglGetDisplay(EGLNativeDisplayType native) {
 #ifdef KILN_WAYLAND
   wl_display=(void*)native;
@@ -781,15 +865,36 @@ EGLBoolean eglReleaseThread(void) {
   current = 0;
   return EGL_TRUE;
 }
+#endif
+#ifdef KILN_MIR_APP
+// QtWayland 5 links the core EGL 1.5 entry points. Accept its standard
+// empty attribute lists. EGLAttrib is pointer-sized on this ABI.
+EGLDisplay eglGetPlatformDisplay(EGLenum platform,void *native,const EGLAttrib *attrs) {
+  if(attrs && attrs[0]!=EGL_NONE){fail(EGL_BAD_ATTRIBUTE);return EGL_NO_DISPLAY;}
+  return eglGetPlatformDisplayEXT(platform,native,NULL);
+}
+EGLSurface eglCreatePlatformWindowSurface(EGLDisplay d,EGLConfig config,void *native,const EGLAttrib *attrs) {
+  if(attrs && attrs[0]!=EGL_NONE){fail(EGL_BAD_ATTRIBUTE);return EGL_NO_SURFACE;}
+  return eglCreateWindowSurface(d,config,native,NULL);
+}
+#endif
 __eglMustCastToProperFunctionPointerType eglGetProcAddress(const char *name) {
 #define PROC(fn)                                                                                   \
   if (!strcmp(name, #fn))                                                                          \
     return (__eglMustCastToProperFunctionPointerType)fn;
-#ifdef KILN_WAYLAND
+#if defined(KILN_WAYLAND) || defined(KILN_MIR_X11)
   PROC(glFenceSync) PROC(glDeleteSync) PROC(glClientWaitSync) PROC(glWaitSync)
+#endif
+#ifdef KILN_WAYLAND
   PROC(eglQueryDisplayAttribEXT)
   PROC(eglQueryDeviceStringEXT)
   PROC(eglQueryDeviceAttribEXT)
+#endif
+#ifdef KILN_MIR_APP
+  PROC(eglCreatePlatformWindowSurface) PROC(eglGetPlatformDisplay)
+#endif
+#ifdef KILN_QT5
+  PROC(glCompressedTexImage2D) PROC(glCompressedTexSubImage2D)
 #endif
 #include "procs.h"
   TRACE("missing %s\n",name);

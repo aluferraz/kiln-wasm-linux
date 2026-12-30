@@ -1,3 +1,4 @@
+import {launchTouchApp,touchApps,touchApp,touchMonitor,touchProgress} from './touch.js'
 import {gdmProgress} from './gdm-progress.js'
 import {windowGPU} from './window-gpu.js'
 import {ubuntuDisplay} from './ubuntu-display.js'
@@ -138,7 +139,7 @@ el('#profile').value=profile
 let requestedCPUs=params.get('cpus'),cpus
 function selectCPUs(){
   cpus=cpuCount(requestedCPUs,navigator.hardwareConcurrency,profile)
-  el('#cpus').title='Auto uses half of '+(navigator.hardwareConcurrency||'unknown')+' available logical processors, up to '+(profile==='ubuntu-iso'?2:8)
+  el('#cpus').title='Auto uses half of '+(navigator.hardwareConcurrency||'unknown')+' available logical processors, up to '+(['ubuntu-iso','ubuntu-touch'].includes(profile)?2:8)
   el('#cpus').value=String(cpus)
 }
 selectCPUs()
@@ -222,6 +223,10 @@ function release(){
   endLaunch();showQt.hidden=true
   closeUbuntu?.();closeUbuntu=null
   ubuntuSurface=null
+  const phone=el('#touchOutput')
+  phone.hidden=true
+  for(const name of ['draws','frames','renderer','appRenderer','appDraws'])delete phone.dataset[name]
+  delete el('#ubuntuCPU').dataset.frames
   el('#gnomeOutput').hidden=true
   delete el('#gnomeOutput').dataset.windowFrame
   delete el('#gnomeOutput').dataset.files
@@ -341,7 +346,8 @@ async function run(action) {
     busy = false
     controls()
     diskLabel.textContent = diskDefault
-    tabs.focus()
+    // Focusing xterm opens the soft keyboard over the phone during boot.
+    if(profile!=='ubuntu-touch'||!machine)tabs.focus()
   }
 }
 async function stop() {
@@ -351,6 +357,9 @@ async function stop() {
 }
 async function boot() {
   const fromISO=profile==='ubuntu-iso'
+  const touch=profile==='ubuntu-touch'
+  const app=touchApp(params.get('app'))
+  document.body.toggleAttribute('data-touch',touch)
   if(fromISO && !isoFile){
     isoFile=params.get('media')==='local'?await chooseISO():true
     if(!isoFile){status('Stopped');return}
@@ -362,7 +371,7 @@ async function boot() {
   el('#networkNote').hidden=!(standalone && !direct && profile==='chiaki' && network==='offline')
   status('Booting')
   el('#qtSource').hidden=profile!=='chiaki'
-  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-gui':'Ubuntu 26.10 · Desktop','ubuntu-iso':'Ubuntu 26.10 · GNOME',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
+  el('#system').textContent = 'Linux 7.1.5 · ' + ({base:'Lowland',dev:'Lowland Dev',alpine:'Alpine 3.24',toolbox:'Alpine 3.24 · Tools',debian:'Debian 13',ubuntu:'Ubuntu 26.10','ubuntu-touch':'Ubuntu 26.10 · Lomiri','ubuntu-gui':'Ubuntu 26.10 · Desktop','ubuntu-iso':'Ubuntu 26.10 · GNOME',chiaki:'Chiaki-ng · Qt Quick',desktop:'Debian X11'})[profile]
   el('time').textContent = '00:00:00'
   el('#memory').textContent = ''
   terminal.reset()
@@ -377,6 +386,39 @@ async function boot() {
     launch.querySelector('strong').textContent='Starting Ubuntu Desktop'
     detail.textContent=fromISO?'Loading Ubuntu Desktop and starting Wayland…':'Loading the Linux image and starting X11…'
     launch.hidden=false
+  }
+  const touchUpdate=touch?touchProgress(stage=>{
+    if(menuReady && stage!=='error')return
+    if(stage==='error')launch.hidden=false
+    detail.textContent=({
+      display:'Opening the portrait display…',session:'Starting the session bus…',
+      shell:'Lomiri is starting. Waiting for the first frame…',
+      app:'Loading '+touchApps.get(app)+'…',
+      error:'The guest could not start the display. Choose Apps → Touch log for details.'
+    })[stage]
+    if(stage==='error')status('Display error')
+  }):null
+  if(touch){
+    launch.hidden=false
+    launch.querySelector('strong').textContent='Ubuntu Touch · '+touchApps.get(app)
+    detail.textContent='Loading the ARM64 image…'
+    showQt.textContent='Show '+touchApps.get(app)
+    el('#gpuStatus').textContent='Waiting for GPU'
+  }
+  function showTouch(surface,graphics){
+    if(menuReady&&ubuntuSurface===surface)return
+    if(ubuntuSurface)ubuntuSurface.hidden=true
+    ubuntuSurface=surface
+    menuReady=true
+    endLaunch()
+    surface.hidden=false
+    el('#gpuOutput').hidden=true
+    el('#scene').textContent=touchApps.get(app)+' · Ubuntu'
+    el('#gpuStatus').textContent=graphics
+    el('#gpuStatus').title=surface.dataset.renderer||graphics
+    status('Running')
+    preview.hidden=false
+    surface.focus()
   }
   if(profile==='chiaki'){
     launch.querySelector('strong').textContent='Opening Chiaki-ng'
@@ -395,7 +437,14 @@ async function boot() {
     detail.textContent=message
   }):null
   if(gdm)el('#gpuStatus').textContent='Waiting for GPU'
-  const monitor=gnome?{
+  const monitor=touch?touchMonitor(el('#touchOutput'),showTouch,(kind,value)=>{
+    if(kind==='context'){
+      monitor.glState='active'
+      el('#gpuStatus').textContent='WebGL 2 · Qt'
+      el('#gpuStatus').title=value
+    }
+    console.info('Lomiri',kind,value)
+  }):gnome?{
     canvas:el('#gnomeOutput'),
     event(type,data){
       globalThis.__kilnTrace?.('graphics-'+type.replaceAll(' ','-'),typeof data==='object'?data:{value:String(data).slice(0,150)})
@@ -478,6 +527,13 @@ async function boot() {
       }finally{delete monitor.canvas.dataset.input;detach()}
     })
     closeDesktop=()=>input.close()
+  }else if(touch){
+    const cpu=el('#ubuntuCPU')
+    closeUbuntu=ubuntuDisplay(graphics.device,cpu,()=>{
+      cpu.dataset.frames=String(1+Number(cpu.dataset.frames||0))
+      showTouch(cpu,'X11 · Software')
+    },error=>terminal.writeln('Touch display: '+error.message))
+    closeDesktop=desktopInput(graphics.device,el('#touchOutput'),cpu)
   }else if(profile==='ubuntu-gui'){
     const compositor=windowGPU(graphics.device,el('#ubuntuOutput'),ubuntuFrame,e=>{
       terminal.writeln('Window GPU unavailable: '+e.message)
@@ -507,12 +563,12 @@ async function boot() {
   const systemd=profile==='ubuntu'&&el('#systemd').checked
   const vm = await createKernel({
     plugins:[graphics.device,graphics.display,...tabs.boot(),...io.plugins,camera.plugin],
-    args:['kiln.tabs=9','kiln.hardware=1',...(gdm?['kiln.gdm=1']:[]),...(compact?['kiln.compact=1']:[]),...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
-    memoryMiB:params.has('mem')?Number(params.get('mem')):fromISO?3072:['ubuntu-gui','chiaki'].includes(profile)?2048:undefined,
+    args:['kiln.tabs=9','kiln.hardware=1',...(touch?['kiln.touch='+app]:[]),...(touch&&params.get('gl')==='0'?['kiln.touchgl=0']:[]),...(gdm?['kiln.gdm=1']:[]),...(compact?['kiln.compact=1']:[]),...(gnome&&!fromISO?['kiln.gnome=1']:[])],vsock:graphics.device,safe:el('#safe').checked,systemd,
+    memoryMiB:params.has('mem')?Number(params.get('mem')):fromISO?3072:['ubuntu-gui','ubuntu-touch','chiaki'].includes(profile)?2048:undefined,
     storage:params.get('data')==='0'?false:'persistent', profile, cpus,
     ubuntuISO:fromISO?isoFile:undefined,
     onDownload: ({received,loaded})=>{
-      if((fromISO||['ubuntu-gui','chiaki'].includes(profile))&&!machine&&!launch.hidden)
+      if((fromISO||['ubuntu-gui','ubuntu-touch','chiaki'].includes(profile))&&!machine&&!launch.hidden)
         detail.textContent='Loading Linux · '+(received/1048576).toFixed(1)+' MiB in '+loaded+' chunks'
     },
     network: network==='direct'?{consoleIP}:network === 'wisp' ? { wisp } : network === 'internet' || (network === 'packages' && 'packages'),
@@ -520,7 +576,7 @@ async function boot() {
       network=el('#network').value='offline'
       terminal.writeln('Internet transport unavailable. Starting offline.')
     },
-    onOutput: data => {terminal.write(data);progress?.output(data)},
+    onOutput: data => {terminal.write(data);progress?.output(data);touchUpdate?.(data)},
   })
   terminal.write('\x1b[0m')
   machine = vm
@@ -537,6 +593,7 @@ async function boot() {
   if(systemd||gdm)terminal.writeln('Ubuntu systemd is starting. The local shell will appear when ready.')
   if(!systemd&&!gdm)await vm.write('uname -srmo; id\r')
   status(profile==='chiaki' && !menuReady?'Starting Qt':'Running')
+  if(touch&&!menuReady)status('Starting Qt')
   if(profile==='chiaki')watchLaunch(vm)
   if((profile==='ubuntu-gui'||fromISO)&&!menuReady){
     if(gnome&&!gdm&&!globalThis.__kilnBenchmark)watchGnome(vm)
@@ -661,6 +718,23 @@ function launcher(){
     const apps=[['Terminal','kiln-terminal'],['Files','xfe /home/ubuntu'],['Text editor','xfwrite'],['Clock','xclock'],['Calculator','xcalc']]
     programs.unshift(...apps.map(([label,cmd])=>[label,'runuser -u ubuntu -- env -u LD_LIBRARY_PATH '+cmd+' &',null,true]))
   }
+  if(profile==='ubuntu-touch'){
+    const phoneApps=[...touchApps].slice(1).map(([key,title])=>[title,'Open in Lomiri',null,async()=>{
+      const vm=machine
+      if(menuReady&&preview.hidden)showQt.click()
+      try{
+        await launchTouchApp(vm,key)
+        if(machine===vm)desktopCanvas().focus()
+      }catch(error){
+        if(machine!==vm)return
+        if(!preview.hidden)el('#hidePreview').click()
+        terminal.writeln('Ubuntu Touch: '+error.message)
+      }
+    }])
+    programs.unshift(...(touchApp(params.get('app'))==='shell'?phoneApps:[]),
+      ['Touch log','/run/busybox tail -30 /run/desktop.log'],
+      ['App log','/run/busybox tail -20 /run/touch-apps.log'],['Touch processes','/run/busybox ps'])
+  }
   if(profile==='chiaki')programs.unshift(['Chiaki-ng','chiaki-ng --opengl &'],['Stock AppImage','stock-desktop &'],['Chiaki log','tail /run/kiln-x11/chiaki.log'])
   if(['desktop','chiaki'].includes(profile))programs.unshift(['New X terminal','xterm &'],['X clock','xclock &'],['Calculator','xcalc &'])
   if(profile==='base'||profile==='dev')programs.unshift(['JIT and memory self-test','/opt/arm64/mmcheck'],['Lua','lua'])
@@ -676,7 +750,7 @@ function launcher(){
       const label=document.createElement('span'),detail=document.createElement('code')
       label.textContent=title;detail.textContent=cmd
       button.append(label,detail)
-      if(typeof gui==='function'&&!el('#gnomeOutput').dataset.input){
+      if(typeof gui==='function'&&profile!=='ubuntu-touch'&&!el('#gnomeOutput').dataset.input){
         button.dataset.gnomeFiles=''
         button.disabled=true
         detail.textContent='Waiting for Wayland'
@@ -691,7 +765,7 @@ function launcher(){
           tabs.write(cmd+'\r')
           desktopCanvas().focus()
         }else{
-          if((profile==='ubuntu-gui'||profile==='ubuntu-iso') && !preview.hidden)el('#hidePreview').click()
+          if(['ubuntu-gui','ubuntu-iso','ubuntu-touch'].includes(profile) && !preview.hidden)el('#hidePreview').click()
           tabs.write(cmd+'\r')
           tabs.focus()
         }

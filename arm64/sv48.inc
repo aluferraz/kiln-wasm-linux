@@ -10,7 +10,7 @@ static bool bind_slot(Page *p){
   return !sv48(1,p,p->slot-1,p->perm&7,0);
 }
 static bool update_access(Page *p,unsigned prot){
-  return !p->slot || !sv48(5,p,p->slot-1,prot&7,0);
+  return !p->slot || p->unbound || !sv48(5,p,p->slot-1,prot&7,0);
 }
 static bool refresh_shared(Page *p,u64 addr,size_t n,bool store){
   if(!p->shared)return true;

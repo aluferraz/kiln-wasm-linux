@@ -74,3 +74,16 @@ folder contents have not been established. Testing reached the desktop
 with the compact option. Normal desktop performance and physical memory
 consumption still need work. The sampled Android peak during Files was
 6.30 GiB resident. The earlier mapping failure did not recur in that run.
+
+### Lomiri on mobile
+
+The phone UI and Calculator run end to end, but cold boot and app launch
+remain slow. The status bar lacks full phone hardware services, gestures
+are limited to one pointer, and there is no validated telephony, OSK or
+multi-touch path. This image integrates Lomiri on Ubuntu ARM64 under Kiln.
+It is not an official UBports phone installation. No physical Android
+handset was tested. A prior internally LZ4-compressed disk trapped during
+boot, so the delivered disk uses plain EROFS with independently compressed
+HTTP chunks. The normal GPU-backed profile is the tested configuration.
+Direct X11 app boot and forced software graphics are unverified diagnostic
+modes. See graphics/README.md for unsupported GL features.

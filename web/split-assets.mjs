@@ -11,7 +11,7 @@ export async function splitAssets(dir){
   const used=new Set()
   const files=(await readdir(dir)).filter(f=>f.endsWith('.erofs')||f==='dev.cpio'||f.endsWith('.tar.gz'))
   for(const file of files){
-    const partSize=file.endsWith('.erofs')?2097152:8388608
+    const partSize=file==='ubuntu-touch.erofs'?524288:file.endsWith('.erofs')?2097152:8388608
     const fd=await open(join(dir,file),'r')
     const {size}=await fd.stat()
     const parts=new Array(Math.ceil(size/partSize))

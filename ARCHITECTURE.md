@@ -122,3 +122,21 @@ The `lanes` URL option selects 1 through 8 lanes. The default is twice
 the virtual CPU count capped at eight. Zero selects dedicated workers.
 The host adapts the pinned upstream worker and boot code at build time
 in `web/mux-build.mjs`. Rebuild with the matching kernel and runtime.
+
+## Lomiri virtual seat
+
+See [the Touch profile](userspace/touch/README.md). A private X server supplies
+a portrait monitor and XTest events. Mir renders the system UI with its own
+EGL context and WebGL commands over vsock. Separate app contexts present
+Wayland shared-memory buffers for Mir to composite. Both follow the real
+guest's draw operations. A hardware WebGL context with no draw calls never
+counts as a usable desktop. The browser verifies 512 KiB disk parts and
+keeps a bounded LRU of expanded data.
+
+The ARM64 translator's optional KILN_PRIVATE_FILE_MAP path rebinds a
+contiguous backing range through Sv48 operation 9. It is restricted to the
+authorized translator, regular read-only descriptors and immutable EROFS
+or SquashFS data. Linux resolves backing faults and COW. The translator
+still checks guest permissions and generation tags. Unavailable slots,
+mutable files or unsupported layouts use the existing copy path. This
+optimization is enabled for the Touch session only.

@@ -121,7 +121,7 @@ export function analyze(events,cpu){
         for(const k of ['compileMs','moduleMs','packMs','instanceMs','compactMs','bindMs','tableBinds','cacheMisses','cacheHits','evictedBlocks'])inc(jit,k,e[k]||0)
       }
       if(e.name==='vm-operations')for(const [key,v] of Object.entries(e.ops)){
-        const op=['init','map','load','store','unmap','protect','mapShared','unmapShared','commit'][key]||key
+        const op=['init','map','load','store','unmap','protect','mapShared','unmapShared','commit','mapPrivate'][key]||key
         const row=vm[op]??={calls:0,wallMs:0,subpage:0,errors:0}
         row.calls+=v[0];row.wallMs+=v[1]/1000;row.subpage+=v[2];row.errors+=v[3]
       }

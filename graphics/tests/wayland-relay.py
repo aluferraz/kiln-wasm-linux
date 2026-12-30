@@ -1,7 +1,8 @@
 import os,socket,threading,sys
 s=socket.socket(socket.AF_UNIX,socket.SOCK_STREAM)
-s.bind('/tmp/testgl')
-os.chmod('/tmp/testgl',0o666)
+path='/tmp/testgl-app' if sys.argv[1:]==['--app'] else '/tmp/testgl'
+s.bind(path)
+os.chmod(path,0o666)
 s.listen()
 c,_=s.accept()
 def stdin():

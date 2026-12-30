@@ -27,7 +27,7 @@ function glsl(source, desktop) {
 }
 
 export function context(present,monitor) {
-  let monitorCommand,wayland=false,draws=0
+  let monitorCommand,mirSwap,readback=false,wayland=false,draws=0
   let gl,
     desktop,
     serial = 0,
@@ -83,11 +83,13 @@ export function context(present,monitor) {
       if (gl || !width || !height || width > 1920 || height > 1080) return 0
       desktop = mode
       wayland=u[5]===2
-      const virtual=monitor && u[5]===1
+      const mir=u[5]===3
+      if(mir && (!monitor?.touch || width!==monitor.canvas.width || height!==monitor.canvas.height))return 0
+      const virtual=monitor && !monitor.touch && u[5]===1
       const target=virtual ? new OffscreenCanvas(monitor.canvas.width,monitor.canvas.height) : new OffscreenCanvas(width,height)
       gl = target.getContext('webgl2', {
         alpha:wayland,
-        failIfMajorPerformanceCaveat:!!virtual||wayland,
+        failIfMajorPerformanceCaveat:!!virtual||wayland||mir,
         preserveDrawingBuffer: true,
         antialias: false,
         stencil: true,
@@ -99,16 +101,31 @@ export function context(present,monitor) {
         if(/swiftshader|llvmpipe|software/i.test(renderer))return 0
         monitor?.event('GTK context',renderer)
       }
-      if(virtual && !gl)monitor.event('context failed','Hardware WebGL 2 unavailable')
-      if(virtual && gl){
+      if((virtual||mir) && !gl)monitor.event('context failed','Hardware WebGL 2 unavailable')
+      if((virtual||mir) && gl){
         const ext=gl.getExtension('WEBGL_debug_renderer_info')
         const renderer=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER)
         if(/swiftshader|llvmpipe|software/i.test(renderer)){
           monitor.event('context failed',renderer)
           return 0
         }
-        const output=monitor.canvas.getContext('2d',{alpha:false})
-        monitorCommand=virtualMonitor(gl,stats=>{
+        // Some Android GPU processes lose the context while copying an
+        // OffscreenCanvas into a 2D canvas. Present completed WebGL frames
+        // through the bounded readback path there, keeping Qt on the GPU.
+        readback=mir && /Android/i.test(globalThis.navigator?.userAgent||'')
+        const output=monitor.canvas.getContext('2d',{alpha:false,willReadFrequently:readback})
+        if(mir){
+          mirSwap=rgba=>{
+            if(gl.isContextLost()){
+              monitor.event('context failed','Lost the Mir graphics context')
+              return 0
+            }
+            if(rgba)output.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer),width,height),0,0)
+            else output.drawImage(target,0,0)
+            monitor.frame({draws,renderer})
+            return 1
+          }
+        }else monitorCommand=virtualMonitor(gl,stats=>{
           output.drawImage(target,0,0)
           monitor.frame({...stats,renderer})
         })
@@ -118,6 +135,7 @@ export function context(present,monitor) {
     }
     if (!gl) throw Error('Missing context')
     if (method === 'swap') {
+      if(mirSwap&&!readback)return mirSwap()
       const width = gl.drawingBufferWidth,
         height = gl.drawingBufferHeight
       const readStart=globalThis.__kilnTrace?performance.now():0
@@ -142,6 +160,7 @@ export function context(present,monitor) {
         rgba.copyWithin(top, bottom, bottom + stride)
         rgba.set(line, bottom)
       }
+      if(mirSwap)return mirSwap(rgba)
       if(wayland){
         for(let i=0;i<rgba.length;i+=4){
           const red=rgba[i];rgba[i]=rgba[i+2];rgba[i+2]=red
@@ -172,7 +191,7 @@ export function context(present,monitor) {
     if (method === 'shaderSource') {
       if (data.length > 1024 * 1024) throw Error('Shader too large')
       a[1] = glsl(a[1], desktop)
-      if(monitorCommand)a[1]=monitorShader(a[1],gl.getShaderParameter(a[0],gl.SHADER_TYPE)===gl.FRAGMENT_SHADER)
+      if(monitorCommand||mirSwap||(wayland&&monitor?.touch))a[1]=monitorShader(a[1],gl.getShaderParameter(a[0],gl.SHADER_TYPE)===gl.FRAGMENT_SHADER)
     }
     if (method === 'getUniformLocation') {
       const key = u[2] + '-' + a[1]
@@ -208,7 +227,20 @@ export function context(present,monitor) {
       gl.readPixels(...a, out)
       return out
     }
-    if (method === 'texImage2D' || method === 'texSubImage2D') a.push(data.length ? data : null)
+    if (method === 'texImage2D' || method === 'texSubImage2D') {
+      if(mirSwap && a[6]===0x80e1){
+        if(a[7]!==gl.UNSIGNED_BYTE || data.length%4)throw Error('Invalid Mir BGRA pixels')
+        // Mir's Wayland buffers arrive as BGRA bytes. Keep the caller's
+        // input untouched, including shared views used by vsock.
+        const pixels=new Uint8Array(data)
+        for(let i=0;i<pixels.length;i+=4){
+          const b=pixels[i];pixels[i]=pixels[i+2];pixels[i+2]=b
+        }
+        a[6]=gl.RGBA
+        if(method==='texImage2D' && a[2]===0x80e1)a[2]=gl.RGBA
+        a.push(pixels.length?pixels:null)
+      }else a.push(data.length?data:null)
+    }
     if (method === 'texStorage3D' && a[3] * a[4] * a[5] > 4194304) throw Error('Texture too large')
     if (method === 'texStorage2D' && a[3] * a[4] > 4194304) throw Error('Texture too large')
     if (
@@ -228,8 +260,8 @@ export function context(present,monitor) {
     if(wayland && method==="samplerParameteri" && a[2]===0x812d)a[2]=gl.CLAMP_TO_EDGE
     if(method==='waitSync')a.push(-1)
     const result = gl[adapted[method] || method](...a)
-    if(wayland && /^(drawArrays|drawElements|drawRangeElements)/.test(method))draws++
-    if(monitorCommand||wayland){
+    if((wayland||mirSwap) && /^(drawArrays|drawElements|drawRangeElements)/.test(method))draws++
+    if(monitorCommand||wayland||mirSwap){
       monitorCommand?.(method,a)
       if(method==='getParameter'&&a[0]===gl.MAX_TEXTURE_SIZE)monitor?.event('texture limit',result)
       if(method==='compileShader'&&!gl.getShaderParameter(a[0],gl.COMPILE_STATUS))
@@ -269,7 +301,7 @@ export function context(present,monitor) {
           if(methods[request.getUint32(4,true)]==='initialize' && request.getUint32(20,true)===1)
             monitor.event('context failed',exception.message)
         }
-        if(wayland)monitor?.event('GL error',exception.message)
+        if(wayland||mirSwap)monitor?.event('GL error',exception.message)
         error ||= 0x0502
         return 0
       }
@@ -314,7 +346,7 @@ export function listenGL(device, present, monitor) {
         if(trace){
           const h=new Uint32Array(header.buffer,header.byteOffset,12)
           const method=methods[h[1]]
-          if(method==='initialize')client=['pbuffer','mutter','gtk'][h[5]]||'unknown'
+          if(method==='initialize')client=['pbuffer','mutter','gtk','mir'][h[5]]||'unknown'
           const end=performance.now()
           commands++; upload+=48+size; download+=packet.length
           executeMs+=executed-t;sendMs+=end-executed

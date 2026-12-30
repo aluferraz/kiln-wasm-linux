@@ -1,0 +1,57 @@
+FROM kiln-touch:launcher AS launcher
+FROM kiln-touch:base AS distro
+FROM kiln-ubuntu-gui:compiler AS tools
+COPY --from=distro /usr/share/backgrounds/warty-final-lomiri.png /tmp/original.png
+RUN magick /tmp/original.png -resize x720 -strip /tmp/warty-final-lomiri.png
+COPY bridge.c scanout.c frame-map.c /tmp/
+RUN gcc -O2 -Wall -Wextra -Werror -shared -fPIC /tmp/frame-map.c -o /tmp/frame-map.so
+RUN sed -i 's/WIDTH = 800, HEIGHT = 600/WIDTH = 360, HEIGHT = 720/' /tmp/bridge.c && \
+    gcc -O2 -Wall -Wextra -Werror /tmp/bridge.c -o /tmp/kiln-phone-x -lX11 -lXtst -lXdamage && \
+    gcc -O2 -Wall -Wextra -Werror /tmp/scanout.c -o /tmp/kiln-phone-screen -lX11 -lXdamage -lXfixes
+FROM distro AS base-files
+# Size the original wallpaper for this fixed display at build time, keeping
+# its aspect ratio and avoiding a 4096x2304 PNG decode in each guest.
+COPY --from=tools /tmp/warty-final-lomiri.png /usr/share/backgrounds/warty-final-lomiri.png
+# Only this virtual session omits unused phone-line and modem activations.
+# Keep distro services in place for other buses and explicitly run tools.
+RUN mkdir -p /usr/share/kiln/dbus && \
+    for f in /usr/share/dbus-1/services/*.service; do \
+        case "${f##*/}" in \
+          com.lomiri.Telephony*|com.lomiri.HistoryService*|org.freedesktop.Telepathy.*|com.lomiri.connectivity1.service) continue ;; \
+        esac; \
+        ln -s "$f" /usr/share/kiln/dbus/; \
+    done && \
+    sed 's|<standard_session_servicedirs */>|<servicedir>/usr/share/kiln/dbus</servicedir>|' \
+        /usr/share/dbus-1/session.conf >/usr/share/dbus-1/kiln.conf && \
+    grep -q '/usr/share/kiln/dbus' /usr/share/dbus-1/kiln.conf
+COPY --from=tools /tmp/kiln-phone-x /tmp/kiln-phone-screen /usr/local/bin/
+COPY --chmod=755 touch-session touch-user /usr/local/bin/
+COPY kiln.yaml /etc/deviceinfo/devices/
+COPY 90-kiln.gschema.override /usr/share/glib-2.0/schemas/
+# XTest is a real pointer in the nested X server, invisible to udev.
+RUN grep -q 'hasMouse: pointerInputDevices > 0' /usr/share/lomiri/OrientedShell.qml && \
+    cp /usr/share/lomiri/OrientedShell.qml /usr/share/doc/lomiri/OrientedShell.qml.original && \
+    sed -i 's/hasMouse: pointerInputDevices > 0/hasMouse: true/' /usr/share/lomiri/OrientedShell.qml && \
+    echo 'Kiln modified OrientedShell.qml on 2026-12-29 to accept the nested XTest pointer.' >/usr/share/doc/lomiri/Kiln-changes
+RUN glib-compile-schemas --strict /usr/share/glib-2.0/schemas && \
+    mkdir -p /usr/local/share/applications /var/lib/dbus && rm -f /var/lib/dbus/machine-id && \
+    install -d -o ubuntu -g ubuntu /home/ubuntu/.config/lomiri /home/ubuntu/Documents /home/ubuntu/Downloads /home/ubuntu/Pictures && \
+    touch /home/ubuntu/.config/lomiri/wizard-has-run && chown ubuntu:ubuntu /home/ubuntu/.config/lomiri/wizard-has-run && \
+    find /usr/share/fonts /usr/share/lomiri /usr/lib/aarch64-linux-gnu/qt5/qml -exec touch -h -d @1700000000 {} + && \
+    fc-cache -f && gtk-update-icon-cache -f -t /usr/share/icons/suru
+FROM base-files AS warm
+COPY --chmod=755 prewarm /tmp/
+RUN --network=none mkdir -p /run/dbus && dbus-uuidgen --ensure && dbus-daemon --system --fork && \
+    install -d -m700 -o ubuntu -g ubuntu /run/user/1000 && \
+    runuser -u ubuntu -- dbus-run-session -- /tmp/prewarm
+FROM base-files
+COPY --from=warm /tmp/qt-cache.tar /tmp/
+RUN install -d -o ubuntu -g ubuntu /home/ubuntu/.cache && \
+    tar -C /home/ubuntu/.cache -xf /tmp/qt-cache.tar && rm /tmp/qt-cache.tar && \
+    chown -R ubuntu:ubuntu /home/ubuntu/.cache
+COPY egl /opt/kiln-mir
+COPY app-egl /opt/kiln-mir-app
+COPY --from=tools /tmp/frame-map.so /opt/kiln-mir/
+COPY --from=launcher /out/ /
+RUN test -s /usr/lib/aarch64-linux-gnu/liblomiri-app-launch.so.0.0.0 && \
+    test -s /usr/share/doc/liblomiri-app-launch0/kiln/lal.tar.bz2

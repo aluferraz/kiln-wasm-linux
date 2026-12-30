@@ -81,3 +81,9 @@ and [GTK cycles](evidence/ubuntu-iso/lanes/avd-current/files.txt)
 verified in Chromium with a persistent disk and Internet mode on a warm
 reload. The AVD used the compact profile. Files content and physical
 phone usability remain unverified. All timing goals failed.
+
+| Requirement | Verified | Limits |
+|---|---|---|
+| R41 | [Lomiri dock](evidence/ubuntu-touch/android/home.png) and [File Manager directories](evidence/ubuntu-touch/android/files-earlier.png) | The File Manager check used the preceding build. Settings and Terminal were installed but were not exercised end to end. |
+| R42 | Calculator from the dock, accelerated Qt, 7 + 2 = 9 on [Mac](evidence/ubuntu-touch/mac/result.png) and [Android](evidence/ubuntu-touch/android/result.png) | Single-pointer XTest, no physical handset test. |
+| R43 | Sparse immutable file mapping tests and measured boot improvements | Still misses the 30 s startup goal and takes tens of seconds to launch an application. |

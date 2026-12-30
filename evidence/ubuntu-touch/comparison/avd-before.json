@@ -1,0 +1,70 @@
+{
+  "errors": [],
+  "kernel": {
+    "ms": 6085,
+    "requests": 53,
+    "bytes": 9573389,
+    "unique": 53,
+    "uniqueBytes": 9573389
+  },
+  "home": {
+    "ms": 122490,
+    "requests": 996,
+    "bytes": 182175901,
+    "unique": 812,
+    "uniqueBytes": 152456455,
+    "renderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "frames": "11",
+    "draws": "105"
+  },
+  "openMs": 38656,
+  "calculator": {
+    "ms": 162210,
+    "requests": 1045,
+    "bytes": 191183891,
+    "unique": 833,
+    "uniqueBytes": 157028770,
+    "renderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "frames": "61",
+    "draws": "419",
+    "appRenderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "appDraws": "47"
+  },
+  "settled": {
+    "ms": 164251,
+    "requests": 1045,
+    "bytes": 191183891,
+    "unique": 833,
+    "uniqueBytes": 157028770,
+    "renderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "frames": "65",
+    "draws": "435",
+    "appRenderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "appDraws": "81"
+  },
+  "firstTapMs": 234,
+  "key": {
+    "ms": 165221,
+    "requests": 1074,
+    "bytes": 194819815,
+    "unique": 852,
+    "uniqueBytes": 159133475,
+    "renderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "frames": "67",
+    "draws": "443",
+    "appRenderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "appDraws": "81"
+  },
+  "keySettled": {
+    "ms": 167777,
+    "requests": 1083,
+    "bytes": 195653444,
+    "unique": 861,
+    "uniqueBytes": 159967104,
+    "renderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "frames": "71",
+    "draws": "459",
+    "appRenderer": "ANGLE (Google (Apple), Android Emulator OpenGL ES Translator (Apple M3 Max), OpenGL ES 3.0)",
+    "appDraws": "119"
+  }
+}

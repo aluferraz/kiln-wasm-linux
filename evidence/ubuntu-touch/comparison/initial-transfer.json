@@ -1,0 +1,45 @@
+{
+  "errors": [],
+  "kernel": {
+    "ms": 1976,
+    "requests": 145,
+    "bytes": 28109962,
+    "unique": 145,
+    "uniqueBytes": 28109962
+  },
+  "home": {
+    "ms": 68535,
+    "requests": 1441,
+    "bytes": 257434934,
+    "unique": 1220,
+    "uniqueBytes": 222227079,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "9",
+    "draws": "87"
+  },
+  "openMs": 25189,
+  "calculator": {
+    "ms": 93918,
+    "requests": 1492,
+    "bytes": 266224213,
+    "unique": 1240,
+    "uniqueBytes": 226446745,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "1172",
+    "draws": "7092",
+    "appRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "appDraws": "0"
+  },
+  "settled": {
+    "ms": 96087,
+    "requests": 1492,
+    "bytes": 266224213,
+    "unique": 1240,
+    "uniqueBytes": 226446745,
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "frames": "1172",
+    "draws": "7092",
+    "appRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)",
+    "appDraws": "0"
+  }
+}

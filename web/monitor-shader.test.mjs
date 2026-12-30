@@ -5,7 +5,7 @@ const browser=await chromium.launch({channel:'chrome'})
 try{
   const page=await browser.newPage()
   const vertex=monitorShader('#version 100\nattribute vec2 pos; varying vec2 uv; void main(){uv=pos;gl_Position=vec4(pos,0.,1.);}',false)
-  const fragment=monitorShader('precision highp float; varying vec2 uv; uniform int radius; void main(){float sum=0.; for(int i=0;i<radius;i++)sum+=0.25;gl_FragColor=vec4(sum,uv.x,uv.y,1.);}',true)
+  const fragment=monitorShader('#ifdef GL_KILN_UNUSED\n#extension GL_KILN_UNUSED : enable\n#endif\nprecision highp float; varying vec2 uv; uniform int radius; void main(){float sum=0.; for(int i=0;i<radius;i++)sum+=0.25;gl_FragColor=vec4(sum,uv.x,uv.y,1.);}',true)
   assert.equal(monitorShader(fragment,true),fragment)
   const result=await page.evaluate(({vertex,fragment})=>{
     const gl=new OffscreenCanvas(1,1).getContext('webgl2')

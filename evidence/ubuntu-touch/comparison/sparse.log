@@ -1,0 +1,3 @@
+private mapping mode=0, COW, eviction, partial remap, ELF and fallback passed
+private mapping mode=1, COW, eviction, partial remap, ELF and fallback passed
+{"workload":"sparse 27465856 bytes, checksum 3552","sparseMs":{"0":[258,228],"1":[191,192]}}

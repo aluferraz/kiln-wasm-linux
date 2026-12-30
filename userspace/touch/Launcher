@@ -1,0 +1,177 @@
+# Build the archived ARM64 release with its upstream POSIX job manager.
+# The guest has a session bus, but no systemd user manager.
+FROM kiln-ubuntu:26.10 AS launcher
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl bzip2 cmake g++ make pkg-config \
+    gobject-introspection libgirepository1.0-dev libclick-dev \
+    libcurl4-gnutls-dev libdbus-1-dev libglib2.0-dev libjson-glib-dev \
+    liblomiri-api-dev liblttng-ust-dev libproperties-cpp-dev libzeitgeist-2.0-dev \
+ && apt-get clean && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+RUN curl -fsSL --retry 3 https://ports.ubuntu.com/ubuntu-ports/pool/universe/l/lomiri-app-launch/lomiri-app-launch_0.2.0.orig.tar.bz2 -o /tmp/lal.tar.bz2 \
+ && echo '028c0dc3253906fa6267cd1f8452910a4b39c438ad51222fac878e79c368ef86  /tmp/lal.tar.bz2' | sha256sum -c - \
+ && tar xjf /tmp/lal.tar.bz2 --strip-components=1
+# The upstream POSIX backend leaves process queries unimplemented and its
+# fork path invalidates environment pointers and prints process variables.
+# Apply and retain Kiln's complete build recipe with the unmodified sources.
+RUN mkdir -p /out/usr/share/doc/liblomiri-app-launch0/kiln && cp /tmp/lal.tar.bz2 COPYING /out/usr/share/doc/liblomiri-app-launch0/kiln/
+RUN <<'KILN_BUILD'
+set -eu
+cd /src
+doc=/out/usr/share/doc/liblomiri-app-launch0/kiln
+cat >"$doc/configure.py" <<'PATCH'
+# Kiln, 2026-12-29. Changes to lomiri-app-launch 0.2.0 under GPL-3.0-only.
+from pathlib import Path
+h=Path('liblomiri-app-launch/jobs-posix.h')
+s=h.read_text().replace('    std::vector<pid_t> launchedpids;', """
+    struct Child {
+        std::string job, id, instance;
+        std::shared_ptr<GSubprocess> process;
+    };
+    std::map<pid_t, Child> children;
+    std::mutex childrenGuard;
+""")
+h.write_text(s)
+p=h.with_suffix('.cpp')
+s=p.read_text().replace('    // TODO STUB\n    g_debug("POSIX constructor stub called...");','')
+i=s.index("    // From https://stackoverflow")
+j=s.index("        tracepoint(lomiri_app_launch, liblal_start_message_sent",i)
+s=s[:i]+"""
+        // Preserve only the normal client environment. The compositor has
+        // a private EGL loader, which cannot be inherited by Wayland clients.
+        auto launcher = g_subprocess_launcher_new(G_SUBPROCESS_FLAGS_NONE);
+        char *empty[] = {nullptr};
+        g_subprocess_launcher_set_environ(launcher, empty);
+        for (auto const& kv : env)
+            if (!kv.first.empty())
+                g_subprocess_launcher_setenv(launcher, kv.first.c_str(), kv.second.c_str(), TRUE);
+        for (auto name : {"HOME","PATH","USER","LOGNAME","LANG","SHELL","WAYLAND_DISPLAY",
+                          "GRID_UNIT_PX","UITK_ICON_THEME","NATIVE_ORIENTATION","LP_NUM_THREADS",
+                          "KILN_CACHE_MIB","KILN_JIT_CACHE","KILN_PRIVATE_FILE_MAP"})
+            if (auto value = g_getenv(name))
+                g_subprocess_launcher_setenv(launcher, name, value, TRUE);
+        g_subprocess_launcher_setenv(launcher, "QT_QPA_PLATFORM", "wayland", TRUE);
+        g_subprocess_launcher_setenv(launcher, "QT_WAYLAND_DISABLE_WINDOWDECORATION", "1", TRUE);
+        g_subprocess_launcher_unsetenv(launcher, "LD_PRELOAD");
+        g_subprocess_launcher_setenv(launcher, "QSG_RENDER_LOOP", "basic", TRUE);
+        if (g_strcmp0(g_getenv("KILN_TOUCH_SOFTWARE"),"1")==0) {
+            g_subprocess_launcher_unsetenv(launcher, "LD_LIBRARY_PATH");
+            g_subprocess_launcher_setenv(launcher, "LIBGL_ALWAYS_SOFTWARE", "1", TRUE);
+            g_subprocess_launcher_setenv(launcher, "GALLIUM_DRIVER", "softpipe", TRUE);
+        } else {
+            g_subprocess_launcher_setenv(launcher, "KILN_SEALED_FRAMES", "1", TRUE);
+            g_subprocess_launcher_setenv(launcher, "LD_LIBRARY_PATH", "/opt/kiln-mir-app", TRUE);
+        }
+        // A child setup ensures GLib uses fork for this multi-threaded
+        // launcher, avoiding clone-vfork prerequisites in the guest.
+        g_subprocess_launcher_set_child_setup(launcher, [](gpointer){umask(0022);}, nullptr, nullptr);
+        std::vector<const char*> argv;
+        for (auto const& arg : commands) argv.push_back(arg.c_str());
+        argv.push_back(nullptr);
+        GError* err = nullptr;
+        auto child = g_subprocess_launcher_spawnv(launcher, argv.data(), &err);
+        g_object_unref(launcher);
+        if (!child) {
+            g_warning("Application launch failed: %s", err->message);
+            g_clear_error(&err);
+            return nullptr;
+        }
+        auto ident = g_subprocess_get_identifier(child);
+        if (!ident) { g_object_unref(child); return nullptr; }
+        auto pid = static_cast<pid_t>(std::strtol(ident, nullptr, 10));
+        {
+            std::lock_guard<std::mutex> guard(childrenGuard);
+            children[pid]={job, appIdStr, instance, {child, g_object_unref}};
+        }
+        struct Wait { std::weak_ptr<manager::POSIX> owner; pid_t pid; };
+        g_subprocess_wait_async(child, nullptr, [](GObject* obj, GAsyncResult* result, gpointer data) {
+            std::unique_ptr<Wait> watch(static_cast<Wait*>(data));
+            g_subprocess_wait_finish(G_SUBPROCESS(obj), result, nullptr);
+            if (auto self=watch->owner.lock()) {
+                std::unique_lock<std::mutex> guard(self->childrenGuard);
+                auto it=self->children.find(watch->pid);
+                if(it==self->children.end() || G_OBJECT(it->second.process.get())!=obj)return;
+                auto info=it->second;
+                self->children.erase(it);
+                guard.unlock();
+                self->sig_jobStopped(info.job,info.id,info.instance);
+            }
+        },new Wait{manager,pid});
+        sig_jobStarted(job,appIdStr,instance);
+""" + s[j:]
+s="#include <sys/stat.h>\n"+s
+i=s.index("    // TODO: STUB",s.index("POSIX::instances("))
+j=s.index("core::Signal",i)
+s=s[:i]+"""
+    auto reg=getReg();
+    std::vector<std::shared_ptr<instance::Base>> result;
+    std::lock_guard<std::mutex> guard(childrenGuard);
+    for(auto const& item:children){
+        const auto& child=item.second;
+        if(child.id==std::string(appID) && child.job==job)
+            result.emplace_back(std::make_shared<instance::POSIX>(appID,job,child.instance,std::vector<Application::URL>{},reg));
+    }
+    return result;
+}
+
+std::list<std::string> POSIX::runningAppIds(const std::list<std::string>& jobs)
+{
+    std::set<std::string> result;
+    std::lock_guard<std::mutex> guard(childrenGuard);
+    for(auto const& item:children){
+        const auto& child=item.second;
+        if(std::find(jobs.begin(),jobs.end(),child.job)!=jobs.end())result.insert(child.id);
+    }
+    return {result.begin(),result.end()};
+}
+
+pid_t POSIX::unitPrimaryPid(const AppID& id,const std::string& job,const std::string& instance)
+{
+    auto ids=unitPids(id,job,instance);
+    return ids.empty()?0:ids.front();
+}
+
+std::vector<pid_t> POSIX::unitPids(const AppID& id,const std::string& job,const std::string& instance)
+{
+    std::vector<pid_t> result;
+    std::lock_guard<std::mutex> guard(childrenGuard);
+    for(auto const& item:children){
+        const auto& child=item.second;
+        if(child.id==std::string(id) && child.job==job && child.instance==instance)result.push_back(item.first);
+    }
+    return result;
+}
+
+void POSIX::stopUnit(const AppID& id,const std::string& job,const std::string& instance)
+{
+    std::lock_guard<std::mutex> guard(childrenGuard);
+    for(auto const& item:children){
+        const auto& child=item.second;
+        if(child.id==std::string(id) && child.job==job && child.instance==instance)
+            g_subprocess_send_signal(child.process.get(), SIGTERM);
+    }
+}
+
+""" +s[j:]
+s=s.replace('    // TODO: STUB\n    g_debug("jobFailed stub called...");','')
+p.write_text(s)
+PATCH
+python3 "$doc/configure.py"
+cat >"$doc/changes" <<'NOTICE'
+Kiln changed jobs-posix.cpp and jobs-posix.h on 2026-12-29 to support
+Wayland client launching, child process tracking and isolated environments.
+The original sources in lal.tar.bz2 and this build recipe are GPL-3.0-only.
+Unpack with --strip-components=1 and run configure.py from the source root,
+then run build.sh. See ../copyright for individual file and dependency terms.
+NOTICE
+cat >"$doc/build.sh" <<'COMMANDS'
+set -eu
+cmake -S . -B /work -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release \
+      -DUSE_SYSTEMD=OFF -DENABLE_MIRCLIENT=OFF -DENABLE_COVERAGE=OFF -DENABLE_TESTS=OFF \
+ && cmake --build /work --target lomiri-launcher --parallel 6 \
+ && install -Ds /work/liblomiri-app-launch/liblomiri-app-launch.so.0.0.0 \
+    /out/usr/lib/aarch64-linux-gnu/liblomiri-app-launch.so.0.0.0
+COMMANDS
+sh "$doc/build.sh"
+KILN_BUILD

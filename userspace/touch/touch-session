@@ -1,0 +1,33 @@
+#!/run/busybox sh
+# The nested X server supplies the virtual seat. Mir owns the phone UI.
+set -eu
+unset LD_LIBRARY_PATH VK_DRIVER_FILES VK_ICD_FILENAMES LIBVA_DRIVER_NAME LIBVA_DRIVERS_PATH
+export DISPLAY=:0 LANG=C.UTF-8 XDG_RUNTIME_DIR=/run/user/1000
+export KILN_PRIVATE_FILE_MAP=1
+app=${KILN_TOUCH_APP:-shell}
+progress(){ echo "KILN_TOUCH $1" >/dev/hvc0; }
+trap 'progress error' EXIT
+progress display
+/run/busybox mkdir -p /run/dbus "$XDG_RUNTIME_DIR"
+/run/busybox chown 1000:1000 "$XDG_RUNTIME_DIR"
+/run/busybox chmod 700 "$XDG_RUNTIME_DIR"
+Xvfb :0 -screen 0 360x720x24 -nolisten tcp -noreset -extension MIT-SHM -extension GLX >/run/touch-x.log 2>&1 &
+server=$!
+dbus-uuidgen --ensure
+dbus-daemon --system --fork --nopidfile
+while [ ! -S /tmp/.X11-unix/X0 ]; do
+    kill -0 "$server"
+    /run/busybox sleep 0.1
+done
+kiln-phone-x ready
+kiln-phone-x input >/run/touch-input.log 2>&1 &
+progress session
+if [ "$app" != shell ] || [ "${KILN_TOUCH_SOFTWARE:-0}" = 1 ]; then
+    kiln-phone-screen >/run/touch-screen.log 2>&1 &
+fi
+case "$app" in
+  shell) progress shell ;;
+  *) progress app ;;
+esac
+runuser -u ubuntu -- /usr/local/bin/touch-user "$app"
+trap - EXIT

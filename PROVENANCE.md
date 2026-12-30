@@ -86,3 +86,27 @@ the module store and browser memory samplers were developed locally.
 No reference implementation or remote runtime was used. Android tests
 used a read-only virtual device and local Chromium snapshot 1783409.
 Only aggregate process metrics are intended for version control.
+
+## Lomiri profile
+
+The ARM64 disk combines Ubuntu 26.10 archive packages, including Lomiri
+0.6.2-3, QtMir and Suru, with Kiln's build and virtual seat configuration.
+The [package snapshot](evidence/ubuntu-touch/packages.tsv) records dpkg
+versions from the tested Docker image. Repository updates can change
+subsequent builds. The launcher binary is rebuilt from the pinned
+lomiri-app-launch 0.2.0 source with the POSIX job manager and local
+subprocess, environment and lifecycle changes. See
+[Launcher](userspace/touch/Launcher). The binary replaces the packaged
+library at the same path, so its dpkg version alone does not specify it.
+The source archive, build recipe, patch script, changes and license are
+included in the guest under /usr/share/doc/liblomiri-app-launch0/kiln.
+
+The image adjusts one QML mouse-presence binding for the nested XTest
+pointer and retains the original file and notice under /usr/share/doc/lomiri.
+It scales the distribution wallpaper, sets launcher defaults and
+precompiles installed QML. Other package notices are in /usr/share/doc.
+The Mir GL adapters extend Kiln's existing graphics path. The Wayland
+client driver includes the Wayland notice. Deployment is to the requested
+private tailnet only. Review corresponding sources, package redistribution
+rights, artwork and Ubuntu/UBports marks before public release. This is
+not an official phone port or a legal clearance.

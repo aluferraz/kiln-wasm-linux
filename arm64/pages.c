@@ -11,7 +11,7 @@ typedef struct {
   u64 va;
   u32 slot,version;
   u8 perm;
-  bool recent, dirty, pin, shared, anonymous;
+  bool recent, dirty, pin, shared, anonymous, file_private, unbound;
 } Page;
 typedef struct Table {
   unsigned used; // Nonempty child slots or mapped pages, including PROT_NONE.
@@ -214,12 +214,32 @@ int advise_pages(u64 base, u64 len, int advice) {
 int unmap_pages(u64 base, u64 n) {
   if (!range(base, n))
     return -EINVAL;
+#ifdef __wasm__
+  unsigned reset = 0;
+#endif
   for (u64 a = base; a < base + n; a += PAGE) {
     Table *t = find_leaf(a, false);
     if (!t)
       continue;
     Page *p = &t->leaf[(a >> 12) & 511];
     if (p->perm) {
+#ifdef __wasm__
+      // Replace each contiguous private backing range once. A partial
+      // munmap or MAP_FIXED replacement must leave both neighbors intact.
+      if (p->file_private) {
+        if (!reset) {
+          reset = 1;
+          for (u64 b = a + PAGE; b < base + n; b += PAGE) {
+            Page *next = find_page(b);
+            if (!next || !next->file_private || next->slot != p->slot + reset)
+              break;
+            reset++;
+          }
+          if (syscall(254,7,p->slot-1,reset,0,0,0) < 0) return -errno;
+        }
+        reset--;
+      }
+#endif
       if(p->perm&X)code_changed(p);
       forget(p);
       *p = (Page){0};
@@ -482,6 +502,42 @@ void *mem_host_ptr(CPU *c,u64 a,unsigned n,AccType type){
 }
 
 #ifdef __wasm__
+// Allocate from the far end of the arena to avoid interleaving file
+// mappings and the anonymous allocator. Reuse holes after a fixed remap.
+// The execution lock is held across reservation, rebind and publication.
+bool private_file_pages(u64 address,u64 length,unsigned prot,int fd,u64 offset){
+  if(!private_files || !range(address,length) || fd<0 || offset>UINT32_MAX ||
+     length>UINT32_MAX-offset || length>MAX_PAGES*PAGE) return false;
+  unsigned count=UP(length)/PAGE,run=0,start=MAX_PAGES;
+  while(start && run!=count){
+    start--;
+    if(allocated[start/32]&(1u<<(start%32)))run=0;
+    else run++;
+  }
+  if(run!=count)return false;
+  if(syscall(254,9,start,count,fd,(u32)(offset/PAGE),0)<0){
+    // Unsupported backing types are rejected before the fixed remap.
+    if(errno==EOPNOTSUPP)return false;
+    goto restore;
+  }
+  if(!map_pages(address,length,prot))goto restore;
+  for(unsigned i=0;i<count;i++){
+    unsigned slot=start+i;
+    Page *p=find_page(address+i*PAGE);
+    allocated[slot/32]|=1u<<(slot%32);
+    p->slot=slot+1;
+    p->file_private=p->unbound=true;
+  }
+  return true;
+restore:
+  // A failed MAP_FIXED can have removed the old reservation. Never
+  // reissue the slots if restoring anonymous backing fails.
+  if(syscall(254,7,start,count,0,0,0)<0)
+    for(unsigned slot=start;slot<start+count;slot++)
+      allocated[slot/32]|=1u<<(slot%32);
+  return false;
+}
+
 int shared_pages(u64 address,u64 length,unsigned prot,int fd,u64 offset){
   // Reserve a contiguous run for a Linux file mapping. The VMA is inherited
   // by clone; uncached transfers use the shared Linux page cache.

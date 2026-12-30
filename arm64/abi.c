@@ -113,6 +113,10 @@ static s64 map_memory(u64 addr, u64 len, unsigned prot, unsigned flags, int fd, 
     int result=shared_pages(addr,len,prot,(flags&A64_MAP_ANONYMOUS)?-1:fd,off);
     return result?result:(s64)addr;
   }
+#ifdef __wasm__
+  if (!(flags & A64_MAP_ANONYMOUS) && private_file_pages(addr,len,prot,fd,off))
+    return (s64)addr;
+#endif
   if (!map_pages(addr, len, R | W | ((flags & A64_MAP_ANONYMOUS) ? ANON_PAGE : 0)))
     return -ENOMEM;
   if (!(flags & 32)) {

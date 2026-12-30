@@ -85,6 +85,10 @@ if (!process.argv.includes('--host')) {
     if(e.code!=='ENOENT')throw e
     await rm(dir+'ubuntu-gui.erofs',{force:true})
   })
+  await copyFile('../build/ubuntu-touch.erofs',dir+'ubuntu-touch.erofs').catch(async e=>{
+    if(e.code!=='ENOENT')throw e
+    await rm(dir+'ubuntu-touch.erofs',{force:true})
+  })
   await prepareChiaki()
   await splitAssets(dir)
 }
