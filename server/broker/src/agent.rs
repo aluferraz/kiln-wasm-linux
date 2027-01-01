@@ -490,3 +490,66 @@ mod tests {
         assert!(!image["data"].as_str().unwrap().is_empty());
     }
 }
+
+pub async fn execute(path: &Path, cwd: &str, args: &[&str], input: &str) -> Result<Value, String> {
+    let (out, err, exit, signal) = pipe(path, cwd, args, input.as_bytes()).await?;
+    Ok(
+        json!({"stdout":String::from_utf8_lossy(&out),"stderr":String::from_utf8_lossy(&err),"exitCode":exit,"signal":signal}),
+    )
+}
+pub async fn pipe(
+    path: &Path,
+    cwd: &str,
+    args: &[&str],
+    input: &[u8],
+) -> Result<(Vec<u8>, Vec<u8>, i32, u32), String> {
+    let mut start: Vec<_> = [0u32, 80, 24, 1]
+        .into_iter()
+        .flat_map(u32::to_le_bytes)
+        .collect();
+    for field in [cwd, "HOME=/work"].into_iter().chain(args.iter().copied()) {
+        start.extend(field.as_bytes());
+        start.push(0);
+    }
+    let mut s = Session(UnixStream::connect(path).await.map_err(closed)?);
+    // Queue EOF with START. A short-lived program can exit before a
+    // separate write following READY, leaving its result unread.
+    let mut batch = Vec::with_capacity(start.len() + input.len() + 24);
+    for (kind, bytes) in [(1u32, start.as_slice()), (2, input), (3, &[][..])] {
+        if kind == 2 && bytes.is_empty() {
+            continue;
+        }
+        if bytes.len() > FRAME {
+            return Err("Guest frame too large".into());
+        }
+        batch.extend(kind.to_le_bytes());
+        batch.extend((bytes.len() as u32).to_le_bytes());
+        batch.extend(bytes);
+    }
+    s.0.write_all(&batch).await.map_err(closed)?;
+    let (kind, pid) = s.read().await?;
+    if kind != 6 || pid.len() != 4 {
+        return Err("Guest task failed to start".into());
+    }
+    let mut out = Vec::new();
+    let mut err = Vec::new();
+    loop {
+        let (k, b) = s.read().await?;
+        if out.len() + err.len() + b.len() > 1048584 {
+            return Err("Output limit exceeded".into());
+        }
+        match k {
+            7 => out.extend(b),
+            8 => err.extend(b),
+            9 if b.len() == 8 => {
+                return Ok((
+                    out,
+                    err,
+                    i32::from_le_bytes(b[..4].try_into().unwrap()),
+                    u32::from_le_bytes(b[4..].try_into().unwrap()),
+                ));
+            }
+            _ => return Err("Unexpected guest frame".into()),
+        }
+    }
+}

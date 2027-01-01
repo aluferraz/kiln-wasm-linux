@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kiln · Functions</title><link rel="stylesheet" href="/style.css">
+</head><body><main id="tasks">
+<header><span class="logo">K</span><strong>Kiln</strong> Linux functions <span id="status" role="status">Loading…</span></header>
+<p>Each run uses a fresh Linux guest. Run counter twice to check your saved state.</p>
+<form><label>Function <select required></select></label>
+<label>Standard input <textarea rows="4" placeholder="Text sent to the guest"></textarea></label>
+<button disabled>Run function</button></form>
+<section><div class="toolbar"><span id="mode">Result</span><span id="stats"></span></div>
+<pre aria-live="polite">Choose a function to start.</pre></section>
+<footer>ARM64 · NixOS packages · Linux on WebAssembly</footer>
+</main><script src="/task.js"></script></body></html>

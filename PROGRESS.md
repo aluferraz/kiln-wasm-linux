@@ -216,3 +216,12 @@ the same machine. Qwen and manual input appeared together in the guest's
 Chromium window. A separate isolation run admitted two users, refused
 a third, expired the two leases and retained the broker. The Nix layer,
 private disk lifecycle and portable release passed integrity checks.
+
+### Disposable NixOS requests
+Built and booted the trimmed generation and optional signed package closure.
+Reworked guest submission after a short command closed before the broker
+sent EOF. Repeated invocation, state rollback on failed exit, gateway auth,
+parallel users, RSS and timeout rejection, cold restart and late disk
+ownership passed. Verified both deployed profiles through private Tailscale
+Serve with Chrome. The interactive shell kept its variable and PID across
+reconnect. See [measurements](evidence/nixos/) and [operations](server/TASKS.md).

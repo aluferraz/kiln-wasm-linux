@@ -101,3 +101,10 @@ phone usability remain unverified. All timing goals failed.
 | R49 | [VP8, two viewers, takeover, MCP refusal and release](evidence/rust-server/desktop/events.json). | Same-Mac tailnet test. Direct ICE route required. |
 | R50 | [New guest, reconnect, second identity](evidence/rust-server/desktop/isolated.json), [private disks](evidence/rust-server/qa/final-data.log), separate compilation and boot checkpoint tests. | No post-boot serialization of guest RAM or cloning of live execution stacks. |
 | R51 | [Nix store manifest](evidence/rust-server/nix.json), [release checksums](evidence/rust-server/release.json) and read-only mount tests. | Additional packages only. Base remains Alpine. Native hosts must match OS and architecture. |
+
+### NixOS server
+| Requirement | Validation | Boundary |
+|---|---|---|
+| R52 | NixOS 26.11, systemd 262, aarch64, multi-user, GNU Hello, Python, jq, rg | Minimal server generation, no GUI or network |
+| R53 | Shared compressed chunks, stale pin rejection, read-only mount, two releases sharing all 702 test blobs | Host publishes packs before use |
+| R54 | Browser and gateway requests, private disk and state, nonzero exit, credential rejection, deadline, capacity, RSS rejection, reboot | Trusted handlers, single broker per state directory |

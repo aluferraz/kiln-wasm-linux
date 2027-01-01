@@ -465,3 +465,38 @@ speedup was established from restoring it. The measured interactive
 speedup came from preboot and live process suspension. Earlier
 [Wasmtime feasibility](server/rust-probe/README.md) numbers measure
 an isolated loop and predate the full Rust host.
+
+## NixOS request profile on Apple silicon
+
+[Raw measurements](evidence/nixos/) use one warm worker and capacity two.
+The release uses 96 MiB guest RAM for tasks. Local HTTP includes admission,
+guest work, persistence and child disposal. The harness waits for a spare
+outside timed warm samples.
+
+| Workload | Result |
+|---|---|
+| Read fresh boot ID, 10 warm calls | 5.83 ms median |
+| Increment persistent state, 10 warm calls | 20.99 ms median, 80.34 ms maximum |
+| Last warm worker RSS, identity / state | 97.6 / 96.7 MiB |
+| Read private ext4 file | 132.36 ms |
+| Start packaged Python and double an integer | 1,725 ms, 160.6 MiB host RSS |
+| Persistent counter after broker restart with reserve disabled and compiled cache retained | 247.49 ms |
+| Chrome on tailnet, warmed click to output | 32–69 ms for four clicks |
+| Immediate burst, two reserve misses | 424 and 476 ms click to output |
+| Full 128 MiB NixOS boot, cold userspace code cache | 15.118 s to prompt, 16.213 s through system checks |
+| Tailnet full console while still booting / same shell reconnect | 9.635 s / 42 ms to history |
+
+The 64 MiB task suite also passed before the final mapping optimization.
+Full systemd was degraded at 64 MiB. Use 128 MiB for that profile.
+Mapped kernel vs compressed cache alone, ten alternating runs each with
+no optional applications, reduced median prompt time from 202.28 to
+182.19 ms and RSS from 107568 to 98536 KiB. The initial compile remains
+expensive. The deployed task service first reached readiness in 1.38 s.
+The 98,512 byte early checkpoint took about 3 ms to restore. In a separate
+base shell test the warm median was 149.45 ms with restore vs 141.11 ms
+without. The fast path depends on reserving an already running guest.
+
+Full boot read 284,245 encoded bytes of the optional image by first input
+and 7,168,570 through the application tests. The installed release including
+both native binaries and both indexed images measured 239,596,531 bytes.
+These are usage samples. RSS counts shared pages and can exceed guest RAM.

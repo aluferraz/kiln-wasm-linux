@@ -1,0 +1,63 @@
+{
+  "failedUnits": 0,
+  "guestMiB": 128,
+  "hostRssAtPromptKiB": 311888,
+  "images": [
+    {
+      "cacheHits": 5852,
+      "cacheLimitChunks": 32,
+      "encodedBytes": 25914842,
+      "errors": 0,
+      "holes": 0,
+      "imageBytes": 367927296,
+      "indexSha256": "b6ebf015184cc96d270caeb3ac14f5715025c1d42902a2bb3bf12f56f7ef2b61",
+      "loadedBytes": 79044608,
+      "loadedChunks": 1207,
+      "requestedBytes": 55767040,
+      "residentChunks": 32
+    },
+    {
+      "cacheHits": 2604,
+      "cacheLimitChunks": 32,
+      "encodedBytes": 7168570,
+      "errors": 0,
+      "holes": 32,
+      "imageBytes": 250658816,
+      "indexSha256": "b0c6625149d94f5f98992b05eb6f4a7fafd1084b8441e336d3df08c9dc575ae2",
+      "loadedBytes": 21823488,
+      "loadedChunks": 333,
+      "requestedBytes": 17137664,
+      "residentChunks": 32
+    }
+  ],
+  "promptSeconds": 15.118,
+  "systemCheckedSeconds": 16.213,
+  "atFirstInput": [
+    {
+      "cacheHits": 5415,
+      "cacheLimitChunks": 32,
+      "encodedBytes": 24128461,
+      "errors": 0,
+      "holes": 0,
+      "imageBytes": 367927296,
+      "indexSha256": "b6ebf015184cc96d270caeb3ac14f5715025c1d42902a2bb3bf12f56f7ef2b61",
+      "loadedBytes": 74129408,
+      "loadedChunks": 1132,
+      "requestedBytes": 52199424,
+      "residentChunks": 32
+    },
+    {
+      "cacheHits": 3,
+      "cacheLimitChunks": 32,
+      "encodedBytes": 284245,
+      "errors": 0,
+      "holes": 0,
+      "imageBytes": 250658816,
+      "indexSha256": "b0c6625149d94f5f98992b05eb6f4a7fafd1084b8441e336d3df08c9dc575ae2",
+      "loadedBytes": 1376256,
+      "loadedChunks": 21,
+      "requestedBytes": 98304,
+      "residentChunks": 21
+    }
+  ]
+}

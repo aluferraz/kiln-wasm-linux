@@ -173,3 +173,16 @@ files and no model keys. Private machine disks, caches, artifacts and
 Tailscale identity material are excluded from Git. Review corresponding
 sources, component notices, codec and distribution terms before sharing
 the binary bundle more widely. No legal clearance is claimed.
+
+### NixOS runtime
+The generation, pack builder, Wasm init, Rust host interfaces, checkpoint
+format, function broker and validation workloads were developed in the
+Kiln workspace. The NixOS generation agent handled module evaluation and
+guest scripts, the storage agent handled chunk publication and packaging,
+and the runtime agent handled snapshot and disk ownership. These tasks
+shared the workspace. No claim of process-level clean-room separation.
+Inputs and package metadata are described in [SYSTEM.md](userspace/nixos/SYSTEM.md).
+The closure and manifest hashes matched the recorded builds. Release
+payloads and identity-specific state stay outside Git. Package declarations
+are incomplete for generated and variant outputs. Check notices and
+corresponding source obligations before external binary distribution.

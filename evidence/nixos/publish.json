@@ -1,0 +1,28 @@
+{
+  "first": {
+    "imageBytes": 45948928,
+    "imageSha256": "cc30109f3b319ace101235b2eb6fa9c037715efc145cd0ec387c2ad81b86b9d9",
+    "indexBytes": 23182,
+    "indexSha256": "277cae6b9a92ebcd065dd94d4bcc71b2e3ba04ef729d2c85b7540cb15a49b2a5",
+    "blockBytes": 65536,
+    "uniqueChunks": 702,
+    "holes": 0,
+    "compressedChunks": 702,
+    "storedBytes": 12107245,
+    "addedBytes": 12107245
+  },
+  "second": {
+    "imageBytes": 45948928,
+    "imageSha256": "cc30109f3b319ace101235b2eb6fa9c037715efc145cd0ec387c2ad81b86b9d9",
+    "indexBytes": 23182,
+    "indexSha256": "277cae6b9a92ebcd065dd94d4bcc71b2e3ba04ef729d2c85b7540cb15a49b2a5",
+    "blockBytes": 65536,
+    "uniqueChunks": 702,
+    "holes": 0,
+    "compressedChunks": 702,
+    "storedBytes": 12107245,
+    "addedBytes": 0
+  },
+  "unchangedInodeAndMtime": 702,
+  "indexOnly": true
+}

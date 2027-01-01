@@ -3,6 +3,7 @@ mod agent;
 mod desktop;
 mod media;
 mod pool;
+mod tasks;
 mod terminal;
 use axum::{
     Json, Router,
@@ -96,10 +97,12 @@ impl Config {
         };
         let engine = var("KILN_ENGINE", "desktop");
         let graphical = engine == "desktop";
+        let task = engine == "task";
+        let nixos = task || engine == "nixos";
         let console = match engine.as_str() {
-            "console" | "rust" => true,
+            "console" | "rust" | "task" | "nixos" => true,
             "desktop" => false,
-            _ => panic!("Expected console or desktop"),
+            _ => panic!("Expected task, nixos, console or desktop"),
         };
         let ip = var(
             "KILN_ICE_IP",
@@ -111,14 +114,30 @@ impl Config {
         )
         .parse::<Ipv4Addr>()
         .expect("missing IPv4 ICE address");
-        let dir = std::path::absolute(var("KILN_STATE", "build/remote/rust-disks")).unwrap();
+        let dir = std::path::absolute(var(
+            "KILN_STATE",
+            if task {
+                "build/remote/tasks"
+            } else if nixos {
+                "build/remote/nixos-disks"
+            } else {
+                "build/remote/rust-disks"
+            },
+        ))
+        .unwrap();
 
-        let persist = var("KILN_PERSIST", if origin == local { "0" } else { "1" }) == "1";
+        let persist = var(
+            "KILN_PERSIST",
+            if origin == local && !task { "0" } else { "1" },
+        ) == "1";
         let limit = int("KILN_CAPACITY", 2, 1, 128);
         let boot = json!({
             "ip":ip, "fps":int("KILN_FPS",15,1,30),
-            "mem":int("KILN_MEM",if graphical{2048}else{512},256,4095),
-            "nix":var("KILN_NIX","1")=="1"
+            "mem":int("KILN_MEM",if task{96}else if nixos{128}else if graphical{2048}else{512},if task{64}else if nixos{80}else{256},4095),
+            "nix":var("KILN_NIX","1")=="1",
+            "rssMiB":int("KILN_TASK_RSS_MIB",512,64,16384),"timeout":int("KILN_TIMEOUT_MS",10000,100,300000),"task":task,"functions":if task {tasks::registry()}else{Value::Null},"nixos":nixos, "nixosDir":var("KILN_NIXOS_DIR","build/nixos"),
+            "apps":var("KILN_APPS",""), "compact":var("KILN_COMPACT","1"),
+            "checkpoint":var("KILN_CHECKPOINT","1")=="1"
         });
         Self {
             dir,
@@ -217,6 +236,27 @@ async fn route(
     };
     if method == Method::GET {
         let (mime, bytes) = match path {
+            "/" if cfg.boot["task"] == true => (
+                "text/html; charset=utf-8",
+                include_str!("../../public/task.html"),
+            ),
+            "/task.js" if cfg.boot["task"] == true => {
+                ("text/javascript", include_str!("../../public/task.js"))
+            }
+            "/functions" if cfg.boot["task"] == true => {
+                return Json(
+                    cfg.boot["functions"]
+                        .as_object()
+                        .unwrap()
+                        .keys()
+                        .collect::<Vec<_>>(),
+                )
+                .into_response();
+            }
+            "/" if cfg.boot["nixos"] == true => (
+                "text/html; charset=utf-8",
+                include_str!("../../public/nixos.html"),
+            ),
             "/" if cfg.console => (
                 "text/html; charset=utf-8",
                 include_str!("../../public/terminal.html"),
@@ -252,6 +292,15 @@ async fn route(
             );
         }
         return res;
+    }
+    if cfg.boot["task"] == true && method == Method::POST && path == "/invoke" {
+        if (h.contains_key("origin") && head(&h, "origin") != Some(&cfg.origin))
+            || head(&h, "content-type").and_then(|v| v.split(';').next())
+                != Some("application/json")
+        {
+            return StatusCode::FORBIDDEN.into_response();
+        }
+        return tasks::invoke(app, key, body).await;
     }
     if cfg.console || method != Method::POST {
         return StatusCode::NOT_FOUND.into_response();
@@ -381,10 +430,11 @@ async fn main() -> std::io::Result<()> {
             cookies: Arc::default(),
         });
     let workers = pool.clone();
+    let tick_ms = if cfg.boot["task"] == true { 25 } else { 150 };
     tokio::spawn(async move {
         loop {
             workers.lock().unwrap().tick();
-            sleep(Duration::from_millis(150)).await
+            sleep(Duration::from_millis(tick_ms)).await
         }
     });
     println!("Kiln Rust broker {}", cfg.origin);

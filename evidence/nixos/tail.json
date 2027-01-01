@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "stage": "navigationToPrompt",
+      "ms": 9635
+    },
+    {
+      "stage": "resumeToHistory",
+      "ms": 42
+    }
+  ]
+}

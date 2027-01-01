@@ -1189,6 +1189,47 @@
       "status": "done",
       "accept": "R51 Stage and verify a portable release, publish to private tailnet",
       "verified": "Release manifest verified and primary service migrated."
+    },
+    {
+      "id": "nixos-generation",
+      "owner": "nixos_build",
+      "depends": [
+        "rust-pool"
+      ],
+      "status": "done",
+      "accept": "R52 Full NixOS boot and systemd checks",
+      "verified": "Two matching closure builds, zero failed units and applications executed"
+    },
+    {
+      "id": "shared-store",
+      "owner": "nixdemand",
+      "depends": [
+        "nixos-generation"
+      ],
+      "status": "done",
+      "accept": "R53 Lazy content-addressed immutable images",
+      "verified": "Two indices reused 702 test chunks, pinned release verified"
+    },
+    {
+      "id": "late-disk",
+      "owner": "rustsnap",
+      "depends": [
+        "rust-pool"
+      ],
+      "status": "done",
+      "accept": "R54 Single-use private disk assignment",
+      "verified": "Late ext4 clean unmount and recovery passed on vdb and vdc"
+    },
+    {
+      "id": "request-runtime",
+      "owner": "root",
+      "depends": [
+        "shared-store",
+        "late-disk"
+      ],
+      "status": "done",
+      "accept": "R54 Personal disposable guest and function registry",
+      "verified": "Packaged gateway tests and tailnet Chrome passed, see evidence/nixos"
     }
   ]
 }

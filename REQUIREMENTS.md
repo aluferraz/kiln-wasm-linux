@@ -120,3 +120,15 @@ portable checkpoints and explicitly disclose any unpreserved runtime state.
 R51 • Build and verify a portable read-only Linux ARM64 Nix closure. Share
 it across sessions with independent writable overlays. Stage a portable
 server release with a verified artifact manifest and no user state.
+
+R52 • Boot a pinned ARM64 NixOS generation through Kiln Wasm. Require systemd
+as PID 1, active multi-user.target, zero failed units and read-only packages.
+
+R53 • Share indexed immutable package layers across VMs and identical
+chunks across releases. Verify content and cap decompressed cache.
+
+R54 • Run one operator-defined function per fresh guest. Bind personal
+state only after authentication, serialize same-user invocations, release
+resources at completion, and verify private data across worker replacement
+and broker restart. Bound request, response, duration and worker count.
+Measure warm, reserve miss, and application startup separately.

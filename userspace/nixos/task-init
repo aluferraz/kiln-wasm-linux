@@ -1,0 +1,64 @@
+#!/bin/busybox sh
+# Explicit task mode. Keep the RAM root and run directly from the Nix store.
+set -eu
+b=/bin/busybox
+$b mount -t devtmpfs devtmpfs /dev
+exec </dev/console >/dev/console 2>&1
+trap 'echo "Kiln task initialization failed at line $LINENO"; $b poweroff -f' EXIT
+$b mkdir -p /proc /sys /run /dev/pts /dev/shm /etc /tmp /var /root /nix/store /usr/bin
+$b chmod 700 /root
+$b chmod 1777 /tmp /dev/shm
+$b mount -t proc proc /proc
+$b mount -t sysfs sysfs /sys
+$b mount -t devpts devpts /dev/pts
+$b ln -s /proc/self/fd /dev/fd
+$b ln -s "$b" /run/busybox
+$b ln -s /usr/bin/a64 /run/kiln-elf
+$b mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+echo ':aarch64:M::\x7fELF\x02\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xb7\x00:\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff:/run/kiln-elf:PO' >/proc/sys/fs/binfmt_misc/register
+cmdline=" $($b cat /proc/cmdline) "
+case "$cmdline" in
+  *' kiln.apps=1 '*)
+    $b mkdir -p /nix/base /nix/apps
+    $b mount -t erofs -o ro,nodev,nosuid /dev/vda /nix/base
+    $b mount -t erofs -o ro,nodev,nosuid /dev/vdb /nix/apps
+    $b mount -t overlay -o ro,nodev,nosuid,lowerdir=/nix/base:/nix/apps overlay /nix/store ;;
+  *) $b mount -t erofs -o ro,nodev,nosuid /dev/vda /nix/store ;;
+esac
+top=$($b cat /toplevel)
+[ -x "$top/sw/bin/sh" ] && [ -x "$top/sw/bin/env" ] || exit 1
+$b ln -s "$top" /run/current-system
+$b ln -s "$top/sw/bin/sh" /bin/sh
+$b ln -s "$top/sw/bin/env" /usr/bin/env
+$b ln -s "$top/etc" /etc/static
+$b ln -s "$top"/etc/* /etc/
+echo 'root:x:0:0:root:/root:/bin/sh' >/etc/passwd
+echo 'root:x:0:' >/etc/group
+export PATH=/nix/store/.kiln-bin:/run/current-system/sw/bin:/run/current-system/sw/sbin:/bin:/usr/bin:/run
+export HOME=/root USER=root SHELL=/bin/sh TERM=xterm KILN_PRIVATE_FILE_MAP=1 PS1='kiln# '
+$b mkdir -m 700 /work
+case "$cmdline" in
+  *' kiln.late=1 '*) $b ln -s /attach /run/attach ;;
+  *) cd /work ;;
+esac
+case "$cmdline" in
+  *' kiln.sessions=1 '*)
+    [ -x /sessiond ]
+    $b ln -s /sessiond /run/sessiond
+    /run/sessiond </dev/null >/run/session.log 2>&1 &
+    agent=$!
+    # sessiond opens a single socket and then sleeps in accept. Wait for
+    # both before the broker can use the serial prompt as a ready signal.
+    tries=0
+    while :; do
+      read -r pid comm state rest <"/proc/$agent/stat"
+      if [ "$state" = S ] && [ -S "/proc/$agent/fd/3" ]; then break; fi
+      tries=$((tries + 1))
+      [ "$tries" -lt 500 ] || exit 1
+      $b sleep 0.01
+    done ;;
+esac
+echo "KILN_TASK $top"
+trap - EXIT
+$b setsid $b cttyhack $b sh -i || :
+$b poweroff -f

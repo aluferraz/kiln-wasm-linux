@@ -134,3 +134,12 @@ The browser runs offline with its Chromium sandbox disabled. No arbitrary
 Internet browsing, AI-provider round trip, AT-SPI desktop, remote physical
 phone latency or TURN fallback was verified. Wasm limits do not enforce
 a total server RSS budget. Scope the service to trusted users.
+
+### Per-request NixOS limits
+Pristine warm guests require RAM and replenishment. Portable checkpointing
+stops before worker startup. It cannot restore live systemd or Python stacks.
+Fresh Python startup and ext4 mount costs remain material. The memory
+watchdog samples active requests and cannot enforce a hard host limit.
+User storage needs external retention and quotas. Guest programs are
+trusted by the operator. Public hostile multi-tenancy, cross-host failover,
+sustained load and full distribution license clearance remain unverified.

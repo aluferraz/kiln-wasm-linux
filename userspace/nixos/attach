@@ -1,0 +1,17 @@
+#!/bin/busybox sh
+# Called exactly once by the broker from /, after binding the private disk.
+set -eu
+b=/bin/busybox
+cmdline=" $($b cat /proc/cmdline) "
+case "$cmdline" in *' kiln.late=1 '*) ;; *) exit 1 ;; esac
+case "$cmdline" in *' kiln.apps=1 '*) disk=/dev/vdc ;; *) disk=/dev/vdb ;; esac
+[ -b "$disk" ]
+$b mkdir /run/attaching
+# Discard any partition-table probe reads cached before the host bound it.
+$b blockdev --flushbufs "$disk"
+case "${1:-private}" in readonly) access=ro ;; private) access=sync ;; *) exit 1 ;; esac
+if ! $b mount -t ext4 -o "$access",noatime,nodev,nosuid "$disk" /work; then
+  $b rmdir /work
+  exit 1
+fi
+echo KILN_DISK_READY

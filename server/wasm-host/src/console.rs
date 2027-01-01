@@ -99,6 +99,7 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
         "virtio",
         "setup",
         |c: C, d: u32, _irq: u32, p: u32, n: u32| -> Result<()> {
+            ensure!(c.data().capture.is_none(), "early Linux device access");
             let config: &[u8] = if vsock::device(&c, d).is_some() {
                 &vsock::CONFIG
             } else if d == 0 {
@@ -114,6 +115,7 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
         "virtio",
         "set_features",
         |c: C, d: u32, v: u64| -> Result<()> {
+            ensure!(c.data().capture.is_none(), "early Linux device access");
             let offered = if vsock::device(&c, d).is_some() {
                 vsock::FEATURES
             } else if d == 0 {
@@ -129,6 +131,7 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
         "virtio",
         "enable_vring",
         |mut c: C, d: u32, v: u32, n: u32, p: u32, id: u32| -> Result<()> {
+            ensure!(c.data().capture.is_none(), "early Linux device access");
             ensure!(
                 n > 0 && n <= 32768 && p % 16 == 0 && p.checked_add(n * 16).is_some(),
                 "invalid ring"
@@ -158,6 +161,7 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
         "virtio",
         "disable_vring",
         |mut c: C, d: u32, v: u32| -> Result<()> {
+            ensure!(c.data().capture.is_none(), "early Linux device access");
             if let Some(device) = vsock::device(&c, d) {
                 ensure!(v < 3, "invalid vsock queue");
                 device.lock().unwrap().queues[v as usize] = None;
@@ -177,6 +181,7 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
         "virtio",
         "notify",
         |mut c: C, d: u32, v: u32| -> Result<()> {
+            ensure!(c.data().capture.is_none(), "early Linux device access");
             if vsock::device(&c, d).is_some() {
                 ensure!(v < 3, "invalid vsock queue");
                 return vsock::pump(c);
@@ -195,6 +200,7 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
         "virtio",
         "reset",
         |mut c: C, d: u32, p: u32| -> Result<()> {
+            ensure!(c.data().capture.is_none(), "early Linux device access");
             if let Some(device) = vsock::device(&c, d) {
                 device.lock().unwrap().reset()
             } else if d != 0 {

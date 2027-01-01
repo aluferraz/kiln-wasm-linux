@@ -29,3 +29,8 @@ footer{margin-top:2vh;color:#5c6069}
 #agent strong{font-size:16px}
 #text{flex:1;min-width:12em;padding:10px 12px;border-radius:8px;border:1px solid #8d969f69;font:inherit}
 #console{padding:20px;overflow:auto}
+#tasks{width:min(760px,92vw);margin:6vh auto}
+#tasks label{display:block;font-weight:600}
+#tasks select,#tasks textarea{display:block;width:100%;padding:12px;border:1px solid #cbcdd2;border-radius:8px;margin:6px 0 20px;font:15px monospace}
+#tasks button{background:#c04018;color:white;padding:12px 20px;margin-bottom:26px}
+#tasks pre{padding:0 18px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:44vh;overflow:auto}

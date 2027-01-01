@@ -201,3 +201,21 @@ without allocating gigabytes of backing. Real subranges retain normal
 permission and page accounting. The [Nix disk](userspace/nix/README.md)
 supplies store paths, shared dynamic loader and libraries independently
 of the Alpine EROFS root and optional writable ext4 drive.
+
+## NixOS and disposable functions
+
+The [generation](userspace/nixos/SYSTEM.md) exports an ARM64 system
+closure plus independently replaceable application layers. An EROFS disk
+index maps sectors to 64 KiB SHA-256-addressed blocks. An optional overlay
+combines system and application stores without a writable upper layer.
+Kernel code can be file-mapped by many Wasmtime hosts. Each process owns
+its memory, stack, JIT operand tables, vsock endpoints and device queues.
+
+The [task broker](server/TASKS.md) consumes a frozen spare or starts one
+guest on demand. A lease holds admission capacity and exclusive identity
+through child reaping. The guest receives argv and pipes over vsock.
+A small binary state file can cross the boundary through session pipes.
+Alternatively a private control socket binds a previously empty virtio
+disk to an exclusively locked host file exactly once. No user-supplied path
+or shell string enters the broker's process launcher. Full systemd console
+sessions instead retain their assigned guest until idle eviction.

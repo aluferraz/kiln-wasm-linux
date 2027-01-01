@@ -46,6 +46,7 @@ impl Console {
         mut stdout: ChildStdout,
         inputs: mpsc::Receiver<Value>,
         events: mpsc::Sender<Value>,
+        nixos: bool,
     ) -> Arc<Self> {
         let output = Arc::new(Self {
             active: AtomicBool::new(false),
@@ -61,7 +62,11 @@ impl Console {
                         break;
                     }
                 } else {
-                    let _ = stdin.write_all(b"\x03\nexit\n");
+                    let _ = stdin.write_all(if nixos {
+                        b"\x03\n/run/busybox sync; /run/busybox poweroff -f\n"
+                    } else {
+                        b"\x03\nexit\n"
+                    });
                     break;
                 }
             }
@@ -124,7 +129,8 @@ async fn pump(mut socket: WebSocket, link: Link) {
     }
 }
 pub async fn upgrade(State(app): State<App>, h: HeaderMap, ws: WebSocketUpgrade) -> Response {
-    if !app.config.console
+    if app.config.boot["task"] == true
+        || !app.config.console
         || crate::head(&h, "host") != Some(&app.config.host)
         || crate::head(&h, "origin") != Some(&app.config.origin)
     {

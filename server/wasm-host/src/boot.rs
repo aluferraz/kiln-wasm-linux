@@ -78,6 +78,7 @@ impl Boot {
         pages: u32,
         disks: Vec<disk::Disk>,
         mut cmdline: String,
+        defer_seed: bool,
     ) -> Result<Self> {
         let mut sections = None;
         let mut root = None;
@@ -100,9 +101,11 @@ impl Boot {
         t.cell("#address-cells", 1);
         t.cell("#size-cells", 1);
         t.node("chosen");
-        let mut seed = [0; 64];
-        std::fs::File::open("/dev/urandom")?.read_exact(&mut seed)?;
-        t.prop("rng-seed", &seed);
+        if !defer_seed {
+            let mut seed = [0; 64];
+            std::fs::File::open("/dev/urandom")?.read_exact(&mut seed)?;
+            t.prop("rng-seed", &seed);
+        }
         cmdline.push('\0');
         t.prop("bootargs", cmdline.as_bytes());
         t.cell("ncpus", 1);

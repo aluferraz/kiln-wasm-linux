@@ -1,9 +1,11 @@
 //! Standalone synchronous Wasmtime host for Kiln's wasm32 Linux ABI.
 mod boot;
+mod checkpoint;
 mod console;
 mod data;
 mod disk;
 mod jit;
+mod lazy;
 mod memory;
 mod packed;
 mod snapshot;
@@ -45,6 +47,7 @@ struct Machine {
 }
 #[derive(Default)]
 struct Worker {
+    capture: Option<checkpoint::Capture>,
     kernel: Option<Instance>,
     user: Option<User>,
     bytes: Option<Vec<u8>>,
@@ -128,22 +131,32 @@ fn instantiate(m: Arc<Machine>) -> Result<Store<State>> {
     let mut l = Linker::new(engine);
     l.define(&store, "env", "memory", m.memory.0.clone())?;
     for name in ["get_devicetree", "get_initramfs", "get_initrd"] {
-        l.func_wrap("boot", name, move |c: C, p: u32, n: u32| -> Result<u32> {
-            let b = &c.data().machine.boot;
-            let v = match name {
-                "get_devicetree" => &b.tree,
-                "get_initramfs" => &b.root,
-                _ => &b.initrd,
-            };
-            if n != 0 {
-                ensure!(v.len() <= n as usize, "boot buffer too short");
-                c.data().mem().write(p, v)?
-            }
-            Ok(v.len() as u32)
-        })?;
+        l.func_wrap(
+            "boot",
+            name,
+            move |mut c: C, p: u32, n: u32| -> Result<u32> {
+                if c.data().capture.is_some() {
+                    checkpoint::record(&mut c, name, p, n)?;
+                }
+                let b = &c.data().machine.boot;
+                let v = match name {
+                    "get_devicetree" => &b.tree,
+                    "get_initramfs" => &b.root,
+                    _ => &b.initrd,
+                };
+                if n != 0 {
+                    ensure!(v.len() <= n as usize, "boot buffer too short");
+                    c.data().mem().write(p, v)?
+                }
+                Ok(v.len() as u32)
+            },
+        )?;
     }
     l.func_wrap("kernel", "get_now_nsec", |c: C| {
         let m = &c.data().machine;
+        if let Some(cap) = &c.data().capture {
+            return cap.marker;
+        }
         (m.epoch + m.start.elapsed().as_nanos()) as i64
     })?;
     l.func_wrap("kernel", "get_wall_msec", || {
@@ -198,6 +211,7 @@ fn instantiate(m: Arc<Machine>) -> Result<Store<State>> {
         halt(c)
     })?;
     l.func_wrap("kernel", "run_on_main", |c: C, f: u32, a: u32| {
+        ensure!(c.data().capture.is_none(), "early Linux main event");
         c.data().send(Event::Main(f, a))
     })?;
     l.func_wrap("kernel", "spawn_worker", spawn)?;
@@ -213,12 +227,24 @@ fn halt(mut c: C) -> Result<()> {
 }
 
 fn spawn(mut c: C, f: u32, a: u32, p: u32, n: u32, mode: u32, wait: u32) -> Result<i32> {
-    let name = String::from_utf8_lossy(&c.data().mem().read(p, n)?).replace('\0', "");
-    let machine = c.data().machine.clone();
+    if let Some(cap) = &mut c.data_mut().capture {
+        ensure!(
+            mode == 0 && wait == 0 && cap.worker.is_none(),
+            "unexpected early Linux worker"
+        );
+        cap.worker = Some([f, a, p, n]);
+        return Ok(0);
+    }
+    launch(c.data_mut(), [f, a, p, n], mode, wait)
+}
+
+fn launch(state: &mut State, [f, a, p, n]: [u32; 4], mode: u32, wait: u32) -> Result<i32> {
+    let name = String::from_utf8_lossy(&state.mem().read(p, n)?).replace('\0', "");
+    let machine = state.machine.clone();
     let process = match mode {
         0 => None,
         1 | 2 if mode == 1 || wait != 0 => {
-            let Some(user) = c.data().user.as_ref() else {
+            let Some(user) = state.user.as_ref() else {
                 return Ok(-22);
             };
             Some(user.process.clone())
@@ -227,11 +253,11 @@ fn spawn(mut c: C, f: u32, a: u32, p: u32, n: u32, mode: u32, wait: u32) -> Resu
         _ => return Ok(-22),
     };
     let exec = if mode == 3 {
-        let Some(image) = c.data_mut().image.take() else {
+        let Some(image) = state.image.take() else {
             return Ok(-22);
         };
         let (tx, rx) = mpsc::channel();
-        c.data_mut().successor = Some(tx);
+        state.successor = Some(tx);
         Some((image, rx))
     } else {
         None
@@ -276,7 +302,7 @@ fn spawn(mut c: C, f: u32, a: u32, p: u32, n: u32, mode: u32, wait: u32) -> Resu
             }
         });
     if result.is_err() {
-        c.data_mut().successor = None;
+        state.successor = None;
         return Ok(-11);
     }
     Ok(0)
@@ -288,7 +314,13 @@ fn main() -> Result<()> {
         .wasm_exceptions(true);
     let modules = snapshot::Modules::configure(&mut cfg)?;
     let engine = Engine::new(&cfg)?;
-    let raw = std::fs::read("web/public/guest/vmlinux.wasm")?;
+    let checkpoint = std::env::var_os("KILN_WASM_CHECKPOINT").map(std::path::PathBuf::from);
+    let mut raw = std::fs::read(
+        std::env::var_os("KILN_KERNEL").unwrap_or_else(|| "web/public/guest/vmlinux.wasm".into()),
+    )?;
+    if checkpoint.is_some() {
+        checkpoint::exports(&mut raw)?;
+    }
     let mut args = std::env::args().skip(1).peekable();
     let initrd = if args.peek().is_some_and(|a| !a.starts_with("--")) {
         args.next().unwrap()
@@ -299,20 +331,24 @@ fn main() -> Result<()> {
     let mut disks = Vec::new();
     let mut memory_mib = 512u32;
     let mut private_disk = None;
+    let mut late_disk = None;
     let mut cmdline = String::from("console=hvc0");
     while let Some(arg) = args.next() {
         let value = args
             .next()
             .ok_or_else(|| format_err!("missing value for {arg}"))?;
         match arg.as_str() {
+            "--late-data" => {
+                ensure!(late_disk.replace(value).is_none(), "duplicate --late-data");
+            }
             "--data" => {
                 ensure!(private_disk.replace(value).is_none(), "duplicate --data");
             }
             "--mem" => {
                 memory_mib = value.parse()?;
                 ensure!(
-                    (256..=4095).contains(&memory_mib),
-                    "--mem expects 256 to 4095 MiB"
+                    (64..=4095).contains(&memory_mib),
+                    "--mem expects 64 to 4095 MiB"
                 );
             }
             "--disk" => disks.push(disk::Disk::open(&value)?),
@@ -323,13 +359,24 @@ fn main() -> Result<()> {
             _ => bail!("unknown option {arg}"),
         }
     }
+    ensure!(
+        private_disk.is_none() || late_disk.is_none(),
+        "--data and --late-data are mutually exclusive"
+    );
     let kernel = modules.kernel(&engine, &raw)?;
+    let _late_listener = if let Some(path) = late_disk {
+        let (disk, listener) = disk::Disk::late(&path, &disks)?;
+        disks.push(disk);
+        Some(listener)
+    } else {
+        None
+    };
     if let Some(path) = private_disk {
         disks.insert(0, disk::Disk::private(&path)?);
         cmdline.push_str(" kiln.persistent=1");
     }
     let pages = memory_mib * 16;
-    let boot = boot::Boot::new(&raw, initrd, pages, disks, cmdline)?;
+    let boot = boot::Boot::new(&raw, initrd, pages, disks, cmdline, checkpoint.is_some())?;
     let ty = kernel
         .imports()
         .find_map(|i| match i.ty() {
@@ -356,8 +403,13 @@ fn main() -> Result<()> {
     let _sessions = vsock::listen(&tx)?;
     let mut s = instantiate(machine)?;
     let i = s.data().kernel.unwrap();
-    i.get_typed_func::<(), ()>(&mut s, "boot")?
-        .call(&mut s, ())?;
+    if let Some(path) = checkpoint {
+        checkpoint::start(&mut s, &path, &raw, pages)?;
+    } else {
+        i.get_typed_func::<(), ()>(&mut s, "boot")?
+            .call(&mut s, ())?;
+    }
+    drop(raw);
     thread::spawn(move || {
         let mut buf = [0u8; 4096];
         while let Ok(n) = std::io::stdin().read(&mut buf) {
@@ -370,6 +422,7 @@ fn main() -> Result<()> {
         match rx.recv()? {
             Event::Exit(0 | 2) => {
                 for disk in &s.data().machine.boot.disks {
+                    disk.report("exit");
                     disk.sync()?;
                 }
                 return Ok(());
@@ -379,6 +432,9 @@ fn main() -> Result<()> {
             Event::Main(f, a) => enter(&mut s, f, a)?,
             Event::Vsock(input) => vsock::handle(&mut s, input)?,
             Event::Input(data) => {
+                for disk in &s.data().machine.boot.disks {
+                    disk.report("input");
+                }
                 s.data_mut().console.input.extend(data);
                 console::pump(&mut s, 0)?;
             }

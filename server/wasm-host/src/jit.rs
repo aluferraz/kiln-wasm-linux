@@ -6,6 +6,21 @@ use super::*;
 use std::collections::HashMap;
 use wasm_encoder as w;
 
+// Default rows bind a sequence of direct calls. Compact rows share code
+// by block length, loading the intrinsic indices from private operand memory.
+// Their call_indirect uses the translator's own table and checked function
+// type. No function, table or row is shared across worker stores.
+#[derive(Clone, Hash, PartialEq, Eq)]
+enum Shape {
+    Direct(Vec<u16>),
+    Compact(u32),
+}
+
+fn compact() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("KILN_WASM_COMPACT").is_some_and(|v| v == "1"))
+}
+
 #[derive(Clone, Copy)]
 struct Row {
     run: Func,
@@ -21,13 +36,16 @@ pub struct Compiler {
     decoded: HashMap<u32, u16>,
     operands: Option<Memory>,
     next: usize,
-    free: HashMap<Vec<u16>, Vec<Row>>,
-    slots: Vec<Option<(Vec<u16>, Row)>>,
+    free: HashMap<Shape, Vec<Row>>,
+    slots: Vec<Option<(Shape, Row)>>,
 }
 
 const PAGES: u32 = 2048;
 
-fn rows(n: u32) -> u32 {
+fn rows(n: u32, compact: bool) -> u32 {
+    if compact {
+        return 32;
+    }
     match n {
         1..=5 => 16,
         6..=8 => 4,
@@ -35,7 +53,11 @@ fn rows(n: u32) -> u32 {
     }
 }
 
-fn template(engine: &Engine, n: u32) -> Result<Module> {
+fn stride(n: u32, compact: bool) -> u32 {
+    if compact { 8 * n } else { 4 * n }
+}
+
+fn template(engine: &Engine, n: u32, compact: bool) -> Result<Module> {
     use w::{Instruction::*, ValType::I32};
     let mut m = w::Module::new();
     let mut types = w::TypeSection::new();
@@ -65,10 +87,22 @@ fn template(engine: &Engine, n: u32) -> Result<Module> {
             shared: false,
         },
     );
+    if compact {
+        imports.import(
+            "u",
+            "table",
+            w::TableType {
+                element_type: w::RefType::FUNCREF,
+                table64: false,
+                minimum: 0,
+                maximum: None,
+                shared: false,
+            },
+        );
+    }
     functions.function(0);
     let mut f = w::Function::new([]);
     for i in 0..n {
-        imports.import("u", &i.to_string(), w::EntityType::Function(0));
         // op(cpu, operand). Stop at a taken branch or architectural trap.
         for op in [
             LocalGet(0),
@@ -78,7 +112,25 @@ fn template(engine: &Engine, n: u32) -> Result<Module> {
                 align: 2,
                 memory_index: 0,
             }),
-            Call(i),
+        ] {
+            f.instruction(&op);
+        }
+        if compact {
+            f.instruction(&LocalGet(1))
+                .instruction(&I32Load(w::MemArg {
+                    offset: (4 * (n + i)).into(),
+                    align: 2,
+                    memory_index: 0,
+                }))
+                .instruction(&CallIndirect {
+                    type_index: 0,
+                    table_index: 0,
+                });
+        } else {
+            imports.import("u", &i.to_string(), w::EntityType::Function(0));
+            f.instruction(&Call(i));
+        }
+        for op in [
             If(w::BlockType::Empty),
             I32Const((i + 1) as i32),
             Return,
@@ -89,18 +141,19 @@ fn template(engine: &Engine, n: u32) -> Result<Module> {
     }
     f.instruction(&I32Const(n as i32)).instruction(&End);
     code.function(&f);
-    for i in 0..rows(n) {
+    let entry = if compact { 0 } else { n };
+    for i in 0..rows(n, compact) {
         // One function pointer per independent operand row. All rows in this
-        // instance use exactly the same ordered sequence of operation imports.
+        // instance use the same block length and imports.
         functions.function(0);
-        exports.export(&i.to_string(), w::ExportKind::Func, n + 1 + i);
+        exports.export(&i.to_string(), w::ExportKind::Func, entry + 1 + i);
         let mut wrapper = w::Function::new([]);
         for op in [
             LocalGet(0),
             GlobalGet(0),
-            I32Const((i * 4 * n) as i32),
+            I32Const((i * stride(n, compact)) as i32),
             I32Add,
-            Call(n),
+            Call(entry),
             End,
         ] {
             wrapper.instruction(&op);
@@ -115,8 +168,11 @@ fn template(engine: &Engine, n: u32) -> Result<Module> {
 }
 
 impl Compiler {
-    fn allocate(&mut self, c: &mut C, shape: &[u16]) -> Result<()> {
-        let n = shape.len() as u32;
+    fn allocate(&mut self, c: &mut C, shape: &Shape) -> Result<()> {
+        let n = match shape {
+            Shape::Direct(ids) => ids.len() as u32,
+            Shape::Compact(n) => *n,
+        };
         let module = match self.templates.get(&n) {
             Some(m) => m.clone(),
             None => {
@@ -124,7 +180,7 @@ impl Compiler {
                 let m = if let Some(m) = entry.as_ref() {
                     m.clone()
                 } else {
-                    let m = template(c.engine(), n)?;
+                    let m = template(c.engine(), n, compact())?;
                     *entry = Some(m.clone());
                     m
                 };
@@ -134,7 +190,7 @@ impl Compiler {
         };
         let mem = self.operands.unwrap();
         let base = self.next;
-        let end = base + rows(n) as usize * shape.len() * 4;
+        let end = base + rows(n, compact()) as usize * stride(n, compact()) as usize;
         let size = mem.data_size(&*c);
         if end > size {
             mem.grow(&mut *c, (end - size).div_ceil(65536) as u64)?;
@@ -144,19 +200,24 @@ impl Compiler {
             GlobalType::new(ValType::I32, Mutability::Const),
             Val::I32(base as i32),
         )?;
-        let mut imports = Vec::with_capacity(shape.len() + 2);
+        let mut imports = Vec::with_capacity(n as usize + 2);
         imports.push(mem.into());
         imports.push(address.into());
-        for &id in shape {
-            imports.push(self.intrinsics[id as usize].unwrap().into());
+        match shape {
+            Shape::Direct(ids) => {
+                for &id in ids {
+                    imports.push(self.intrinsics[id as usize].unwrap().into());
+                }
+            }
+            Shape::Compact(_) => imports.push(self.table.unwrap().0.into()),
         }
         let block = Instance::new(&mut *c, &module, &imports)?;
-        let pool = self.free.entry(shape.to_vec()).or_default();
-        for index in 0..rows(n) {
+        let pool = self.free.entry(shape.clone()).or_default();
+        for index in 0..rows(n, compact()) {
             let run = block.get_func(&mut *c, &index.to_string()).unwrap();
             pool.push(Row {
                 run,
-                addr: base + index as usize * shape.len() * 4,
+                addr: base + index as usize * stride(n, compact()) as usize,
             });
         }
         self.next = end;
@@ -195,15 +256,21 @@ impl Compiler {
         if let Some((old, row)) = slot.take() {
             self.free.get_mut(&old).unwrap().push(row)
         }
-        let mut shape = Vec::with_capacity(bytes.len() / 4);
-        for chunk in bytes.chunks_exact(4) {
+        let n = (bytes.len() / 4) as u32;
+        let mut shape = if compact() {
+            Shape::Compact(n)
+        } else {
+            Shape::Direct(Vec::with_capacity(n as usize))
+        };
+        let mut indices = [0u8; 128];
+        for (idx, chunk) in bytes.chunks_exact(4).enumerate() {
             let word = u32::from_le_bytes(chunk.try_into().unwrap());
             let id = if let Some(id) = self.decoded.get(&word) {
                 *id
             } else {
                 let id = self.selector.as_ref().unwrap().call(&mut *c, word)?;
                 ensure!((id as u64) < base, "intrinsic points into block cache");
-                if self.intrinsics[id as usize].is_none() {
+                if !compact() && self.intrinsics[id as usize].is_none() {
                     self.intrinsics[id as usize] = Some(indirect(&mut *c, instance, id)?)
                 }
                 // Bound host metadata even for code generators producing new immediates.
@@ -213,13 +280,25 @@ impl Compiler {
                 self.decoded.insert(word, id as u16);
                 id as u16
             };
-            shape.push(id);
+            match &mut shape {
+                Shape::Direct(ids) => ids.push(id),
+                Shape::Compact(_) => {
+                    indices[4 * idx..4 * idx + 4].copy_from_slice(&(id as u32).to_le_bytes())
+                }
+            }
         }
         if self.free.get(&shape).is_none_or(Vec::is_empty) {
             self.allocate(c, &shape)?
         }
         let row = self.free.get_mut(&shape).unwrap().pop().unwrap();
         self.operands.unwrap().write(&mut *c, row.addr, bytes)?;
+        if compact() {
+            self.operands.unwrap().write(
+                &mut *c,
+                row.addr + bytes.len(),
+                &indices[..bytes.len()],
+            )?;
+        }
         let index = base + key as u64;
         table.set(&mut *c, index, Ref::Func(Some(row.run)))?;
         self.slots[key as usize] = Some((shape, row));
@@ -243,4 +322,57 @@ pub fn install(mut c: C, _cpu: u32, key: u32, ptr: u32, mode: u32, budget: u32) 
     let result = jit.translate(&mut c, instance, key, &words);
     c.data_mut().user.as_mut().unwrap().jit = jit;
     result
+}
+
+#[test]
+fn compact_rows_keep_operators_private_and_stop_on_trap() -> Result<()> {
+    let engine = Engine::default();
+    let mut store = Store::new(&engine, Vec::<u32>::new());
+    let module = template(&engine, 2, true)?;
+    let memory = Memory::new(&mut store, MemoryType::new(1, Some(PAGES)))?;
+    let address = Global::new(
+        &mut store,
+        GlobalType::new(ValType::I32, Mutability::Const),
+        Val::I32(16),
+    )?;
+    let table = Table::new(
+        &mut store,
+        TableType::new(RefType::FUNCREF, 2, None),
+        Ref::Func(None),
+    )?;
+    for id in 0..2u32 {
+        let op = Func::wrap(
+            &mut store,
+            move |mut c: Caller<'_, Vec<u32>>, cpu: u32, operand: u32| {
+                c.data_mut().push(cpu + operand);
+                id
+            },
+        );
+        table.set(&mut store, id.into(), Ref::Func(Some(op)))?;
+    }
+    let instance = Instance::new(
+        &mut store,
+        &module,
+        &[memory.into(), address.into(), table.into()],
+    )?;
+    let first = instance.get_typed_func::<(u32, u32), u32>(&mut store, "0")?;
+    let second = instance.get_typed_func::<(u32, u32), u32>(&mut store, "1")?;
+    // Row 0 runs both ops. Row 1 stops after its first op. Changing
+    // row 0's function index must leave row 1 and its operands intact.
+    let words = [11u32, 12, 0, 0, 21, 22, 1, 0];
+    memory.write(
+        &mut store,
+        16,
+        &words
+            .into_iter()
+            .flat_map(u32::to_le_bytes)
+            .collect::<Vec<_>>(),
+    )?;
+    assert_eq!(first.call(&mut store, (100, 2))?, 2);
+    assert_eq!(second.call(&mut store, (200, 2))?, 1);
+    memory.write(&mut store, 24, &1u32.to_le_bytes())?;
+    assert_eq!(first.call(&mut store, (300, 2))?, 1);
+    assert_eq!(second.call(&mut store, (400, 2))?, 1);
+    assert_eq!(store.data(), &[111, 112, 221, 311, 421]);
+    Ok(())
 }

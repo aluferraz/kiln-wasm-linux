@@ -14,7 +14,14 @@ use std::{
     sync::{Arc, mpsc},
     time::{Duration, Instant},
 };
+struct Sockets(PathBuf);
+impl Drop for Sockets {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
 struct Machine {
+    sockets: Option<Sockets>,
     desktop: Option<Arc<Desktop>>,
     console_ready: bool,
     console: Option<Arc<Console>>,
@@ -34,6 +41,15 @@ struct Machine {
 }
 impl Machine {
     fn launch(c: &Config, disk: Option<PathBuf>, spare: bool) -> io::Result<Self> {
+        let task = c.boot["task"] == true;
+        let sockets = if task {
+            use std::os::unix::fs::DirBuilderExt;
+            let dir = PathBuf::from(format!("/tmp/kt-{}", token()));
+            fs::DirBuilder::new().mode(0o700).create(&dir)?;
+            Some(Sockets(dir))
+        } else {
+            None
+        };
         let desktop = if c.graphical {
             Some(Desktop::create(
                 c.boot["ip"].as_str().unwrap().parse().unwrap(),
@@ -47,32 +63,82 @@ impl Machine {
                 env::var_os("KILN_HOST_BIN")
                     .unwrap_or_else(|| "build/wasm-host/target/release/kiln-wasm-host".into()),
             );
-            cmd.args([
-                "build/kiln.cpio",
-                "--disk",
-                "build/workstation.erofs",
-                "--append",
-                if c.graphical {
-                    "kiln.distro=kiln-desktop kiln.sessions=1"
+            if c.boot["nixos"] == true {
+                let root = PathBuf::from(c.boot["nixosDir"].as_str().unwrap());
+                cmd.arg(root.join(if task { "task.cpio" } else { "init.cpio" }))
+                    .arg("--disk")
+                    .arg(root.join("store"));
+                if let Some(s) = &sockets {
+                    cmd.args(["--append", "kiln.sessions=1 quiet"]);
+                    if c.persist {
+                        cmd.arg("--late-data")
+                            .arg(s.0.join("bind"))
+                            .args(["--append", "kiln.late=1"]);
+                    }
                 } else {
-                    "kiln.distro=kiln-agent"
-                },
-            ]);
-            cmd.arg("--mem").arg(c.boot["mem"].to_string());
-            if c.boot["nix"] == true {
+                    cmd.args([
+                        "--append",
+                        "systemd.getty_auto=0 systemd.show_status=0 quiet",
+                    ]);
+                }
+                let apps = c.boot["apps"].as_str().unwrap();
+                if !apps.is_empty() {
+                    cmd.arg("--disk")
+                        .arg(apps)
+                        .args(["--append", "kiln.apps=1"]);
+                }
+            } else {
                 cmd.args([
+                    "build/kiln.cpio",
                     "--disk",
-                    "build/nix/packages.erofs",
+                    "build/workstation.erofs",
                     "--append",
-                    "kiln.nix=1",
+                    if c.graphical {
+                        "kiln.distro=kiln-desktop kiln.sessions=1"
+                    } else {
+                        "kiln.distro=kiln-agent"
+                    },
                 ]);
+
+                if c.boot["nix"] == true {
+                    cmd.args([
+                        "--disk",
+                        "build/nix/packages.erofs",
+                        "--append",
+                        "kiln.nix=1",
+                    ]);
+                }
             }
+            cmd.arg("--mem").arg(c.boot["mem"].to_string());
             if let Some(path) = &disk {
                 cmd.arg("--data").arg(path);
             }
             cmd
         };
         command.env_clear();
+        if let Some(s) = &sockets {
+            command.env("KILN_SESSIONS_SOCKET", s.0.join("agent"));
+        }
+        for name in [
+            "KILN_CHUNK_STORE",
+            "KILN_CHUNK_CACHE_MIB",
+            "KILN_INDEX_SHA256",
+            "KILN_IMAGE_STATS",
+        ] {
+            if let Some(v) = env::var_os(name) {
+                command.env(name, v);
+            }
+        }
+        if c.boot["nixos"] == true {
+            command.env(
+                "KILN_KERNEL",
+                PathBuf::from(c.boot["nixosDir"].as_str().unwrap()).join("vmlinux.wasm"),
+            );
+            command.env("KILN_WASM_COMPACT", c.boot["compact"].as_str().unwrap());
+            if c.boot["checkpoint"] == true {
+                command.env("KILN_WASM_CHECKPOINT", c.dir.join("checkpoint"));
+            }
+        }
         if let Some(d) = &desktop {
             command
                 .env("KILN_DISPLAY_SOCKET", d.video.dir.join("output"))
@@ -107,8 +173,15 @@ impl Machine {
         let stdout = child.stdout.take().unwrap();
         let (tx, inputs) = mpsc::sync_channel::<Value>(5);
         let (events, rx) = mpsc::channel();
-        let console = Some(Console::wire(stdin, stdout, inputs, events));
+        let console = Some(Console::wire(
+            stdin,
+            stdout,
+            inputs,
+            events,
+            c.boot["nixos"] == true,
+        ));
         let m = Self {
+            sockets,
             desktop,
             console_ready: false,
             console,
@@ -243,6 +316,7 @@ impl Machine {
 pub struct Pool {
     config: Arc<Config>,
     users: HashMap<String, Machine>,
+    tasks: std::collections::HashSet<String>,
     spares: Vec<Machine>,
     retry: Instant,
     shutdown: bool,
@@ -252,6 +326,7 @@ impl Pool {
         Self {
             config,
             users: HashMap::new(),
+            tasks: Default::default(),
             spares: vec![],
             retry: Instant::now(),
             shutdown: false,
@@ -264,7 +339,7 @@ impl Pool {
         }
     }
     pub fn len(&self) -> usize {
-        self.users.len() + self.spares.len()
+        self.tasks.len() + self.users.len() + self.spares.len()
     }
     pub fn counts(&self, user: &str) -> Value {
         json!({"parked":u8::from(self.users.get(user).is_some_and(|m|m.sleeping.is_some())),
@@ -290,8 +365,7 @@ impl Pool {
             && self.spares.len() < c.warm
             && Instant::now() >= self.retry
         {
-            let disk = c
-                .persist
+            let disk = (c.persist && c.boot["task"] != true)
                 .then(|| c.dir.join(format!(".spare-{}.img", token())));
             match Machine::launch(c, disk, true) {
                 Ok(m) => self.spares.push(m),
@@ -420,7 +494,7 @@ impl Pool {
 }
 
 #[cfg(target_os = "macos")]
-fn rss(pid: u32) -> u64 {
+pub(crate) fn rss(pid: u32) -> u64 {
     let mut info = std::mem::MaybeUninit::<libc::proc_taskinfo>::uninit();
     let size = std::mem::size_of::<libc::proc_taskinfo>() as i32;
     // macOS fills a complete task record on a successful full-size read.
@@ -440,7 +514,7 @@ fn rss(pid: u32) -> u64 {
     }
 }
 #[cfg(not(target_os = "macos"))]
-fn rss(pid: u32) -> u64 {
+pub(crate) fn rss(pid: u32) -> u64 {
     fs::read_to_string(format!("/proc/{pid}/status"))
         .ok()
         .and_then(|s| {
@@ -454,4 +528,71 @@ fn rss(pid: u32) -> u64 {
         })
         .unwrap_or(0)
         * 1024
+}
+
+// A checked-out guest can only be destroyed, never returned to the reserve.
+pub struct Task {
+    pool: Arc<std::sync::Mutex<Pool>>,
+    key: String,
+    machine: Machine,
+    pub warm: bool,
+}
+impl Task {
+    pub fn take(app: &crate::App, key: String) -> Option<Self> {
+        let mut p = app.pool.lock().unwrap();
+        if p.shutdown || p.tasks.contains(&key) {
+            return None;
+        }
+        let mut m = if let Some(i) = p
+            .spares
+            .iter()
+            .position(|m| m.ready && m.closing.is_none())
+            .or_else(|| p.spares.iter().position(|m| m.closing.is_none()))
+        {
+            p.spares.swap_remove(i)
+        } else {
+            if p.len() >= p.config.limit {
+                return None;
+            }
+            Machine::launch(&p.config, None, false)
+                .map_err(|e| eprintln!("task launch: {e}"))
+                .ok()?
+        };
+        let warm = m.ready;
+        if m.frozen {
+            m.signal(libc::SIGCONT);
+            m.frozen = false;
+        }
+        p.tasks.insert(key.clone());
+        Some(Self {
+            pool: app.pool.clone(),
+            key,
+            machine: m,
+            warm,
+        })
+    }
+    pub async fn ready(&mut self, c: &Config) -> Result<PathBuf, String> {
+        loop {
+            if !self.machine.update(c) {
+                return Err("Guest failed to boot".into());
+            }
+            if self.machine.ready {
+                return Ok(self.machine.sockets.as_ref().unwrap().0.clone());
+            }
+            tokio::time::sleep(Duration::from_millis(3)).await;
+        }
+    }
+    pub fn pid(&self) -> u32 {
+        self.machine.child.id()
+    }
+    pub fn resident(&self) -> u64 {
+        rss(self.machine.child.id())
+    }
+}
+impl Drop for Task {
+    fn drop(&mut self) {
+        let _ = self.machine.child.kill();
+        let _ = self.machine.child.wait();
+        self.pool.lock().unwrap().tasks.remove(&self.key);
+    }
 }

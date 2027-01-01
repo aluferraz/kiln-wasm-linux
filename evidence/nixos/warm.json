@@ -1,0 +1,42 @@
+[
+  {
+    "name": "identity",
+    "clickToOutputMs": 69,
+    "bind": 1,
+    "dispose": 5650,
+    "execute": 10867,
+    "ready": 40,
+    "total": 16558,
+    "warm": true
+  },
+  {
+    "name": "identity",
+    "clickToOutputMs": 32,
+    "bind": 1,
+    "dispose": 2415,
+    "execute": 3139,
+    "ready": 51,
+    "total": 5607,
+    "warm": true
+  },
+  {
+    "name": "counter",
+    "clickToOutputMs": 45,
+    "bind": 2911,
+    "dispose": 14287,
+    "execute": 2492,
+    "ready": 22,
+    "total": 19712,
+    "warm": true
+  },
+  {
+    "name": "counter",
+    "clickToOutputMs": 47,
+    "bind": 2968,
+    "dispose": 15350,
+    "execute": 2815,
+    "ready": 29,
+    "total": 21162,
+    "warm": true
+  }
+]

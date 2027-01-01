@@ -1,5 +1,11 @@
 # Kiln · Linux on WebAssembly
 
+## Per-request Linux
+
+[Run a function in a fresh Wasm guest](server/TASKS.md) with private
+user state, a shared NixOS package store and a bounded Rust worker pool.
+The same bundle can start an [interactive systemd console](userspace/nixos/SYSTEM.md).
+
 ## Rust server
 
 [Run the Rust server](server/README.md) for an isolated Wasmtime Linux
