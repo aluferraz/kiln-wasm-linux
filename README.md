@@ -1,5 +1,22 @@
 # Kiln · Linux on WebAssembly
 
+## Rust server
+
+[Run the Rust server](server/README.md) for an isolated Wasmtime Linux
+desktop or console per user. It supports frozen ready machines, a
+shared [Nix package disk](userspace/nix/README.md), private ext4 files,
+WebRTC viewing and manual takeover. [Chromium with Qwen and user input](evidence/rust-server/chromium/manual.png)
+was tested on a private tailnet. Chromium is restricted to local content.
+[Benchmarks](BENCHMARK_RESULTS.md) include separate cold and warm runs.
+
+**[Run Kiln on a server](server/README.md)** with Rust, Wasmtime, a
+prebooted machine per user, WebRTC and guest Qwen control. The
+[desktop](evidence/rust-server/desktop/manual.png) and
+[Chromium check](evidence/rust-server/chromium/manual.png) ran on the
+same WebAssembly Linux kernel. [Nix packages](userspace/nix/README.md)
+load from an additional immutable volume. The server runtime is independent
+of Node. Interactive Chromium is limited to offline content.
+
 See [static hosting and direct console access](STATIC.md) for the Pages build, Chrome IWA and Android package.
 
 Kiln runs Linux 7.1.5 directly as a Wasm module. The same kernel boots in the browser and in the Node SDK. The ARM64 runtime **JIT-compiles every executed block**, including cold code. There is no ARM64 interpreter fallback. Linux handles scheduling, file systems, virtual memory and networking. See [execution details](arm64/README.md).

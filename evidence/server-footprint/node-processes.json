@@ -1,0 +1,44 @@
+{
+  "node": "v24.16.0",
+  "flags": [
+    "--experimental-wasm-jspi",
+    "--max-semi-space-size=1",
+    "--optimize-for-size"
+  ],
+  "samples": [
+    {
+      "stage": "empty",
+      "brokerKiB": 62960,
+      "workersKiB": []
+    },
+    {
+      "stage": "two live streams",
+      "brokerKiB": 62832,
+      "workersKiB": [
+        567856,
+        553696
+      ]
+    },
+    {
+      "stage": "two Qwen drivers",
+      "brokerKiB": 63840,
+      "workersKiB": [
+        759008,
+        765392
+      ]
+    },
+    {
+      "stage": "first lease expired",
+      "brokerKiB": 63872,
+      "workersKiB": [
+        751104
+      ]
+    },
+    {
+      "stage": "both leases expired",
+      "brokerKiB": 63872,
+      "workersKiB": []
+    }
+  ],
+  "passed": true
+}

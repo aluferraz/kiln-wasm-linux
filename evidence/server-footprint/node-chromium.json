@@ -1,0 +1,227 @@
+[
+  {
+    "ms": 5922,
+    "stage": "launch",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1054 MiB RSS · 1 watching · 4 frames",
+    "green": 9,
+    "frames": 4
+  },
+  {
+    "ms": 13933,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1539 MiB RSS · 1 watching · 9 frames",
+    "green": 39,
+    "frames": 9
+  },
+  {
+    "ms": 21951,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1724 MiB RSS · 1 watching · 9 frames",
+    "green": 39,
+    "frames": 9
+  },
+  {
+    "ms": 29963,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1888 MiB RSS · 1 watching · 9 frames",
+    "green": 39,
+    "frames": 9
+  },
+  {
+    "ms": 37975,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1970 MiB RSS · 1 watching · 9 frames",
+    "green": 39,
+    "frames": 9
+  },
+  {
+    "ms": 45988,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "2049 MiB RSS · 1 watching · 9 frames",
+    "green": 39,
+    "frames": 9
+  },
+  {
+    "ms": 54000,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2124 MiB RSS · 1 watching · 9 frames",
+    "green": 39,
+    "frames": 9
+  },
+  {
+    "ms": 62012,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2169 MiB RSS · 1 watching · 9 frames",
+    "green": 39,
+    "frames": 9
+  },
+  {
+    "ms": 70024,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2205 MiB RSS · 1 watching · 13 frames",
+    "green": 16,
+    "frames": 13
+  },
+  {
+    "ms": 78038,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2206 MiB RSS · 1 watching · 13 frames",
+    "green": 16,
+    "frames": 13
+  },
+  {
+    "ms": 86051,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2240 MiB RSS · 1 watching · 13 frames",
+    "green": 16,
+    "frames": 13
+  },
+  {
+    "ms": 94063,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2286 MiB RSS · 1 watching · 13 frames",
+    "green": 16,
+    "frames": 13
+  },
+  {
+    "ms": 102075,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2324 MiB RSS · 1 watching · 13 frames",
+    "green": 16,
+    "frames": 13
+  },
+  {
+    "ms": 110087,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2380 MiB RSS · 1 watching · 13 frames",
+    "green": 16,
+    "frames": 13
+  },
+  {
+    "ms": 118106,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2405 MiB RSS · 1 watching · 13 frames",
+    "green": 16,
+    "frames": 13
+  },
+  {
+    "ms": 126126,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2415 MiB RSS · 1 watching · 14 frames",
+    "green": 19,
+    "frames": 14
+  },
+  {
+    "ms": 134144,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2449 MiB RSS · 1 watching · 14 frames",
+    "green": 19,
+    "frames": 14
+  },
+  {
+    "ms": 142165,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2474 MiB RSS · 1 watching · 14 frames",
+    "green": 19,
+    "frames": 14
+  },
+  {
+    "ms": 150184,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2472 MiB RSS · 1 watching · 14 frames",
+    "green": 19,
+    "frames": 14
+  },
+  {
+    "ms": 158204,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "2498 MiB RSS · 1 watching · 14 frames",
+    "green": 19,
+    "frames": 14
+  },
+  {
+    "ms": 166222,
+    "stage": "painting",
+    "state": "Chromium ready",
+    "transport": "tailnet",
+    "stats": "2529 MiB RSS · 1 watching · 15 frames",
+    "green": 19,
+    "frames": 15
+  },
+  {
+    "ms": 174242,
+    "stage": "painting",
+    "state": "Chromium ready",
+    "transport": "tailnet",
+    "stats": "2549 MiB RSS · 1 watching · 15 frames",
+    "green": 19,
+    "frames": 15
+  },
+  {
+    "ms": 182262,
+    "stage": "painting",
+    "state": "Chromium ready",
+    "transport": "tailnet",
+    "stats": "2588 MiB RSS · 1 watching · 15 frames",
+    "green": 19,
+    "frames": 15
+  },
+  {
+    "ms": 190279,
+    "stage": "painting",
+    "state": "Chromium ready",
+    "transport": "tailnet",
+    "stats": "2621 MiB RSS · 1 watching · 17 frames",
+    "green": 247494,
+    "frames": 17
+  },
+  {
+    "ms": 258356,
+    "stage": "typed",
+    "state": "Chromium ready",
+    "transport": "tailnet",
+    "stats": "2975 MiB RSS · 1 watching · 72 frames",
+    "green": 104460,
+    "frames": 83
+  }
+]

@@ -1,0 +1,118 @@
+[
+  {
+    "stage": "watch",
+    "ms": 3562,
+    "transport": "tailnet",
+    "state": "connected",
+    "codec": "video/VP8",
+    "frames": 3,
+    "bytes": 48987,
+    "mode": "View only",
+    "stats": "305 MiB RSS · 1 watching · 27 frames"
+  },
+  {
+    "stage": "second",
+    "ms": 3772,
+    "transport": "tailnet",
+    "state": "connected",
+    "codec": "video/VP8",
+    "frames": 1,
+    "bytes": 18656,
+    "mode": "View only",
+    "stats": "305 MiB RSS · 2 watching · 27 frames"
+  },
+  {
+    "stage": "get_screenshot",
+    "ms": 14607,
+    "error": null,
+    "bytes": 55832
+  },
+  {
+    "stage": "click",
+    "ms": 14887,
+    "error": null,
+    "sent": true
+  },
+  {
+    "stage": "type_text",
+    "ms": 15477,
+    "error": null,
+    "sent": true
+  },
+  {
+    "stage": "press_key",
+    "ms": 15920,
+    "error": null,
+    "sent": true
+  },
+  {
+    "stage": "qwen-input",
+    "ms": 16926,
+    "transport": "tailnet",
+    "state": "connected",
+    "codec": "video/VP8",
+    "frames": 16,
+    "bytes": 168186,
+    "mode": "View only",
+    "stats": "460 MiB RSS · 2 watching · 43 frames"
+  },
+  {
+    "stage": "type_text",
+    "ms": 17054,
+    "error": "Desktop unavailable, under manual control or busy. Do not retry input blindly."
+  },
+  {
+    "stage": "manual",
+    "ms": 18762,
+    "transport": "tailnet",
+    "state": "connected",
+    "codec": "video/VP8",
+    "frames": 27,
+    "bytes": 216334,
+    "mode": "In control",
+    "stats": "461 MiB RSS · 2 watching · 45 frames"
+  },
+  {
+    "stage": "observer",
+    "ms": 18824,
+    "transport": "tailnet",
+    "state": "connected",
+    "codec": "video/VP8",
+    "frames": 23,
+    "bytes": 167347,
+    "mode": "Another viewer has control",
+    "stats": "461 MiB RSS · 2 watching · 45 frames"
+  },
+  {
+    "stage": "handoff",
+    "ms": 18953,
+    "transport": "tailnet",
+    "state": "connected",
+    "codec": "video/VP8",
+    "frames": 23,
+    "bytes": 168059,
+    "mode": "In control",
+    "stats": "461 MiB RSS · 2 watching · 61 frames"
+  },
+  {
+    "stage": "get_screenshot",
+    "ms": 24416,
+    "error": null,
+    "bytes": 69676
+  },
+  {
+    "stage": "resumed",
+    "ms": 24419,
+    "transport": "tailnet",
+    "state": "connected",
+    "codec": "video/VP8",
+    "frames": 43,
+    "bytes": 289614,
+    "mode": "View only",
+    "stats": "464 MiB RSS · 1 watching · 89 frames"
+  },
+  {
+    "stage": "passed",
+    "ms": 24490
+  }
+]

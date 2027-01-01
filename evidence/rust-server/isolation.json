@@ -1,0 +1,40 @@
+{
+  "node": "v22.22.3",
+  "runtime": "Rust Wasmtime",
+  "samples": [
+    {
+      "stage": "empty",
+      "brokerKiB": 3680,
+      "workersKiB": []
+    },
+    {
+      "stage": "two live streams",
+      "brokerKiB": 69760,
+      "workersKiB": [
+        372256,
+        296432
+      ]
+    },
+    {
+      "stage": "two Qwen drivers",
+      "brokerKiB": 70384,
+      "workersKiB": [
+        524848,
+        448480
+      ]
+    },
+    {
+      "stage": "first lease expired",
+      "brokerKiB": 70368,
+      "workersKiB": [
+        448496
+      ]
+    },
+    {
+      "stage": "both leases expired",
+      "brokerKiB": 70304,
+      "workersKiB": []
+    }
+  ],
+  "passed": true
+}

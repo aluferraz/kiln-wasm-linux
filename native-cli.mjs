@@ -9,8 +9,9 @@ Boot an offline BusyBox shell on the Wasm kernel. Press Ctrl-] to quit.
   --cwd PATH             Guest working directory for --run
   --timeout SECONDS      Limit startup and execution time (exit 124)
   --input TEXT           Send console text ({seconds} delay) or supply --run stdin
-  --distro NAME          none (Wasm, default), alpine, debian, ubuntu, desktop, toolbox, kiln-agent or kiln-desktop (ARM64)
+  --distro NAME          none (Wasm, default), alpine, debian, ubuntu, desktop, toolbox, kiln-agent, kiln-desktop or kiln-browser (ARM64)
   --safe                 Mount data without applying saved system overlays
+  --nix                  Attach build/nix/packages.erofs on Kiln OS
   --systemd              Request systemd startup (requires --distro ubuntu)
   --net                  Enable public IPv4 TCP, UDP and DNS
   --net-wisp URL         Route through a trusted Wisp v2 endpoint
@@ -30,7 +31,7 @@ function parse() {
   const { values: v } = parseArgs({ options: {
     help: { type: 'boolean', short: 'h' },
     distro: { ...string, default: 'none' },
-    safe: { type: 'boolean' }, systemd: { type: 'boolean' },
+    nix: { type: 'boolean' }, safe: { type: 'boolean' }, systemd: { type: 'boolean' },
     'net-wisp': string, net: { type: 'boolean' }, 'no-net': { type: 'boolean' },
     forward: { ...string, multiple: true },
     mount: { ...string, multiple: true },
@@ -45,8 +46,8 @@ function parse() {
   if (v.net && (v['no-net'] || v.packages)) throw Error('--net conflicts with --no-net or --packages')
   if (v['no-net'] && v.packages) throw Error('--packages conflicts with --no-net')
   if (v.cpus !== undefined && !/^[1-8]$/.test(v.cpus)) throw Error('--cpus requires 1–8')
-  if (!['none','alpine','debian','ubuntu','desktop','toolbox','kiln-agent','kiln-desktop'].includes(v.distro)) {
-    throw Error('Expected --distro none, alpine, debian, ubuntu, desktop, toolbox, kiln-agent or kiln-desktop')
+  if (!['none','alpine','debian','ubuntu','desktop','toolbox','kiln-agent','kiln-desktop','kiln-browser'].includes(v.distro)) {
+    throw Error('Expected --distro none, alpine, debian, ubuntu, desktop, toolbox, kiln-agent, kiln-desktop or kiln-browser')
   }
   if (v.mem !== undefined && (!/^\d+$/.test(v.mem) || !Number.isSafeInteger(+v.mem) || +v.mem < 1)) {
     throw Error('--mem requires a positive integer in MiB')
@@ -59,7 +60,7 @@ function parse() {
   return {
     kernel: {
       distro: v.distro, network: v['net-wisp'] ? { wisp: v['net-wisp'] } : v.net, tty: v.run === undefined,
-      safe: v.safe, systemd: v.systemd,
+      nix: v.nix, safe: v.safe, systemd: v.systemd,
       mounts: v.mount, forwards: v.forward,
       profile: v.profile, packages: v.packages, data: v.data,
       cpus: v.cpus === undefined ? undefined : Number(v.cpus),

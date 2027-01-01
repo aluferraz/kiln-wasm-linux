@@ -1,0 +1,22 @@
+[
+  {
+    "stage": "xterm",
+    "elapsedMs": 4501,
+    "rssKiB": 280560
+  },
+  {
+    "stage": "Chromium local page",
+    "elapsedMs": 29186,
+    "rssKiB": 1607824
+  },
+  {
+    "stage": "Qwen X11 screenshot",
+    "elapsedMs": 51077,
+    "rssKiB": 1825664
+  },
+  {
+    "stage": "Verified Chromium input via title",
+    "elapsedMs": 63744,
+    "rssKiB": 1859616
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "mode": "base",
+    "promptMs": 933,
+    "totalMs": 1002,
+    "beforeExitRssKiB": 169280,
+    "status": 0
+  },
+  {
+    "mode": "arm64",
+    "promptMs": 256,
+    "totalMs": 974,
+    "beforeExitRssKiB": 259216,
+    "status": 0
+  },
+  {
+    "mode": "desktop",
+    "promptMs": 276,
+    "totalMs": 4630,
+    "beforeExitRssKiB": 286384,
+    "status": 0
+  }
+]

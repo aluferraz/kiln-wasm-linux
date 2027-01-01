@@ -21,6 +21,8 @@
     "diff": "node tools/diff.mjs",
     "start": "node cli.mjs",
     "health": "node cli.mjs --run 'uname -sm'",
+    "remote:setup": "bash server/build-image.sh && bash userspace/nix/build.sh && bash server/build.sh",
+    "remote": "build/pool/target/release/kiln-broker",
     "serve": "node serve.mjs",
     "test:static-network": "node tools/static-network.mjs",
     "stress": "node tools/stress.mjs",

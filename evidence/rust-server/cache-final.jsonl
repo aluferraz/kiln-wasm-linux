@@ -1,0 +1,6 @@
+{"mode": "disabled", "shellMs": 827.03, "commandMs": 840.06, "kernelMs": 624.8, "hits": 0, "misses": 0, "cacheBytes": 0, "bootId": "ec4101b3-b519-4129-9fda-2cb80f8d6abe", "exit": 0}
+{"mode": "populate", "shellMs": 969.94, "commandMs": 982.97, "kernelMs": 735.52, "hits": 1, "misses": 2, "cacheBytes": 11212928, "bootId": "fcd18091-3651-4308-8ccc-050f87f10b61", "exit": 0}
+{"mode": "reuse", "shellMs": 169.55, "commandMs": 182.74, "kernelMs": 44.31, "hits": 2, "misses": 0, "cacheBytes": 11212928, "bootId": "537b5b05-aa4e-4c9d-84cf-46770fe2f893", "exit": 0}
+{"mode": "reuse", "shellMs": 169.34, "commandMs": 182.52, "kernelMs": 43.97, "hits": 2, "misses": 0, "cacheBytes": 11212928, "bootId": "ac7a377b-a812-46b9-b643-dc85e7a7239e", "exit": 0}
+{"mode": "reuse", "shellMs": 168.87, "commandMs": 182.02, "kernelMs": 44.47, "hits": 2, "misses": 0, "cacheBytes": 11212928, "bootId": "417f10fe-6143-415f-a744-18846e3a9221", "exit": 0}
+{"mode": "disabled", "shellMs": 832.48, "commandMs": 845.45, "kernelMs": 622.3, "hits": 0, "misses": 0, "cacheBytes": 11212928, "bootId": "67697de5-0ac3-4fca-bfe4-9446a3d8e2cd", "exit": 0}

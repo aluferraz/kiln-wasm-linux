@@ -16,7 +16,7 @@ for (const pkg of ['xterm', 'addon-fit']) {
 }
 
 // Avoid rewriting TypeScript modules while a CLI guest is loading them.
-const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:14'
+const stamp = '2d78b2e2e68d6eaf2b3ebfd138e242bfec2a7edd:16'
 if (await readFile('.lowland/.version', 'utf8').catch(() => '') !== stamp) {
 await cp(source + '/src', '.lowland', {recursive:true, filter: file => !file.endsWith('.test.ts')})
 // Use Vite's TS pipeline instead of invoking the upstream Nix/TypeScript build.
@@ -79,6 +79,7 @@ await patch(worker, 'function quit(): void {', 'function quit(): void {\n  worke
 await patch('machine/boot.ts','    const machine: Machine = {',`    const machine: Machine = {
       profileAddress: () => instance.exports.kiln_profile?.(),`)
 await (await import('./mux-build.mjs')).installLanes(patch)
+await (await import('../server/checkpoint/lowland.mjs')).installCheckpoint(patch)
 await writeFile('.lowland/.version',stamp)
 }
 if (!process.argv.includes('--host')) {

@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Opening Kiln notes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font:16px/1.55 sans-serif;color:#192a35;background:#afe9d1}
+header{display:flex;align-items:center;gap:10px}b{background:#182c32;color:#afe9d1;padding:3px 10px;border-radius:6px}
+span{margin-left:auto;font-size:12px}textarea{width:100%;resize:none;border:none;border-radius:12px;padding:18px;height:60vh;outline-color:#317760;font:17px/1.6 sans-serif;background:#f6faf6}
+h1{margin-bottom:10px;font-size:26px}footer{font-size:13px}
+</style>
+<header><b>K</b> Kiln <span id="build">Linux</span></header>
+<h1>Scratchpad</h1>
+<textarea autofocus placeholder="Write a note here…" aria-label="Temporary note"></textarea>
+<footer><span id="count"></span> · Temporary note on this desktop</footer>
+<script>
+const editor=document.querySelector('textarea')
+const version=navigator.userAgent.match(/Chrom(?:e|ium)\/([0-9]+)/)?.[1]
+document.querySelector('#build').textContent='Chromium '+version+' / Linux'
+function count(){
+ const n=editor.value.length
+ document.title='Kiln notes '+n
+ document.querySelector('#count').textContent=n+' characters'
+}
+editor.addEventListener('input',count)
+count()
+</script></html>

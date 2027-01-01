@@ -1,0 +1,23 @@
+[
+  {
+    "label": "initial",
+    "mode": "warm",
+    "videoMs": 167,
+    "terminalMs": 175,
+    "elapsedMs": 1389
+  },
+  {
+    "label": "returning",
+    "mode": "resume",
+    "videoMs": 83,
+    "terminalMs": 85,
+    "elapsedMs": 8597
+  },
+  {
+    "label": "second-user",
+    "mode": "warm",
+    "videoMs": 115,
+    "terminalMs": 119,
+    "elapsedMs": 11153
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "platform": "Darwin",
+  "arch": "arm64",
+  "sha256": {
+    "bin/kiln-broker": "65fb75974a09bf2d65db0686e1a46368c8de1efb77de0b8840c0cfdab3b9fed0",
+    "bin/kiln-wasm-host": "551ede2e1ae2a4de6dc0e5ab0090e755066964d3d1b45a06c6484d6a706589d3",
+    "licenses/xterm": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd",
+    "licenses/arm64": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "licenses/arm64-notice": "e2c106e783d4b671ca071246e03b2f0801593a4d7577ab76d2971f20ac74ad6a",
+    "licenses/Qwen-sources.md": "76f4051352aafadf1c4fbc2f1c047785251d56c106a1c4124a1b778728ac9dc8",
+    "licenses/wasmtime.lock": "023f0701f9ddee7402b1a5551e44f985569173f6821b24bbe1ca4e972b62bffb",
+    "licenses/broker.lock": "ed2c9707160bc7304373be4949bb08a13da17f7d7ad1639dc704835c2af7ecc8",
+    "licenses/libvpx": "8267348d5af1262c11d1a08de2f5afc77457755f1ac658627dd9acf71011d615",
+    "web/public/guest/vmlinux.wasm": "50525a468545cdc43ba0827fcd22f79f24f568b5f173f2cc86d624e8bdbc934b",
+    "build/kiln.cpio": "033c461e8b6bc271fc396241dcc792481385878edc5f77fda629b80e621191f4",
+    "build/data.img.gz": "6a9aa2daeb832b928e33671d6816c5e99cf0b5f3337c911f4f8ae10e0d92b017",
+    "build/workstation.erofs": "2ecad226138986b14cfe2d42140a399130128296897aee3c27f97d30fd033710",
+    "build/nix/packages.erofs": "cc30109f3b319ace101235b2eb6fa9c037715efc145cd0ec387c2ad81b86b9d9",
+    "build/nix/manifest.json": "f15a20b2cc868e1dd6e7e4d76c917568c29e6f3d6aaff8bd5261e46c0551a359",
+    "run": "66ac2dd532c8c80c4ede0d610408936524b5b206cd22802850d976c50e14860f"
+  }
+}

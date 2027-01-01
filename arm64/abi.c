@@ -73,7 +73,10 @@ enum {
   A64_MAP_FIXED_NOREPLACE = 0x100000
 };
 static s64 map_memory(u64 addr, u64 len, unsigned prot, unsigned flags, int fd, u64 off) {
-  if (!len || len > 2048ULL * 1024 * 1024 || off % PAGE)
+  // Large inaccessible private mappings reserve address space only.
+  bool sparse = len >= (16ULL << 20) && !prot &&
+      (flags & (A64_MAP_ANONYMOUS | A64_MAP_TYPE)) == (A64_MAP_ANONYMOUS | A64_MAP_PRIVATE);
+  if (!len || len > (sparse ? (2ULL << 40) : (2ULL << 30)) || off % PAGE)
     return -EINVAL;
   bool shared=(flags & A64_MAP_TYPE)==1 || (flags & A64_MAP_TYPE)==3;
   if(!shared && (flags & A64_MAP_TYPE)!=A64_MAP_PRIVATE)return -EINVAL;
@@ -109,6 +112,7 @@ static s64 map_memory(u64 addr, u64 len, unsigned prot, unsigned flags, int fd, 
     if (addr >= hint && addr - hint < 512 * 1024 * 1024)
       hint = addr + UP(len) + PAGE;
   }
+  if(sparse)return reserve_pages(addr,len)?(s64)addr:-ENOMEM;
   if(shared){
     int result=shared_pages(addr,len,prot,(flags&A64_MAP_ANONYMOUS)?-1:fd,off);
     return result?result:(s64)addr;

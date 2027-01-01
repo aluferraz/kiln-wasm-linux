@@ -1,0 +1,16 @@
+[
+  {
+    "label": "initial",
+    "mode": "cold",
+    "videoMs": 2227,
+    "terminalMs": 5648,
+    "elapsedMs": 10821
+  },
+  {
+    "label": "returning",
+    "mode": "resume",
+    "videoMs": 96,
+    "terminalMs": 99,
+    "elapsedMs": 25969
+  }
+]

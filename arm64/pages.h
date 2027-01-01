@@ -10,6 +10,7 @@ enum { R = 1, W = 2, X = 4, ANON_PAGE = 16 };
 bool start_paging(void);
 bool flush_pages(void);
 u64 find_gap(u64 start, u64 length);
+bool reserve_pages(u64 base, u64 len);
 bool map_pages(u64 base, u64 len, unsigned prot);
 bool protect_pages(u64 base, u64 len, unsigned prot);
 int advise_pages(u64 base, u64 len, int advice);

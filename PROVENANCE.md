@@ -155,3 +155,21 @@ installed global tool trees and OpenCode package. Recreate it with
 `python3 userspace/kiln/inventory.py` after building the Docker image.
 It records declared licenses, not the entire dependency closure of
 bundled executables.
+
+## Rust host and package layers • 2026-12-31
+
+The Rust host implements the Kiln Linux Wasm ABI using Wasmtime.
+The runtime, broker, WebRTC and supporting Rust dependencies are pinned
+in Cargo.lock files. The VP8 encoder uses libvpx with local color conversion
+code. xterm.js is embedded for the console viewer. See the
+[Qwen sources](userspace/qwen/SOURCES.md), [Chromium image recipe](userspace/browser/Dockerfile)
+and [Nix build](userspace/nix/build.sh). Qwen 0.33.3 is an upstream
+application dependency built for Linux ARM64 musl. Alpine supplies Chromium
+158. The Nix closure is pinned to Nixpkgs and checked via signed cache
+metadata and content hashes. The team worked in a shared workspace on
+the existing Kiln implementation and these independent upstream components.
+No unkernel sources were required. Test sessions used private guest
+files and no model keys. Private machine disks, caches, artifacts and
+Tailscale identity material are excluded from Git. Review corresponding
+sources, component notices, codec and distribution terms before sharing
+the binary bundle more widely. No legal clearance is claimed.

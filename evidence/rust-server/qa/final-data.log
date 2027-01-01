@@ -1,0 +1,5 @@
+Exclusive lock follows promoted sparse disk
+warm.img fresh overlay, read-only Nix mount, clean exit
+bob.img fresh overlay, read-only Nix mount, clean exit
+alice.img restored overlay, read-only Nix mount, clean exit
+Rejected invalid, symlinked, hard-linked and externally locked images

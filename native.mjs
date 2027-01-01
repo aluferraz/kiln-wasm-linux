@@ -10,8 +10,13 @@ import { openDisk } from './native-disk.mjs'
 import { vsockDevice, blockDevice, bootMachine, entropyDevice, consoleDevice } from './web/.lowland/machine/index.ts'
 
 export async function createKernel({ distro = 'none', network = false, tty = true,
-  onOutput, timeout = 45000, profile = 'base', cpus = 1, packages = false, data, mounts = [], forwards = [],
-  safe = false, jit = true, systemd = false, mem, signal } = {}) {
+  onOutput, nix = false, timeout = 45000, profile = 'base', cpus = 1, packages = false, data, mounts = [], forwards = [],
+  safe = false, jit = true, systemd = false, mem, signal, checkpoint, vsock = vsockDevice() } = {}) {
+  const workstation = distro === 'kiln-workstation'
+  const browserImage = workstation || distro === 'kiln-browser'
+  if(browserImage && (network || packages || (workstation && Object.keys(mounts).length)))
+    throw Error('The offline browser image disallows network access and workstation host mounts')
+  if(browserImage)distro='kiln-desktop'
   if (distro !== 'none' && !distributions.includes(distro)) throw Error('Unknown Linux distribution')
   if (distro !== 'none' && (packages || profile !== 'base')) throw Error('Lowland packages and dev tools require --distro none')
   if (jit !== true) throw Error('ARM64 execution requires JIT')
@@ -37,6 +42,8 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
       !Array.isArray(mounts) && ![Object.prototype, null].includes(Object.getPrototypeOf(mounts))) {
     throw Error('Expected mount specs or guest path map')
   }
+  if(nix!==false&&(!isKilnOS(distro)||!(nix===true||typeof nix==='string'&&nix.startsWith('/'))))
+    throw Error('Expected a Kiln OS profile and an absolute Nix image path or true')
   const shares = await prepareMounts(Array.isArray(mounts) ? mounts : [], data)
   const memory = memoryMounts(mounts, exec)
   const initcpio = await readFile(new URL(isKilnOS(distro) ? './build/kiln.cpio' : profile === 'dev' ? './build/dev.cpio' : './build/init.cpio', import.meta.url))
@@ -70,14 +77,28 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
   const args = ['quiet', 'kiln.sessions=1', ...shares.args]
   if (safe) args.push('kiln.safe=1')
   if (systemd) args.push('kiln.systemd=1')
-  const vsock = vsockDevice()
   const plugins = [device, entropyDevice(), vsock, ...shares.devices, ...memory.devices]
   const processes=processAPI(vsock)
   const disk = data === undefined ? null : await openDisk(data)
-  let adapter, machine, stopForwards, rootFile
+  let bootState, adapter, machine, stopForwards
+  const images=[]
+  async function attachImage(url){
+    const file=await open(url,'r')
+    images.push(file)
+    const {size}=await file.stat()
+    const hdr=Buffer.alloc(4)
+    if(size%512||readSync(file.fd,hdr,0,4,1024)!==4||hdr.readUInt32LE()!==0xe0f5e1e2)
+      throw Error('Invalid Kiln OS root image')
+    plugins.push(blockDevice({capacity:size,read(offset,target){
+      if(offset<0||offset+target.byteLength>size)throw RangeError('Kiln OS read outside image')
+      const n=readSync(file.fd,target,0,target.byteLength,offset)
+      if(n!==target.byteLength)throw Error('Short Kiln OS read')
+      return n
+    }}))
+  }
   async function release() {
     stopForwards?.()
-    await rootFile?.close()
+    await Promise.all(images.map(file=>file.close()))
     try { await adapter?.close() }
     finally { await disk?.close() }
   }
@@ -85,20 +106,13 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
     signal?.throwIfAborted()
     if (disk) plugins.push(blockDevice(disk))
     if (distro !== 'none') {
-      const url = new URL('./build/'+imageName(distro)+'.erofs',import.meta.url)
+      const url = new URL('./build/'+(workstation?'workstation':browserImage?'browser':imageName(distro))+'.erofs',import.meta.url)
       if (isKilnOS(distro)) {
-        // Read only requested sectors of the shared toolchain image.
-        rootFile = await open(url,'r')
-        const {size} = await rootFile.stat()
-        const hdr=Buffer.alloc(4)
-        if (size%512 || readSync(rootFile.fd,hdr,0,4,1024)!==4 || hdr.readUInt32LE()!==0xe0f5e1e2)
-          throw Error('Invalid Kiln OS root image')
-        plugins.push(blockDevice({capacity:size,read(offset,target){
-          if(offset<0 || offset+target.byteLength>size)throw RangeError('Kiln OS read outside image')
-          const n=readSync(rootFile.fd,target,0,target.byteLength,offset)
-          if(n!==target.byteLength)throw Error('Short Kiln OS read')
-          return n
-        }}))
+        await attachImage(url)
+        if(nix){
+          await attachImage(nix===true?new URL('./build/nix/packages.erofs',import.meta.url):nix)
+          args.push('kiln.nix=1')
+        }
       } else plugins.push(distroDevice(await readFile(url)))
       args.push('kiln.distro='+distro, 'kiln.persistent='+(disk?'1':'0'))
     }
@@ -109,7 +123,8 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
       } else adapter = network ? internetNetwork((await import('./network/host.mjs')).internetHost()) : packageNetwork()
       plugins.push(adapter.plugin)
     }
-    machine = await bootMachine({ cpus, maxPages: mem * 16, args, initcpio, plugins })
+    if (checkpoint !== undefined) bootState = (await import('./server/checkpoint/index.mjs')).checkpoint(checkpoint)
+    machine = await bootMachine({ checkpoint: bootState, cpus, maxPages: mem * 16, args, initcpio, plugins })
   } catch (error) {
     await release()
     throw error
@@ -170,7 +185,7 @@ export async function createKernel({ distro = 'none', network = false, tty = tru
       device.resize(cols, rows)
     },
     stats() { return this.metrics() },
-    metrics() { return { bootMs, bytesIn, bytesOut, distro, profile, cpus, mem, network, packages, diskBytes: disk?.capacity ?? 0, memoryBytes: machine.memory.buffer.byteLength } },
+    metrics() { return { bootMs, ...(bootState && {checkpoint: bootState.metrics}), bytesIn, bytesOut, distro:workstation?'kiln-workstation':browserImage?'kiln-browser':distro, profile, cpus, mem, network, packages, diskBytes: disk?.capacity ?? 0, memoryBytes: machine.memory.buffer.byteLength } },
     async sync() {
       if (closed) throw Error('Guest stopped')
       if (!tty && (await exec('/bin/sync')).exitCode) throw Error('sync failed')

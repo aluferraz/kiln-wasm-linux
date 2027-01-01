@@ -1,0 +1,18 @@
+virtio_blk virtio1: 1/0/0 default/read/poll queues
+virtio_blk virtio1: [vda] 4037536 512-byte logical blocks (2.07 GB/1.92 GiB)
+virtio_blk virtio2: 1/0/0 default/read/poll queues
+virtio_blk virtio2: [vdb] 89744 512-byte logical blocks (45.9 MB/43.8 MiB)
+ALSA device list:
+  No soundcards found.
+This architecture does not have kernel memory protection.
+Run /init as init process
+erofs (device vda): mounted with root inode @ nid 36.
+erofs (device vdb): mounted with root inode @ nid 36.
+KILN_NIX_READY
+KILN_DISK_READY
+KILN_READY
+kiln# Received 1024x640 XDamage frame
+Concurrent ARM64 Nix program and 512 KiB output passed
+Guest accepted 1 MiB of framed stdin
+XTest typed a command into the guest terminal
+exit

@@ -26,6 +26,7 @@ disk_failed() {
   while :; do sleep 3600; done
 }
 . /etc/kiln-mounts.sh
+nix_store=0
 kiln_desktop=0
 fetch_mode=0
 gnome=0
@@ -43,6 +44,7 @@ for opt in $(cat /proc/cmdline); do
     kiln.distro=kiln-desktop) distro=kiln; kiln_desktop=1 ;;
     kiln.distro=alpine|kiln.distro=debian|kiln.distro=ubuntu|kiln.distro=ubuntu-gui|kiln.distro=ubuntu-touch|kiln.distro=ubuntu-iso|kiln.distro=desktop|kiln.distro=chiaki|kiln.distro=toolbox) distro=${opt#*=} ;;
     kiln.touch=files|kiln.touch=calculator|kiln.touch=terminal|kiln.touch=settings|kiln.touch=shell) export KILN_TOUCH_APP=${opt#*=} ;;
+    kiln.nix=1) nix_store=1 ;;
     kiln.narrow=1) export KILN_NARROW=1 ;;
     kiln.touchgl=0) export KILN_TOUCH_SOFTWARE=1 ;;
     kiln.fetch=1) fetch_mode=1 ;;
@@ -209,6 +211,14 @@ else
   if [ "$distro" = kiln ]; then
     mkdir -p /system/run/kiln-os /system/root/work || disk_failed
     mount -o bind /opt/kiln-os /system/run/kiln-os || disk_failed
+    if [ "$nix_store" = 1 ]; then
+      if [ "$persistent" = 1 ]; then packages=/dev/vdc; else packages=/dev/vdb; fi
+      [ ! -L /system/nix ] && mkdir -p /system/nix || disk_failed
+      mount -t erofs -o ro,nodev,nosuid "$packages" /system/nix || disk_failed
+      [ -d /system/nix/store ] && [ -d /system/nix/bin ] || disk_failed
+      export PATH=/nix/bin:$PATH
+      echo KILN_NIX_READY
+    fi
     export PATH=/run/kiln-os:$PATH KILN_PRIVATE_FILE_MAP=1 EDITOR=nvim
     export XDG_RUNTIME_DIR=/run/user/0
     mkdir -p "/system$XDG_RUNTIME_DIR" && chmod 700 "/system$XDG_RUNTIME_DIR" || disk_failed

@@ -117,3 +117,20 @@ No request to a remote provider was made during this check.
 The [two-CPU trial](evidence/kiln-os/opencode-two-cpus.json) recovered
 and accepted input. The extended startup and repeated internal
 connection timeouts still preclude a reliability claim.
+
+## Rust service
+
+There is no reusable full-desktop memory file. A frozen process consumes
+RAM, requires a live host, and belongs to one user once assigned. A cold
+return after expiry restores files only. The active host uses native
+threads and Wasmtime stacks that cannot be safely cloned by forking.
+The compiled cache is sensitive executable material, local to a trusted
+host. See [startup modes](server/README.md). No cross-host live migration,
+hard parent-crash recovery, public tenancy security certification or
+load validation above two real concurrent machines is claimed.
+
+The workstation remains Alpine with an additional immutable Nix store.
+The browser runs offline with its Chromium sandbox disabled. No arbitrary
+Internet browsing, AI-provider round trip, AT-SPI desktop, remote physical
+phone latency or TURN fallback was verified. Wasm limits do not enforce
+a total server RSS budget. Scope the service to trusted users.

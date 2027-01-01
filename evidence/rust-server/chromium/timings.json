@@ -1,0 +1,65 @@
+[
+  {
+    "ms": 2850,
+    "stage": "launch",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "465 MiB RSS · 1 watching · 91 frames",
+    "green": 42,
+    "frames": 15
+  },
+  {
+    "ms": 10871,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1359 MiB RSS · 1 watching · 151 frames",
+    "green": 30,
+    "frames": 72
+  },
+  {
+    "ms": 18880,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1456 MiB RSS · 1 watching · 218 frames",
+    "green": 26,
+    "frames": 132
+  },
+  {
+    "ms": 26895,
+    "stage": "painting",
+    "state": "Starting Chromium…",
+    "transport": "tailnet",
+    "stats": "1582 MiB RSS · 1 watching · 259 frames",
+    "green": 27,
+    "frames": 171
+  },
+  {
+    "ms": 34919,
+    "stage": "painting",
+    "state": "Loading page…",
+    "transport": "tailnet",
+    "stats": "1596 MiB RSS · 1 watching · 264 frames",
+    "green": 8,
+    "frames": 175
+  },
+  {
+    "ms": 42927,
+    "stage": "painting",
+    "state": "Chromium ready",
+    "transport": "tailnet",
+    "stats": "1694 MiB RSS · 1 watching · 269 frames",
+    "green": 247929,
+    "frames": 179
+  },
+  {
+    "ms": 101404,
+    "stage": "typed",
+    "state": "Chromium ready",
+    "transport": "tailnet",
+    "stats": "1774 MiB RSS · 1 watching · 423 frames",
+    "green": 104869,
+    "frames": 337
+  }
+]

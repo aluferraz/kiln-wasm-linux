@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiln · Remote desktop</title><link rel="stylesheet" href="/style.css">
+</head><body>
+<main>
+<header><span class="logo">K</span><strong>Kiln</strong><span>Remote desktop</span><span id="status" role="status">Disconnected</span></header>
+<section>
+<div class="toolbar"><span id="mode">Viewer</span><span id="stats"></span>
+<button id="launch" hidden disabled>Launch Chromium</button><button id="take" disabled>Take control</button><button id="full" disabled>Fullscreen</button></div>
+<div id="screen">
+<video autoplay muted playsinline tabindex="0" aria-label="Remote Linux desktop"></video>
+<div id="gate"><h1>Linux workspace</h1>
+<p id="detail">Start your own Wasm desktop. You’ll join in view-only mode.</p>
+<button id="connect">Connect</button></div>
+</div>
+</section>
+<form hidden id="agent">
+<strong>Qwen</strong><button type="button" id="inspect">Inspect screen</button>
+<input id="text" maxlength="200" aria-label="Text for focused guest window" placeholder="Type into the focused window" required>
+<button>Send text</button></form>
+<footer><span id="hint">WebRTC · Encrypted connection</span>
+<button id="disconnect" disabled>Disconnect</button><button id="stop" disabled>Stop machine</button></footer>
+</main>
+<script type="module" src="/viewer.js"></script></body></html>

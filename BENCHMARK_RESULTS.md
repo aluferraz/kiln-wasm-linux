@@ -418,3 +418,50 @@ to a model. These are observed elapsed times under concurrent load
 with periodic in-guest diagnostics. A separate JIT experiment using
 a larger helper-thread cache did not eliminate event connection failures
 and was excluded from the release.
+
+## Rust server • 2026-12-31
+
+Apple M3 Max, macOS, Chrome client on the hosting Mac. Tailnet tests
+negotiated an actual Tailscale IPv4 ICE candidate over HTTPS signaling.
+Each time below is an observed sample, with different start conditions.
+Preboot times exclude off-path preparation. Connection-to-pixel tests
+start immediately before pressing Connect. They include signaling,
+video decode and the matching frame, with no remote-device WAN latency.
+
+| Workload | Time |
+| --- | ---: |
+| [Cold existing user disk to terminal pixels](evidence/rust-server/desktop/cold-and-resume.json) | 5,648 ms |
+| [Clean prebooted desktop over the tailnet](evidence/rust-server/desktop/preboot.json) | 198 ms |
+| [Returning user on port 4175](evidence/rust-server/desktop/cold-and-resume.json) | 99 ms |
+| [Two clean local identities](evidence/rust-server/desktop/isolated.json) | 175 and 119 ms |
+| [Preloaded Chromium, local, then resumed](evidence/rust-server/chromium/preloaded.json) | 169 and 85 ms |
+| [Prebooted console, local, then resumed](evidence/rust-server/terminal/result.json) | 58 and 47 ms |
+| [Cached fresh Wasmtime BusyBox shell](evidence/rust-server/cache-final.jsonl) | 168.87–169.55 ms |
+| Same fresh shell without compiled-code cache | 827.03 and 832.48 ms |
+
+Preloading Chromium took 34.02 s before the local connection test.
+Without preload, [the direct Rust host](evidence/rust-server/qa/final-apps.json)
+read the page's computed title at 29.19 s. [The tailnet test](evidence/rust-server/chromium/timings.json)
+sampled actual page pixels at 42.93 s after starting the viewer, including
+a launch delay and 8-second polling. A later frame showed the complete
+Qwen and human text. The test deliberately waited after input. Its total
+elapsed time is not a typing-latency estimate.
+
+[Two live viewers on separate Rust machines](evidence/rust-server/isolation.json)
+used 69,760 KiB broker RSS and 372,256 + 296,432 KiB worker RSS, or
+721 MiB combined. With both Qwen drivers active the sum was 1,019 MiB.
+Both worker processes exited after the test's short idle policy. The
+[earlier Node comparison](evidence/server-footprint/node-processes.json)
+used 1,184,384 KiB for two live desktops including the broker. The Rust
+sample was about 38% lower. Versions, process layout and mounts differ.
+Summed RSS double counts shared pages and excludes browser clients.
+The [Rust single-worker check](evidence/rust-server/qa/final-apps.json)
+used 280,560 KiB at xterm and 1,859,616 KiB with Chromium and Qwen.
+VM memory limits exclude host compilation, JIT, worker and graphics costs.
+
+The [early JS checkpoint](evidence/rust-server/early-checkpoint.jsonl)
+is about 0.75 MiB and precedes the Linux scheduler. No meaningful shell
+speedup was established from restoring it. The measured interactive
+speedup came from preboot and live process suspension. Earlier
+[Wasmtime feasibility](server/rust-probe/README.md) numbers measure
+an isolated loop and predate the full Rust host.

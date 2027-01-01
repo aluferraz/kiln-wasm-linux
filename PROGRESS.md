@@ -195,3 +195,24 @@ showed a series of slow event-stream connections, then a successful
 connection, visible unsent text and an operational command palette.
 The release uses the stock JIT. Browser Fetch downloaded the public
 OpenRouter model list. No model request was submitted.
+
+## R48–R51 • 2026-12-31
+
+The Rust server replaced the previous Node desktop service on the
+private tailnet. A copy of the existing private disk was used for the
+new service. The old data was retained separately. The original
+browser-only distribution is still available independently.
+
+Initial Chromium runs hit large inaccessible memory reservations and
+slow background services. Sparse mappings and a restricted launch
+configuration allowed a real page render. The first direct Rust WebRTC
+offer connected the data channel but sent no pixels. Adding the track
+before receiving the offer fixed the missing media source. After the
+compiler's cold re-exec optimization, the benchmark parser had to account
+for two kernel reports. Its repeat runs verified distinct guest boot IDs.
+
+Two authenticated viewers successfully alternated control while watching
+the same machine. Qwen and manual input appeared together in the guest's
+Chromium window. A separate isolation run admitted two users, refused
+a third, expired the two leases and retained the broker. The Nix layer,
+private disk lifecycle and portable release passed integrity checks.

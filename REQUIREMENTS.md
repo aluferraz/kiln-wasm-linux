@@ -103,3 +103,20 @@ R47 • Deliver development tools and the official OpenCode CLI. Test
 Git history, Python, Node, SQLite, a compiled C program, the OpenCode
 command line and interactive prompt. Report provider and tool-use
 validation independently from application startup.
+
+R48 • Run the actual Wasm Linux kernel and ARM64 JIT on a Rust server.
+Verify process, signal, fork, memory and filesystem behavior. Exercise
+Chromium rendering and Qwen screenshot, keyboard and pointer input.
+
+R49 • Launch one machine per authorized identity, stream Linux X11 damage
+via WebRTC and permit an exclusive browser takeover. Reject agent input
+while a human controls the seat. Verify live video and handoff over the tailnet.
+
+R50 • Measure cold start, compilation cache reuse, preboot assignment and
+same-identity resume independently. Reuse no user state across identities.
+Enforce bounded capacity, idle reclamation and private storage. Investigate
+portable checkpoints and explicitly disclose any unpreserved runtime state.
+
+R51 • Build and verify a portable read-only Linux ARM64 Nix closure. Share
+it across sessions with independent writable overlays. Stage a portable
+server release with a verified artifact manifest and no user state.

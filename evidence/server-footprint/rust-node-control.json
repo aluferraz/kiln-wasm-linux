@@ -1,0 +1,46 @@
+{
+  "node": "v24.16.0",
+  "jspiAvailable": true,
+  "baselineRssKiB": 49280,
+  "modules": [
+    {
+      "kind": "kernel",
+      "compileMs": 9.630749999999999,
+      "wasmBytes": 8500242,
+      "cloneAllMs": 0.033875000000001876,
+      "imports": 43,
+      "rssKiB": 69600
+    },
+    {
+      "kind": "translator",
+      "compileMs": 0.5644169999999988,
+      "wasmBytes": 281433,
+      "cloneAllMs": 0.007750000000001478,
+      "imports": 5,
+      "rssKiB": 69952
+    }
+  ],
+  "linuxBooted": false,
+  "hot": {
+    "stores": 64,
+    "instancesPerStore": 2,
+    "sharedModules": 2,
+    "privateRegisterBytesPerStore": 65536,
+    "compileMs": 0.06925100000000839,
+    "instantiateAllMs": 1.217499999999994,
+    "beforeStoresRssKiB": 70032,
+    "afterStoresRssKiB": 70416,
+    "afterRunRssKiB": 73072,
+    "arm64InstructionsPerRun": 8000011,
+    "result": "748b1260ef498e34",
+    "runMs": [
+      10.104416,
+      6.390999999999998,
+      6.4346669999999975,
+      6.442999999999998,
+      6.343916000000007,
+      6.45008399999999,
+      6.435000000000002
+    ]
+  }
+}

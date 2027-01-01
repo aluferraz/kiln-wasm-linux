@@ -1,0 +1,83 @@
+{
+  "system": "aarch64-linux",
+  "nixpkgs": "github:NixOS/nixpkgs/b6018f87da91d19d0ab4cf979885689b469cdd41?narHash=sha256-twXPFqFsrrY5r28Zh7Homgcp2gUMBgQ6WDS98Q/3xFI%3D",
+  "cache": "https://cache.nixos.org",
+  "roots": {
+    "hello": "/nix/store/rc2fyly5b7kbm1s3674a6f4xd0grw2sz-hello-2.12.2",
+    "jq": "/nix/store/nvq10i7xm2681qifdc2fffxf29g9pcdk-jq-1.8.1-bin"
+  },
+  "closure": [
+    {
+      "path": "/nix/store/10b15q74rns0vjjlklhi22cj2cpixl5i-xgcc-14.3.0-libgcc",
+      "narHash": "sha256-K5W6jvXoONmtPxaXLzzc6xM6A/oznoeW6IPzRim37SE=",
+      "narSize": 153928,
+      "references": []
+    },
+    {
+      "path": "/nix/store/bjf3k7hg1bdgsrccv0jvl3by5wqsidh2-oniguruma-6.9.10-lib",
+      "narHash": "sha256-TRW+DuuLHVpmHKg//9yrUaGkBXuxhlsER8LysxCtX3U=",
+      "narSize": 752376,
+      "references": [
+        "/nix/store/bjf3k7hg1bdgsrccv0jvl3by5wqsidh2-oniguruma-6.9.10-lib",
+        "/nix/store/jjjpj4p9bz505ac1c747f2j5z3xw170p-glibc-2.40-224"
+      ]
+    },
+    {
+      "path": "/nix/store/gzvjyz30gwgdi640klpgkbc04h3rj7nw-libunistring-1.4.1",
+      "narHash": "sha256-gf78rRH2c1hYYvwlSGHVw202swtidp83S3rwvrVcpKg=",
+      "narSize": 2128168,
+      "references": [
+        "/nix/store/gzvjyz30gwgdi640klpgkbc04h3rj7nw-libunistring-1.4.1"
+      ]
+    },
+    {
+      "path": "/nix/store/jjjpj4p9bz505ac1c747f2j5z3xw170p-glibc-2.40-224",
+      "narHash": "sha256-NDoqtstH2ZZyEYBey2kFWvpyjBN3je3px2aRrQMqpYE=",
+      "narSize": 41705944,
+      "references": [
+        "/nix/store/10b15q74rns0vjjlklhi22cj2cpixl5i-xgcc-14.3.0-libgcc",
+        "/nix/store/jjjpj4p9bz505ac1c747f2j5z3xw170p-glibc-2.40-224",
+        "/nix/store/z9z1xi0mrjjiy7vkb5q8wz80zykkg72i-libidn2-2.3.8"
+      ]
+    },
+    {
+      "path": "/nix/store/mwzpvp889jnvwinr062dbp490bhnmpzk-jq-1.8.1",
+      "narHash": "sha256-POhVciqsBpPxNJktS3isG1kKvMlMHU0LtNL379psmpg=",
+      "narSize": 439368,
+      "references": [
+        "/nix/store/bjf3k7hg1bdgsrccv0jvl3by5wqsidh2-oniguruma-6.9.10-lib",
+        "/nix/store/jjjpj4p9bz505ac1c747f2j5z3xw170p-glibc-2.40-224",
+        "/nix/store/mwzpvp889jnvwinr062dbp490bhnmpzk-jq-1.8.1"
+      ]
+    },
+    {
+      "path": "/nix/store/nvq10i7xm2681qifdc2fffxf29g9pcdk-jq-1.8.1-bin",
+      "narHash": "sha256-IIudzUOJ8Cyr5nSE4ABZhI0L5Fm2fLhBRo8kfc6PqOg=",
+      "narSize": 73704,
+      "references": [
+        "/nix/store/bjf3k7hg1bdgsrccv0jvl3by5wqsidh2-oniguruma-6.9.10-lib",
+        "/nix/store/jjjpj4p9bz505ac1c747f2j5z3xw170p-glibc-2.40-224",
+        "/nix/store/mwzpvp889jnvwinr062dbp490bhnmpzk-jq-1.8.1",
+        "/nix/store/nvq10i7xm2681qifdc2fffxf29g9pcdk-jq-1.8.1-bin"
+      ]
+    },
+    {
+      "path": "/nix/store/rc2fyly5b7kbm1s3674a6f4xd0grw2sz-hello-2.12.2",
+      "narHash": "sha256-owe3MwDgvwv62oDnhEb+G+C6KKcJ1G5TMsmHrXTdRbY=",
+      "narSize": 289320,
+      "references": [
+        "/nix/store/jjjpj4p9bz505ac1c747f2j5z3xw170p-glibc-2.40-224",
+        "/nix/store/rc2fyly5b7kbm1s3674a6f4xd0grw2sz-hello-2.12.2"
+      ]
+    },
+    {
+      "path": "/nix/store/z9z1xi0mrjjiy7vkb5q8wz80zykkg72i-libidn2-2.3.8",
+      "narHash": "sha256-aT4ltR6E+ItY5CqgZk59+mMbsRYsfTKx382nc4RUzAs=",
+      "narSize": 374776,
+      "references": [
+        "/nix/store/gzvjyz30gwgdi640klpgkbc04h3rj7nw-libunistring-1.4.1",
+        "/nix/store/z9z1xi0mrjjiy7vkb5q8wz80zykkg72i-libidn2-2.3.8"
+      ]
+    }
+  ]
+}

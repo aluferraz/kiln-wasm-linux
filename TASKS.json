@@ -1096,6 +1096,99 @@
       "status": "partial",
       "accept": "R47 Validate the OpenCode interactive client and a complete provider tool call",
       "verified": "Two CPUs reached the prompt, accepted a draft and opened Commands. One-CPU retry lost its stream. The public model list works over Fetch. No authenticated model generation or code edit verified."
+    },
+    {
+      "id": "server-chromium",
+      "owner": "lomiri_perf",
+      "depends": [
+        "os-root"
+      ],
+      "status": "done",
+      "accept": "R48 Support sparse Chromium reservations and render real guest-local JavaScript",
+      "verified": "Chromium 158 desktop, JavaScript title and pixel assertions passed."
+    },
+    {
+      "id": "server-qwen",
+      "owner": "staticbench",
+      "depends": [
+        "os-root"
+      ],
+      "status": "done",
+      "accept": "R48 Build Qwen ARM64 driver and exercise X11 via MCP",
+      "verified": "Verified screenshot, click, text and Return."
+    },
+    {
+      "id": "rust-runtime",
+      "owner": "rust_host",
+      "depends": [
+        "server-chromium",
+        "server-qwen"
+      ],
+      "status": "done",
+      "accept": "R48 Migrate server Linux boot, ARM64 JIT and task scheduling to Rust",
+      "verified": "Direct Wasmtime guest passed Linux, ARM64, threaded tasks, desktop, browser and Qwen checks."
+    },
+    {
+      "id": "rust-disk",
+      "owner": "snapshot",
+      "depends": [
+        "rust-runtime"
+      ],
+      "status": "done",
+      "accept": "R50 Persistent sparse disks and exclusive writer leases",
+      "verified": "Promoted, locked and restarted private disks."
+    },
+    {
+      "id": "rust-nix",
+      "owner": "nix_layer",
+      "depends": [
+        "rust-runtime"
+      ],
+      "status": "done",
+      "accept": "R51 Mount a reproducible Nix closure on separate virtio storage",
+      "verified": "Read-only hello and jq on independent ephemeral and persistent guests."
+    },
+    {
+      "id": "rust-stream",
+      "owner": "root",
+      "depends": [
+        "rust-runtime",
+        "rust-nix"
+      ],
+      "status": "done",
+      "accept": "R49 Stream real guest pixels through VP8 with exclusive input",
+      "verified": "Two viewers and manual takeover passed on tailnet."
+    },
+    {
+      "id": "rust-pool",
+      "owner": "root",
+      "depends": [
+        "rust-stream",
+        "rust-disk"
+      ],
+      "status": "done",
+      "accept": "R50 Preboot new users, park and resume previously assigned machines",
+      "verified": "New desktop 198 ms, same-user return 99 ms. Bounded capacity and teardown passed."
+    },
+    {
+      "id": "rust-checkpoint",
+      "owner": "snapshot",
+      "depends": [
+        "rust-pool"
+      ],
+      "status": "partial",
+      "accept": "R50 Evaluate portable post-boot clone or restore of live guest state",
+      "verified": "Compiled modules and early checkpoint tested. Full post-boot memory/continuation serialization remains open."
+    },
+    {
+      "id": "rust-release",
+      "owner": "root",
+      "depends": [
+        "rust-pool"
+      ],
+      "status": "done",
+      "accept": "R51 Stage and verify a portable release, publish to private tailnet",
+      "verified": "Release manifest verified and primary service migrated."
     }
   ]
 }

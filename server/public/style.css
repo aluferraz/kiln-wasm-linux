@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+body{margin:0;color:#191e25;background:#f7f6f3;font:15px/1.45 system-ui,sans-serif}
+main{width:min(1180px,96vw);margin:3vh auto}
+header,footer,.toolbar{display:flex;align-items:center;gap:12px}
+header{color:#62656a;margin-bottom:2vh}
+.logo{border-radius:10px;font-size:26px;background:#ee582b;color:white;width:40px;text-align:center;font-weight:850}
+strong{color:#16181c;font-size:26px;letter-spacing:-1px}
+#status{margin-left:auto;font-weight:550;font-size:14px}
+section{background:#101821;color:#e4ebf3;box-shadow:0 6px 22px #10182118;border-radius:16px;overflow:hidden}
+.toolbar{padding:10px 15px;background:#202833;flex-wrap:wrap}
+#mode{font-weight:600;color:#fdae83}
+#stats{font:13px ui-monospace,monospace;color:#bcc7d6}
+button{font:inherit;font-size:14px;font-weight:600;color:inherit;border-radius:8px;padding:8px 12px;cursor:pointer;background:none;border:1px solid #8d969f69}
+button:disabled{opacity:.48;cursor:default}
+button:enabled:hover{border-color:currentColor}
+#take,#disconnect{margin-left:auto}
+#connect,#take:enabled{background:#ff945f;color:#1d2027}
+#screen{height:min(74vh,60vw);min-height:300px;position:relative}
+video{width:100%;height:100%;display:block;object-fit:contain;outline-offset:-3px}
+video.active{touch-action:none;cursor:crosshair}
+#gate{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#c6d1e1;background:#101821;text-align:center;padding:18px}
+#gate[hidden]{display:none}
+h1{font-weight:600;letter-spacing:-1.1px;color:white;margin:0}
+p{margin:10px 0 23px}
+footer{margin-top:2vh;color:#5c6069}
+#stop{color:#b03926}
+@media(max-width:700px){.toolbar,footer,header{gap:6px;flex-wrap:wrap}#stats,#hint{order:2;width:100%;font-size:12px}#screen{min-height:0;height:60vw}button{padding:7px;font-size:13px}header span{font-size:13px}#status{font-size:12px}}
+#agent:not([hidden]){display:flex;align-items:center;gap:10px;margin:18px 0;flex-wrap:wrap}
+#agent strong{font-size:16px}
+#text{flex:1;min-width:12em;padding:10px 12px;border-radius:8px;border:1px solid #8d969f69;font:inherit}
+#console{padding:20px;overflow:auto}

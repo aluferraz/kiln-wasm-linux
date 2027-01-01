@@ -110,20 +110,93 @@ static bool range(u64 addr, u64 n) {
          n <= MAX_VIRTUAL * PAGE;
 }
 
-// Never treat a PROT_NONE reservation as empty.
+// Inaccessible anonymous guard regions can exceed the whole backing
+// arena. Keep these as sorted disjoint intervals. Committed subranges
+// also have regular Sv48 leaves. Only munmap/MAP_FIXED removes coverage.
+typedef struct { u64 lo, hi; } Reservation;
+enum { MAX_RESERVATIONS = 2048 };
+static Reservation reservations[MAX_RESERVATIONS];
+static unsigned reservation_count;
+static bool wide_range(u64 addr,u64 n){
+  return addr >= PAGE && addr < TOP && !(addr % PAGE) && n && n <= TOP-addr &&
+         n <= (2ULL << 40);
+}
+static unsigned first_after(u64 addr) {
+  unsigned a=0,b=reservation_count;
+  while(a<b){
+    unsigned m=a+(b-a)/2;
+    if(reservations[m].hi<=addr)a=m+1;
+    else b=m;
+  }
+  return a;
+}
+static bool reserved(u64 va) {
+  unsigned i=first_after(va);
+  return i<reservation_count && reservations[i].lo<=va;
+}
+static u64 next_leaf(u64 cursor) {
+  return (cursor | (512 * PAGE - 1)) + 1;
+}
 u64 find_gap(u64 start, u64 length) {
-  if (!range(start, length))
-    return 0;
-  u64 base = start;
-  for (u64 cursor = start; cursor < base + length; cursor += PAGE) {
-    Page *p = find_page(cursor);
-    if (p && p->perm) {
-      base = cursor + PAGE;
-      if (base > TOP - length)
-        return 0;
+  if (!wide_range(start, length))return 0;
+  u64 base=start;
+  unsigned i=first_after(start);
+  for(u64 cursor=start;cursor<base+length;){
+    if(i<reservation_count && reservations[i].lo<base+length) {
+      cursor=base=reservations[i++].hi;
+    } else {
+      Table *t=find_leaf(cursor,false);
+      if(!t)cursor=next_leaf(cursor);
+      else{
+        bool occupied=t->leaf[(cursor>>12)&511].perm!=0;
+        cursor+=PAGE;
+        if(occupied)base=cursor;
+      }
     }
+    if(base>TOP-length)return 0;
   }
   return base;
+}
+bool reserve_pages(u64 base,u64 n) {
+  if(find_gap(base,n)!=base || !base)return false;
+  unsigned i=first_after(base);
+  u64 end=base+UP(n);
+  bool left=i && reservations[i-1].hi==base;
+  bool right=i<reservation_count && reservations[i].lo==end;
+  if(left && right){
+    reservations[i-1].hi=reservations[i].hi;
+    memmove(reservations+i,reservations+i+1,(reservation_count-i-1)*sizeof(Reservation));
+    reservation_count--;
+  }else if(left)reservations[i-1].hi=end;
+  else if(right)reservations[i].lo=base;
+  else{
+    if(reservation_count==MAX_RESERVATIONS)return false;
+    memmove(reservations+i+1,reservations+i,(reservation_count-i)*sizeof(Reservation));
+    reservations[i]=(Reservation){base,end};
+    reservation_count++;
+  }
+  return true;
+}
+static bool release_reservation(u64 base,u64 end) {
+  unsigned i=first_after(base);
+  while(i<reservation_count && reservations[i].lo<end){
+    Reservation old=reservations[i];
+    if(old.lo<base && old.hi>end){
+      if(reservation_count==MAX_RESERVATIONS)return false;
+      memmove(reservations+i+2,reservations+i+1,(reservation_count-i-1)*sizeof(Reservation));
+      reservations[i].hi=base;
+      reservations[i+1]=(Reservation){end,old.hi};
+      reservation_count++;
+      break;
+    }
+    if(old.lo<base)reservations[i++].hi=base;
+    else if(old.hi>end){reservations[i].lo=end;break;}
+    else{
+      memmove(reservations+i,reservations+i+1,(reservation_count-i-1)*sizeof(Reservation));
+      reservation_count--;
+    }
+  }
+  return true;
 }
 
 bool map_pages(u64 base, u64 n, unsigned prot) {
@@ -162,16 +235,23 @@ bool protect_pages(u64 base, u64 n, unsigned prot) {
     return false;
   for (u64 a = base; a < base + n; a += PAGE) {
     Page *p = find_page(a);
-    if (!p || !p->perm || (p->shared && (prot & X)))
+    if ((!p || !p->perm) ? !reserved(a) : (p->shared && (prot & X)))
       return false;
   }
   for (u64 a=base;a<base+n;a+=PAGE){
     Page *p=find_page(a);
+    if(!p || !p->perm){
+      if(!prot)continue;
+      if(!map_pages(a,PAGE,ANON_PAGE))return false;
+      p=find_page(a);
+    }
     if ((p->perm^prot)&X)code_changed(p);
     if(!writeback(p)||!update_access(p,prot))return false;
   }
-  for (u64 a = base; a < base + n; a += PAGE)
-    find_page(a)->perm = VALID | (prot & 7);
+  for (u64 a = base; a < base + n; a += PAGE){
+    Page *p=find_page(a);
+    if(p && p->perm)p->perm=VALID | (prot&7);
+  }
   return true;
 }
 
@@ -191,8 +271,10 @@ int advise_pages(u64 base, u64 len, int advice) {
     return -EINVAL;
   for (u64 va = base; va < base + len; va += PAGE) {
     Page *p = find_page(va);
-    if (!p || !p->perm)
+    if (!p || !p->perm){
+      if(reserved(va))continue;
       return -ENOMEM;
+    }
     if (discard && (!p->anonymous || p->shared))
       return -EOPNOTSUPP;
   }
@@ -200,7 +282,7 @@ int advise_pages(u64 base, u64 len, int advice) {
     return 0;
   for (u64 va = base; va < base + len; va += PAGE) {
     Page *p = find_page(va);
-    if (p->slot || p->data) {
+    if (p && (p->slot || p->data)) {
       if (p->perm & X)
         invalidate_code();
       forget(p);
@@ -212,15 +294,14 @@ int advise_pages(u64 base, u64 len, int advice) {
 }
 
 int unmap_pages(u64 base, u64 n) {
-  if (!range(base, n))
-    return -EINVAL;
+  if (!wide_range(base, n))return -EINVAL;
+  if (!release_reservation(base,base+UP(n)))return -ENOMEM;
 #ifdef __wasm__
   unsigned reset = 0;
 #endif
   for (u64 a = base; a < base + n; a += PAGE) {
     Table *t = find_leaf(a, false);
-    if (!t)
-      continue;
+    if (!t){a=next_leaf(a)-PAGE;continue;}
     Page *p = &t->leaf[(a >> 12) & 511];
     if (p->perm) {
 #ifdef __wasm__
@@ -257,7 +338,7 @@ static u8 *lookup(CPU *cpu, u64 a, unsigned perm) {
   Page *p = find_page(a);
   unsigned status;
   if (!p || !p->perm)
-    status = FSC_TRANS_L3;
+    status = reserved(a) ? FSC_PERM_L3 : FSC_TRANS_L3;
   else if (!(p->perm & perm))
     status = FSC_PERM_L3;
   else {

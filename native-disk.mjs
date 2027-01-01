@@ -11,8 +11,27 @@ async function createDisk(path) {
   const temp = path + '.' + randomUUID()
   const fd = await open(temp, 'wx', 0o600)
   try {
+    // Keep unallocated ext4 blocks as holes. Never materialize a full
+    // private disk in memory or write a disk's worth of zeros on first use.
+    const zero = Buffer.alloc(4096)
+    let offset = 0
     await pipeline(createReadStream(new URL('./build/data.img.gz', import.meta.url)),
-      createGunzip(), fd.createWriteStream())
+      createGunzip({chunkSize: 65536}), async chunks => {
+        for await (const chunk of chunks) {
+          if (offset + chunk.length > capacity) throw Error('Oversized disk template')
+          for (let pos = 0; pos < chunk.length; pos += zero.length) {
+            const page = chunk.subarray(pos, pos + zero.length)
+            if (!page.equals(zero.subarray(0, page.length))) {
+              const written = await fd.write(page, 0, page.length, offset)
+              if (written.bytesWritten !== page.length) throw Error('Short disk write')
+            }
+            offset += page.length
+          }
+        }
+      })
+    if (offset !== capacity) throw Error('Incomplete disk template')
+    await fd.truncate(capacity)
+    await fd.sync()
     // Publish without replacing an image created by another process.
     await link(temp, path)
   } finally {

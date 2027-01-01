@@ -167,3 +167,37 @@ Fetch and have no Internet relay client. The OpenCode client and its
 private API run inside the same Linux guest with a new per-launch
 password and loopback port. The launcher checks the authenticated
 endpoint before starting the client to avoid its short readiness timeout.
+
+## Rust server • 2026-12-31
+
+The [Rust supervisor](server/broker/src/main.rs) owns authentication,
+per-identity leases and WebRTC. Each worker runs the [Rust Wasmtime
+host](server/wasm-host/README.md) in a separate process. The kernel
+runs directly in Wasm. ARM64 ELFs use the guest translator, with the host
+linking straight-line Wasm JIT templates to per-task operands. Immutable
+templates and exact matches for program images can be reused. Guest state
+and mutable imports remain private. Kernel compilation misses trigger
+a single re-exec before opening the user's disk to release compiler memory.
+
+The [pool](server/broker/src/pool.rs) suspends each fresh guest once
+the desired framebuffer or shell appears. Each ready process goes to
+one identity at most. File locks follow the ext4 inode through promotion
+from a random spare name to a digest of the authenticated identity. The
+pool replaces consumed spares up to the configured capacity. SIGSTOP
+and SIGCONT park and resume live guests. Process termination releases
+memory. This is separate from the [early boot image](server/checkpoint/README.md)
+and the Wasmtime compilation cache. No multithreaded process is forked.
+
+Linux virtio-vsock connects the XTest input, XDamage stream and sessiond
+to private Unix sockets. The broker encodes a changed 1024 × 640 screen
+once per machine using libvpx and shares the VP8 track. A data channel
+handles control and a restricted MCP endpoint forwards checks to the
+guest's upstream Rust Qwen driver. Identity and policy precede VM lookup.
+The browser only receives a video track and the signaling/control interface.
+
+Large anonymous PROT_NONE reservations use checked sparse intervals in
+the ARM translator. Chromium can reserve large virtual address ranges
+without allocating gigabytes of backing. Real subranges retain normal
+permission and page accounting. The [Nix disk](userspace/nix/README.md)
+supplies store paths, shared dynamic loader and libraries independently
+of the Alpine EROFS root and optional writable ext4 drive.

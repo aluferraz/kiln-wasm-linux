@@ -36,6 +36,7 @@ export function waits(memory,pooled){
 export function laneCount(module,cpus,override){
   if(!WebAssembly.Suspending||!WebAssembly.promising||!Atomics.waitAsync||
      !WebAssembly.Module.imports(module).some(x=>x.module==='kernel'&&x.name==='park32'))return 0
+  if(override==null&&typeof document==="undefined"&&typeof process!=="undefined")override=process.env?.KILN_LANES
   if(override!=null && /^[0-8]$/.test(override))return Number(override)
   return Math.min(8,Math.max(2,cpus*2))
 }

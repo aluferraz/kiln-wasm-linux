@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+if ! [ -x /run/kiln-elf ] || ! [ -x /run/busybox ] || ! [ -x /qwen/qwen-cua-driver ]; then
+    echo 'Launch inside kiln-desktop with the driver bundle mounted at /qwen.' >&2
+    exit 126
+fi
+export LD_LIBRARY_PATH=/qwen DISPLAY=:0 CUA_DRIVER_RS_TELEMETRY_ENABLED=false CUA_DRIVER_RS_UPDATE_CHECK=false
+export TOKIO_WORKER_THREADS=1 RAYON_NUM_THREADS=1 KILN_JIT_CACHE=desktop KILN_CACHE_MIB=32
+exec /qwen/qwen-cua-driver "$@"

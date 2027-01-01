@@ -94,3 +94,10 @@ phone usability remain unverified. All timing goals failed.
 | R45 | [Mac](evidence/kiln-os/mac/results.json) and [Android](evidence/kiln-os/android/results.json) wrote and reopened a Git repo from a journaled 1 GiB disk. Sparse backup, restore, abort and legacy isolation passed. | Browser storage quotas apply. The Node CLI retains its previous disk API. |
 | R46 | [Wide desktop](evidence/kiln-os/mac/page.png) with WebGPU, [narrow desktop](evidence/kiln-os/android/page.png) with WebGL 2. Theme, Files, keyboard input and [workspace switch](evidence/kiln-os/visual/measurements.json) exercised. | Android startup and new window latency missed targets. Software composition is a fallback. |
 | R47 | Real Git, Python, Node, SQLite, GCC, shell utilities and the [OpenCode 2.7.0 command menu](evidence/kiln-os/opencode-commands.png) on two CPUs. CORS-enabled model catalog read with curl. | Slow TUI startup. No provider key, streamed answer or model-generated patch verified. |
+
+| Requirement | Confirmed | Boundaries |
+| --- | --- | --- |
+| R48 | Direct Rust Linux boot, ARM64 execution, [Qwen typing in Chromium](evidence/rust-server/chromium/rust-host.png). | Offline single-process Chromium, no GPU raster or browser extension. |
+| R49 | [VP8, two viewers, takeover, MCP refusal and release](evidence/rust-server/desktop/events.json). | Same-Mac tailnet test. Direct ICE route required. |
+| R50 | [New guest, reconnect, second identity](evidence/rust-server/desktop/isolated.json), [private disks](evidence/rust-server/qa/final-data.log), separate compilation and boot checkpoint tests. | No post-boot serialization of guest RAM or cloning of live execution stacks. |
+| R51 | [Nix store manifest](evidence/rust-server/nix.json), [release checksums](evidence/rust-server/release.json) and read-only mount tests. | Additional packages only. Base remains Alpine. Native hosts must match OS and architecture. |

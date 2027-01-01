@@ -1,0 +1,6 @@
+{"action":"plain","bootMs":626.139958,"id":"414ac67d-d087-4c77-bf29-68af371c83ac"}
+{"action":"first","bootMs":651.270667,"checkpoint":{"mode":"captured","key":"639d6c575bb15d1cceb6b889819f4b01c5ab87dbe668894c3b27a3a70bb75c2f","sizeBytes":786691,"changedPages":12,"memoryPages":99,"elapsedMs":12.233500000000006},"id":"7b4cdcbc-2f46-4734-b608-d3e8761efc2e"}
+{"action":"second","bootMs":632.934458,"checkpoint":{"mode":"restored","key":"639d6c575bb15d1cceb6b889819f4b01c5ab87dbe668894c3b27a3a70bb75c2f","sizeBytes":786691,"changedPages":12,"memoryPages":99,"elapsedMs":8.119416999999999},"id":"7aafcff8-5045-410b-8019-8f1f4a9ae7e3"}
+{"action":"third","bootMs":650.453625,"checkpoint":{"mode":"restored","key":"639d6c575bb15d1cceb6b889819f4b01c5ab87dbe668894c3b27a3a70bb75c2f","sizeBytes":786691,"changedPages":12,"memoryPages":99,"elapsedMs":8.266708999999992},"id":"4fe8c845-088d-430b-bcbd-8583f6ac71eb"}
+{"action":"changed","bootMs":655.727084,"checkpoint":{"mode":"captured","key":"a0d13eee10c3bb9f122db1b20875c57e38309c0b901e4e87d6bc124d6dee1361","sizeBytes":786691,"changedPages":12,"memoryPages":99,"elapsedMs":12.345083999999986},"id":"d3a16e43-db44-421e-a381-c77867ad4dcd"}
+{"distro":"kiln-workstation","uniqueBootIds":5,"corruptionRejected":true}

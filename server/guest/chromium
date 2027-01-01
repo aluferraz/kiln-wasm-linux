@@ -1,0 +1,27 @@
+#!/run/busybox sh
+# The experimental single-process build is limited to the offline seat.
+set -eu
+if [ -d /sys/class/net/eth0 ]; then echo 'Browser seat requires an offline VM.' >&2; exit 1; fi
+home=$(/run/busybox mktemp -d /tmp/chromium.XXXXXX)
+/run/busybox mkdir "$home/run"
+/run/busybox chmod 700 "$home/run"
+/run/busybox chown -R 65534:65534 "$home"
+unset LD_LIBRARY_PATH
+export DISPLAY=:0 HOME="$home" XDG_RUNTIME_DIR="$home/run" LANG=C.UTF-8
+export KILN_PRIVATE_FILE_MAP=1 KILN_CACHE_MIB=48 KILN_JIT_CACHE=desktop
+export NO_AT_BRIDGE=1 GTK_USE_PORTAL=0 DBUS_SESSION_BUS_ADDRESS=unix:path=/tmp/disabled
+cd "$home"
+exec /bin/su -p -s /bin/sh nobody -c '
+  test "$(id -u)" = 65534 || exit 1
+  exec /usr/lib/chromium/chromium --no-sandbox --ozone-platform=x11 --single-process --no-zygote \
+   --disable-dev-shm-usage --disable-gpu --disable-accelerated-2d-canvas --disable-software-rasterizer \
+   --disable-extensions --disable-background-networking --disable-sync --disable-component-update \
+   --disable-default-apps --disable-features=MediaRouter,Translate,OptimizationHints,BackForwardCache,AudioServiceOutOfProcess \
+   --disable-crash-reporter --disable-breakpad --disable-crashpad-for-testing \
+   --disable-audio-output --mute-audio --disable-audio-input --no-first-run --no-default-browser-check \
+   --no-proxy-server --disable-background-timer-throttling --disable-renderer-backgrounding \
+   --num-raster-threads=1 --disable-smooth-scrolling --disable-component-extensions-with-background-pages \
+   --disable-backgrounding-occluded-windows --disable-domain-reliability --disable-threaded-animation \
+   --disable-print-preview --disable-background-mode \
+   --password-store=basic --user-data-dir="$HOME/profile" --window-size=680,500 --log-level=1 \
+   --js-flags=--max-old-space-size=128 --app=file:///opt/kiln-browser/start.html'

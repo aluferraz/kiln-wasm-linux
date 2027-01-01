@@ -185,6 +185,43 @@ static void sparse(void) {
     }
 }
 
+static void inaccessible_reservations(void) {
+    const u64 base=0x1000000000ULL, span=32ULL<<30, middle=base+span/2;
+    u64 value;
+    assert(!reserve_pages(0,span));
+    assert(!reserve_pages(TOP-PAGE,span));
+    assert(reserve_pages(base,span));
+    assert(!reserve_pages(base+PAGE,PAGE));
+    assert(find_gap(base,PAGE)==base+span);
+    assert(find_gap(base-PAGE,2*PAGE)==base+span);
+    assert(!mem_read(&cpu,middle,1,&value));
+    assert((cpu.esr[1]&63)==FSC_PERM_L3);
+    expect_fault(EC_DABORT_LOWER,middle,false);
+    assert(protect_pages(middle,2*PAGE,R|W));
+    assert(mem_write(&cpu,middle,1,53));
+    assert(protect_pages(middle,PAGE,0));
+    assert(!mem_read(&cpu,middle,1,&value));
+    expect_fault(EC_DABORT_LOWER,middle,false);
+    assert(protect_pages(middle,PAGE,R));
+    assert(mem_read(&cpu,middle,1,&value)&&value==53);
+    assert(unmap_pages(middle+PAGE,PAGE)==0);
+    assert(find_gap(base,PAGE)==middle+PAGE);
+    assert(find_gap(base,2*PAGE)==base+span);
+    assert(!protect_pages(middle,3*PAGE,R|W));
+    assert(!mem_write(&cpu,middle,1,0));
+    expect_fault(EC_DABORT_LOWER,middle,true);
+    assert(reserve_pages(middle+PAGE,PAGE));
+    assert(unmap_pages(base,span)==0);
+    assert(find_gap(base,span)==base);
+    assert(!mem_read(&cpu,middle,1,&value));
+    assert((cpu.esr[1]&63)==FSC_TRANS_L3);
+    expect_fault(EC_DABORT_LOWER,middle,false);
+    assert(map_pages(middle,PAGE,R));
+    assert(!reserve_pages(base,span));
+    assert(find_gap(base,span)==middle+PAGE);
+    assert(unmap_pages(middle,PAGE)==0);
+}
+
 static void capacity(void) {
     const u64 size=4096ull*1024*1024;
     assert(map_pages(PAGE, size, 0));
@@ -223,6 +260,7 @@ int main(void) {
     crossing();
     multipage();
     sparse();
+    inaccessible_reservations();
     capacity();
     assert(!faults);
     puts("ARM64 page mapper passed");

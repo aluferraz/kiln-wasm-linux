@@ -1,0 +1,111 @@
+{
+  "arch": "aarch64",
+  "baselineRssKiB": 2000,
+  "hot": {
+    "afterRunRssKiB": 476016,
+    "afterStoresRssKiB": 475888,
+    "arm64InstructionsPerRun": 8000011,
+    "beforeStoresRssKiB": 475632,
+    "compileMs": 0.826709,
+    "instancesPerStore": 2,
+    "instantiateAllMs": 0.769084,
+    "privateRegisterBytesPerStore": 65536,
+    "result": "748b1260ef498e34",
+    "runMs": [
+      5.298792,
+      5.10325,
+      5.166208,
+      5.141500000000001,
+      5.108375,
+      5.115875,
+      5.141708
+    ],
+    "sharedModules": 2,
+    "stores": 64
+  },
+  "linuxBooted": false,
+  "modules": [
+    {
+      "abi": {
+        "imports": 43,
+        "instantiated": false,
+        "linkError": "unknown import: `user::compile_begin` has not been defined",
+        "sharedMemoryMaxPages": 65536,
+        "sharedMemoryMinPages": 27,
+        "unresolved": [
+          "user.compile_begin",
+          "user.compile_write",
+          "user.compile_end",
+          "user.exec_prepare",
+          "user.exec_instantiate",
+          "user.compile_abort",
+          "kernel.boot_console_write",
+          "kernel.boot_console_close",
+          "user.switch_entry",
+          "kernel.halt_worker",
+          "kernel.spawn_worker",
+          "user.call",
+          "user.exec_handoff",
+          "user.write",
+          "user.read",
+          "user.put",
+          "boot.get_devicetree",
+          "boot.get_initramfs",
+          "boot.get_initrd",
+          "kernel.terminate_machine",
+          "user.call_siginfo_handler",
+          "user.call_signal_handler",
+          "kernel.get_stacktrace",
+          "kernel.breakpoint",
+          "user.rethrow",
+          "user.unwind",
+          "user.memory_size",
+          "user.get",
+          "user.write_zeroes",
+          "user.futex_atomic_cmpxchg",
+          "user.futex_atomic_op",
+          "kernel.run_on_main",
+          "virtio.setup",
+          "virtio.reset",
+          "virtio.enable_vring",
+          "virtio.notify",
+          "virtio.disable_vring",
+          "virtio.set_features"
+        ]
+      },
+      "childProcessMs": 0.0,
+      "cloneAllMs": 0.000625,
+      "compileAndLoadMs": 869.413542,
+      "kind": "kernel",
+      "nativeTextBytes": 14024704,
+      "rssKiB": 473920,
+      "sharedModuleHandles": 64,
+      "wasmBytes": 8500242
+    },
+    {
+      "abi": {
+        "imports": 5,
+        "instantiated": false,
+        "linkError": "unknown import: `linux::syscall` has not been defined",
+        "sharedMemoryMaxPages": 65536,
+        "sharedMemoryMinPages": 25,
+        "unresolved": [
+          "linux.syscall",
+          "kiln.run",
+          "linux.get_thread_area",
+          "linux.copy_siginfo"
+        ]
+      },
+      "childProcessMs": 0.0,
+      "cloneAllMs": 0.000458,
+      "compileAndLoadMs": 24.043249999999997,
+      "kind": "translator",
+      "nativeTextBytes": 442368,
+      "rssKiB": 475504,
+      "sharedModuleHandles": 64,
+      "wasmBytes": 281433
+    }
+  ],
+  "runtime": "Wasmtime 48.0.12 Cranelift",
+  "splitCompiler": false
+}

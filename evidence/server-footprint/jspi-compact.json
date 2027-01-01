@@ -1,0 +1,291 @@
+{
+  "started": "2026-12-30T14:12:43.636Z",
+  "host": {
+    "node": "v24.16.0",
+    "arch": "arm64",
+    "platform": "darwin",
+    "cpu": "Apple M3 Max",
+    "logicalCPUs": 16,
+    "memoryBytes": 51539607552,
+    "jspiFlag": true,
+    "memoryFlags": [
+      "--max-semi-space-size=1",
+      "--optimize-for-size"
+    ],
+    "jspiAPI": true
+  },
+  "sessions": 2,
+  "idleMs": 5000,
+  "settleMs": 1500,
+  "config": {
+    "distro": "kiln-desktop",
+    "tty": false,
+    "cpus": 1,
+    "mem": 512
+  },
+  "guests": [
+    {
+      "id": "guest-1",
+      "shellMs": 904.65,
+      "terminalMs": 5091.7,
+      "probes": 8,
+      "window": {
+        "x": 12,
+        "y": 56,
+        "width": 996,
+        "height": 568
+      },
+      "linux": "Linux 7.1.5-kiln wasm",
+      "guestUptimeSeconds": 5.1,
+      "memKiB": {
+        "MemTotal": 517524,
+        "MemFree": 441864,
+        "MemAvailable": 452612,
+        "Cached": 31744,
+        "Shmem": 13920,
+        "Slab": 6404
+      },
+      "usage": {
+        "wallMs": 5190.04,
+        "cpuUserMs": 9100.36,
+        "cpuSystemMs": 317.4,
+        "cpuPercentOfOneCore": 181.46,
+        "peakSampledRSSBytes": 497041408,
+        "end": {
+          "rssBytes": 491028480,
+          "mainHeapBytes": 15543512,
+          "mainExternalBytes": 20168323,
+          "mainArrayBufferBytes": 9414282
+        }
+      }
+    },
+    {
+      "id": "guest-2",
+      "shellMs": 778.92,
+      "terminalMs": 4715.62,
+      "probes": 7,
+      "window": {
+        "x": 12,
+        "y": 56,
+        "width": 996,
+        "height": 568
+      },
+      "linux": "Linux 7.1.5-kiln wasm",
+      "guestUptimeSeconds": 4.75,
+      "memKiB": {
+        "MemTotal": 517524,
+        "MemFree": 441244,
+        "MemAvailable": 451996,
+        "Cached": 31744,
+        "Shmem": 13920,
+        "Slab": 6396
+      },
+      "usage": {
+        "wallMs": 4824.82,
+        "cpuUserMs": 8236.31,
+        "cpuSystemMs": 267.24,
+        "cpuPercentOfOneCore": 176.25,
+        "peakSampledRSSBytes": 779042816,
+        "end": {
+          "rssBytes": 773177344,
+          "mainHeapBytes": 12320160,
+          "mainExternalBytes": 29531033,
+          "mainArrayBufferBytes": 18778355
+        }
+      }
+    }
+  ],
+  "workload": [
+    {
+      "sessions": 1,
+      "commandMs": [
+        110.76
+      ],
+      "wallMs": 110.84,
+      "cpuUserMs": 180.63,
+      "cpuSystemMs": 4.58,
+      "cpuPercentOfOneCore": 167.1,
+      "peakSampledRSSBytes": 493699072,
+      "end": {
+        "rssBytes": 493699072,
+        "mainHeapBytes": 14975392,
+        "mainExternalBytes": 20162168,
+        "mainArrayBufferBytes": 9408127
+      }
+    },
+    {
+      "sessions": 1,
+      "commandMs": [
+        128.38
+      ],
+      "wallMs": 128.54,
+      "cpuUserMs": 253.16,
+      "cpuSystemMs": 6.92,
+      "cpuPercentOfOneCore": 202.33,
+      "peakSampledRSSBytes": 490438656,
+      "end": {
+        "rssBytes": 490438656,
+        "mainHeapBytes": 10255640,
+        "mainExternalBytes": 20164159,
+        "mainArrayBufferBytes": 9410118
+      }
+    },
+    {
+      "sessions": 2,
+      "commandMs": [
+        100.33,
+        117.56
+      ],
+      "wallMs": 117.62,
+      "cpuUserMs": 400.39,
+      "cpuSystemMs": 13.43,
+      "cpuPercentOfOneCore": 351.83,
+      "peakSampledRSSBytes": 778354688,
+      "end": {
+        "rssBytes": 778354688,
+        "mainHeapBytes": 11962424,
+        "mainExternalBytes": 29528609,
+        "mainArrayBufferBytes": 18775931
+      }
+    },
+    {
+      "sessions": 2,
+      "commandMs": [
+        139.41,
+        143.61
+      ],
+      "wallMs": 143.8,
+      "cpuUserMs": 532.3,
+      "cpuSystemMs": 32.81,
+      "cpuPercentOfOneCore": 392.98,
+      "peakSampledRSSBytes": 781402112,
+      "end": {
+        "rssBytes": 781402112,
+        "mainHeapBytes": 12401400,
+        "mainExternalBytes": 29537593,
+        "mainArrayBufferBytes": 18784915
+      }
+    }
+  ],
+  "idle": [
+    {
+      "sessions": 1,
+      "start": {
+        "rssBytes": 490946560,
+        "mainHeapBytes": 15010040,
+        "mainExternalBytes": 20162232,
+        "mainArrayBufferBytes": 9408191
+      },
+      "wallMs": 5000.6,
+      "cpuUserMs": 79.58,
+      "cpuSystemMs": 12.64,
+      "cpuPercentOfOneCore": 1.84,
+      "peakSampledRSSBytes": 491012096,
+      "end": {
+        "rssBytes": 486522880,
+        "mainHeapBytes": 10034112,
+        "mainExternalBytes": 20159807,
+        "mainArrayBufferBytes": 9405766
+      },
+      "rssAboveBaselineBytes": 375078912,
+      "guestStats": [
+        {
+          "bootMs": 902.576916,
+          "bytesIn": 120,
+          "bytesOut": 1356,
+          "distro": "kiln-desktop",
+          "profile": "base",
+          "cpus": 1,
+          "mem": 512,
+          "network": false,
+          "packages": false,
+          "diskBytes": 0,
+          "memoryBytes": 103809024
+        }
+      ]
+    },
+    {
+      "sessions": 2,
+      "start": {
+        "rssBytes": 774520832,
+        "mainHeapBytes": 11991496,
+        "mainExternalBytes": 29528741,
+        "mainArrayBufferBytes": 18776063
+      },
+      "wallMs": 5001.22,
+      "cpuUserMs": 111.23,
+      "cpuSystemMs": 19.47,
+      "cpuPercentOfOneCore": 2.61,
+      "peakSampledRSSBytes": 774815744,
+      "end": {
+        "rssBytes": 770031616,
+        "mainHeapBytes": 12028744,
+        "mainExternalBytes": 29528933,
+        "mainArrayBufferBytes": 18776255
+      },
+      "rssAboveBaselineBytes": 658587648,
+      "guestStats": [
+        {
+          "bootMs": 902.576916,
+          "bytesIn": 144,
+          "bytesOut": 2562,
+          "distro": "kiln-desktop",
+          "profile": "base",
+          "cpus": 1,
+          "mem": 512,
+          "network": false,
+          "packages": false,
+          "diskBytes": 0,
+          "memoryBytes": 103809024
+        },
+        {
+          "bootMs": 776.9044999999987,
+          "bytesIn": 108,
+          "bytesOut": 1356,
+          "distro": "kiln-desktop",
+          "profile": "base",
+          "cpus": 1,
+          "mem": 512,
+          "network": false,
+          "packages": false,
+          "diskBytes": 0,
+          "memoryBytes": 103809024
+        }
+      ]
+    }
+  ],
+  "passed": true,
+  "baseline": {
+    "rssBytes": 111443968,
+    "mainHeapBytes": 12410416,
+    "mainExternalBytes": 10743661,
+    "mainArrayBufferBytes": 33063
+  },
+  "isolation": {
+    "privateOverlay": true,
+    "privateTmpfs": true
+  },
+  "survivingGuest": {
+    "sessions": 1,
+    "commandMs": [
+      105.38
+    ],
+    "wallMs": 105.45,
+    "cpuUserMs": 147.09,
+    "cpuSystemMs": 4.65,
+    "cpuPercentOfOneCore": 143.9,
+    "peakSampledRSSBytes": 668205056,
+    "end": {
+      "rssBytes": 666697728,
+      "mainHeapBytes": 11094016,
+      "mainExternalBytes": 29524521,
+      "mainArrayBufferBytes": 18774603
+    }
+  },
+  "afterShutdown": {
+    "rssBytes": 548634624,
+    "mainHeapBytes": 11229464,
+    "mainExternalBytes": 29524521,
+    "mainArrayBufferBytes": 18774603
+  }
+}

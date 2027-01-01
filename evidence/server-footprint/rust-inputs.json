@@ -1,0 +1,9 @@
+{
+  "digests": {
+    "web/public/guest/vmlinux.wasm": "50525a468545cdc43ba0827fcd22f79f24f568b5f173f2cc86d624e8bdbc934b",
+    "build/extra/usr/bin/a64": "b53bf1d4cd9640adafeaf28ac283de78644f7926836a6ec16bcbc65eb3d65746",
+    "build/extra/opt/arm64/hot": "9ed1711ff63b5537ef71df8c1e4b8aff7d702cff84661228a80c8cecb419f8e2"
+  },
+  "entryPC": 2163220,
+  "sourceWords": 15
+}
