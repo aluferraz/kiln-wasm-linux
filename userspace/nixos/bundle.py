@@ -72,7 +72,7 @@ def stage_image(source, dest, disk):
     return digest(target)
 
 
-def stage(dest, system, apps):
+def stage(dest, system, apps, snapshot):
     for project, program in [("pool", "kiln-broker"), ("wasm-host", "kiln-wasm-host")]:
         copy(ROOT / "build" / project / "target/release" / program, dest / "bin" / program, True)
     for name in ["init.cpio", "task.cpio", "vmlinux.wasm"]:
@@ -81,6 +81,24 @@ def stage(dest, system, apps):
     pins = {"build/nixos/store": stage_image(system / "store", dest, "build/nixos/store")}
     if apps:
         pins["build/apps"] = stage_image(apps, dest, "build/apps")
+    extra = ""
+    if snapshot:
+        if not apps:
+            raise ValueError("snapshot requires --apps")
+        manifest = json.loads(Path(str(snapshot)+".json").read_text())
+        expected = dict(kernel=digest(system/"vmlinux.wasm"), initrd=digest(system/"app.cpio"),
+                        image=digest(snapshot), system=pins["build/nixos/store"], apps=pins["build/apps"])
+        if any(manifest.get(k) != v for k,v in expected.items()):
+            raise ValueError("snapshot does not match runtime")
+        copy(system/"app.cpio", dest/"build/nixos/app.cpio")
+        copy(snapshot, dest/"build/app.erofs")
+        copy(Path(str(snapshot)+".json"), dest/"build/app.erofs.json")
+        copy(ROOT/"server/checkpoint/apps/functions.json", dest/"functions.json")
+        extra = """if [ "$KILN_ENGINE" = task ]; then
+  export KILN_APP_IMAGE="$PWD/build/app.erofs"
+  export KILN_FUNCTIONS="${KILN_FUNCTIONS:-$PWD/functions.json}"
+  export KILN_WARM="${KILN_WARM:-0}"
+fi"""
     run = dest / "run"
     run.write_text(f'''#!/bin/sh
 set -eu
@@ -93,6 +111,7 @@ export KILN_APPS="{('build/apps' if apps else '')}"
 export KILN_CHUNK_STORE="$PWD/chunks"
 export KILN_INDEX_SHA256='{json.dumps(pins, separators=(',', ':'))}'
 export KILN_STATE="${{KILN_STATE:-$PWD/state/$KILN_ENGINE}}"
+{extra}
 exec "$PWD/bin/kiln-broker" "$@"
 ''')
     run.chmod(0o755)
@@ -124,6 +143,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--system", type=Path, default=ROOT / "build/nixos-trim")
     parser.add_argument("--apps", type=Path, help="optional app store directory containing index.bin")
+    parser.add_argument("--snapshot", type=Path, help="published Python EROFS image")
     parser.add_argument("--verify", action="store_true")
     parser.add_argument("dest", type=Path)
     args = parser.parse_args()
@@ -137,7 +157,7 @@ def main():
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         staged = Path(tmp) / "release"
         staged.mkdir(mode=0o700)
-        stage(staged, args.system, args.apps)
+        stage(staged, args.system, args.apps, args.snapshot)
         staged.rename(dest)
     verify(dest)
 

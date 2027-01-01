@@ -14,6 +14,7 @@ cp build/nixos-kernel/vmlinux.wasm "$out/"
 userspace/nixos/initrd.sh "$out"
 userspace/nixos/initrd.sh "$out" task
 if [[ ${KILN_BASE_ONLY:-0} != 1 ]]; then
+  userspace/nixos/initrd.sh "$out" app
   OUT=build/nixos-apps userspace/nixos/packages.sh "$@"
   userspace/nixos/pack.sh build/nixos-apps
 fi

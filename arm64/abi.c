@@ -45,7 +45,7 @@ int file_flags(unsigned flags) {
   return out;
 }
 extern const char *executable;
-static u64 hint = 0x100000000ULL;
+u64 checkpoint_hint = 0x100000000ULL;
 static s64 checked(s64 result) { return result == -1 ? -errno : result; }
 static s64 output(u64 addr, const void *buf, size_t len) {
   return copyout(addr, buf, len) ? 0 : -EFAULT;
@@ -104,13 +104,13 @@ static s64 map_memory(u64 addr, u64 len, unsigned prot, unsigned flags, int fd, 
       return -EINVAL;
   } else {
     if (!addr || find_gap(DOWN(addr), len) != DOWN(addr) || !DOWN(addr))
-      addr = find_gap(hint, len);
+      addr = find_gap(checkpoint_hint, len);
     else
       addr = DOWN(addr);
     if (!addr)
       return -ENOMEM;
-    if (addr >= hint && addr - hint < 512 * 1024 * 1024)
-      hint = addr + UP(len) + PAGE;
+    if (addr >= checkpoint_hint && addr - checkpoint_hint < 512 * 1024 * 1024)
+      checkpoint_hint = addr + UP(len) + PAGE;
   }
   if(sparse)return reserve_pages(addr,len)?(s64)addr:-ENOMEM;
   if(shared){

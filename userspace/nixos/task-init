@@ -25,6 +25,11 @@ case "$cmdline" in
     $b mount -t overlay -o ro,nodev,nosuid,lowerdir=/nix/base:/nix/apps overlay /nix/store ;;
   *) $b mount -t erofs -o ro,nodev,nosuid /dev/vda /nix/store ;;
 esac
+case "$cmdline" in
+  *' kiln.snapshot=1 '*)
+    $b mkdir /snapshot
+    $b mount -t erofs -o ro,nodev,nosuid /dev/vdc /snapshot ;;
+esac
 top=$($b cat /toplevel)
 [ -x "$top/sw/bin/sh" ] && [ -x "$top/sw/bin/env" ] || exit 1
 $b ln -s "$top" /run/current-system

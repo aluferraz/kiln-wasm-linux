@@ -131,12 +131,17 @@ impl Config {
             if origin == local && !task { "0" } else { "1" },
         ) == "1";
         let limit = int("KILN_CAPACITY", 2, 1, 128);
+        let app_image = env::var("KILN_APP_IMAGE").ok();
+        if let Some(path) = &app_image {
+            assert!(task, "KILN_APP_IMAGE requires task engine");
+            tasks::validate_image(path);
+        }
         let boot = json!({
             "ip":ip, "fps":int("KILN_FPS",15,1,30),
             "mem":int("KILN_MEM",if task{96}else if nixos{128}else if graphical{2048}else{512},if task{64}else if nixos{80}else{256},4095),
             "nix":var("KILN_NIX","1")=="1",
             "rssMiB":int("KILN_TASK_RSS_MIB",512,64,16384),"timeout":int("KILN_TIMEOUT_MS",10000,100,300000),"task":task,"functions":if task {tasks::registry()}else{Value::Null},"nixos":nixos, "nixosDir":var("KILN_NIXOS_DIR","build/nixos"),
-            "apps":var("KILN_APPS",""), "compact":var("KILN_COMPACT","1"),
+            "appImage":app_image,"apps":var("KILN_APPS",""), "compact":var("KILN_COMPACT","1"),
             "checkpoint":var("KILN_CHECKPOINT","1")=="1"
         });
         Self {
@@ -418,17 +423,29 @@ async fn main() -> std::io::Result<()> {
         .write(true)
         .open(cfg.dir.join(".broker"))?;
     FileExt::try_lock_exclusive(&lock)?;
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let pool = Arc::new(Mutex::new(Pool::new(cfg.clone())));
+    let app = App {
+        config: cfg.clone(),
+        pool: pool.clone(),
+        cookies: Arc::default(),
+    };
+    // Compile the kernel and prime the early checkpoint before admission.
+    // Never bind a user, invoke a handler or retain the preparatory guest.
+    if cfg.boot["appImage"].is_string() && cfg.warm == 0 && var("KILN_PREPARE", "1") == "1" {
+        let mut guest = pool::Task::take(&app, token())
+            .ok_or_else(|| std::io::Error::other("preparation launch failed"))?;
+        timeout(Duration::from_secs(60), guest.ready(&cfg))
+            .await
+            .map_err(|_| std::io::Error::other("preparation timeout"))?
+            .map_err(std::io::Error::other)?;
+        drop(guest);
+    }
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     let router = Router::new()
         .route("/tty", axum::routing::get(terminal::upgrade))
         .fallback(route)
         .layer(DefaultBodyLimit::max(48000))
-        .with_state(App {
-            config: cfg.clone(),
-            pool: pool.clone(),
-            cookies: Arc::default(),
-        });
+        .with_state(app);
     let workers = pool.clone();
     let tick_ms = if cfg.boot["task"] == true { 25 } else { 150 };
     tokio::spawn(async move {

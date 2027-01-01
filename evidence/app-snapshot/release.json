@@ -1,0 +1,9 @@
+{
+  "platform": "Darwin",
+  "arch": "arm64",
+  "files": 9429,
+  "chunks": 9416,
+  "storedBytes": 205889113,
+  "releaseBytes": 254915391,
+  "manifestSha256": "52d6c368b2c6bea998957be48204c4e1d71d10b34764db4e21325010eb815a21"
+}

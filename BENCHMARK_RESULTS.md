@@ -500,3 +500,32 @@ Full boot read 284,245 encoded bytes of the optional image by first input
 and 7,168,570 through the application tests. The installed release including
 both native binaries and both indexed images measured 239,596,531 bytes.
 These are usage samples. RSS counts shared pages and can exceed guest RAM.
+
+## Python application snapshot, zero warm workers
+
+[Apple silicon measurements](evidence/app-snapshot/python.json) include
+HTTP, fresh Wasmtime process, Wasm Linux boot, ARM64 restore, handler and
+worker disposal. Broker startup with a new cache took 1,220 ms and its
+first HTTP request took 300 ms. Both initial and final worker counts were
+zero. The broker alone was 4.0 MiB RSS at readiness. Each latency row
+uses three batches. Memory rows use separate overlapping 500 ms holds.
+
+| Concurrent users | Median HTTP | Median calls/s | Peak sampled RSS per worker | With 8 MiB extra |
+|---|---:|---:|---:|---:|
+| 1 | 226 ms | 4.43 | 90.2 MiB | 98.5 MiB |
+| 2 | 232 ms | 8.59 | 90.3 MiB | 99.0 MiB |
+| 4 | 236 ms | 16.68 | 91.1 MiB | 99.2 MiB |
+
+Per-worker memory divides simultaneous peak aggregate RSS by worker count.
+Shared pages count repeatedly. A [paired run](evidence/app-snapshot/comparison.json)
+using the same script and a disk-capable guest measured median 253 ms
+for restored Python vs 1,864 ms for ordinary Python, three requests each.
+The demo flushes stdout and exits directly. Complete CPython shutdown
+took the earlier zero-reserve median to 438 ms. The snapshot occupies
+14,589,952 bytes. Chrome on the private tailnet measured 417, 601 and 476
+ms from click through visible output. These are short samples, not SLAs.
+
+[OpenCode](evidence/app-snapshot/opencode.json) reached the authenticated
+API with seven threads, stayed live during [42 separate Python restores](evidence/app-snapshot/alongside.json),
+and answered after a 520 ms host pause. Resume through authenticated probe
+and thread recount took 195 ms. The same process remained resident.

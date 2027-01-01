@@ -232,3 +232,11 @@ s64 thread_call(CPU *cpu){
     default:return -ENOSYS;
   }
 }
+
+bool checkpoint_thread(u64 *tid,bool save){
+  if(live!=1)return false;
+  if(save){*tid=clear_tid;return true;}
+  clear_tid=*tid;
+  int self=syscall(SYS_gettid);
+  return !clear_tid||copyout(clear_tid,&self,sizeof self);
+}

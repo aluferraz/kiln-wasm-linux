@@ -219,3 +219,15 @@ Alternatively a private control socket binds a previously empty virtio
 disk to an exclusively locked host file exactly once. No user-supplied path
 or shell string enters the broker's process launcher. Full systemd console
 sessions instead retain their assigned guest until idle eviction.
+
+## Initialized application images
+The [publisher](server/checkpoint/apps/README.md) streams the ARM64
+register file, signal and mapping metadata and nonzero process pages over
+a private session during publication. It combines adjacent mappings and
+writes a page-aligned EROFS file. The matching build-pinned translator
+creates private VMAs backed by the immutable file. Linux faults pages
+on demand and keeps mutations local to the invoking guest. A new Wasm
+PID 1 mounts the stores and snapshot, then serves sessions directly.
+KILN_WARM=0 uses no reserve. The optional preparation process compiles
+host artifacts and exits before admission. User sessions never return to
+the pool. Rebuild the kernel when the translator changes.

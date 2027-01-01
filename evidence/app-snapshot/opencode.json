@@ -1,0 +1,1 @@
+{"seconds": 54.543, "pid": 87, "port": 46583, "authenticated": 200, "anonymous": 401, "maxSampledThreads": 7, "liveThreads": 7, "singleThreadAtProbe": false, "concurrentPythonRestores": 42, "stoppedMs": 519.52, "resumeToProbeMs": 195.35, "resumedAuth": 200, "resumedThreads": 8}

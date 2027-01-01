@@ -225,3 +225,11 @@ parallel users, RSS and timeout rejection, cold restart and late disk
 ownership passed. Verified both deployed profiles through private Tailscale
 Serve with Chrome. The interactive shell kept its variable and PID across
 reconnect. See [measurements](evidence/nixos/) and [operations](server/TASKS.md).
+
+### Initialized application publication
+The zero-reserve Python restore ran on the Mac and on private Tailscale
+Serve. Eager copying gave 633 ms median. Private EROFS mappings and a
+direct session init reduced this to 438 ms. Avoiding CPython teardown in
+the demonstration handler brought six serial requests to 233 ms median.
+Validated separate workspaces and rejection of corrupted or unsupported
+state. OpenCode remained live through a separate restore workload.

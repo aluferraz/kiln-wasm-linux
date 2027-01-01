@@ -1,5 +1,12 @@
 # Kiln · Linux on WebAssembly
 
+## Python snapshots
+
+[Publish initialized Python](server/checkpoint/apps/README.md) and
+restore it in a fresh Wasm Linux guest with zero reserved workers.
+[Concurrency and memory measurements](evidence/app-snapshot/python.json)
+include service startup, first request and 1, 2 and 4 concurrent users.
+
 ## Per-request Linux
 
 [Run a function in a fresh Wasm guest](server/TASKS.md) with private

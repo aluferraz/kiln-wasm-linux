@@ -1230,6 +1230,36 @@
       "status": "done",
       "accept": "R54 Personal disposable guest and function registry",
       "verified": "Packaged gateway tests and tailnet Chrome passed, see evidence/nixos"
+    },
+    {
+      "id": "python-checkpoint",
+      "owner": "root",
+      "depends": [
+        "request-runtime"
+      ],
+      "status": "done",
+      "accept": "R55 Publish and restore an initialized Python process from files with no reserved workers",
+      "verified": "42 calls, 42 fresh nonces, same generation and rejection tests passed"
+    },
+    {
+      "id": "concurrent-restore",
+      "owner": "nixdemand",
+      "depends": [
+        "request-runtime"
+      ],
+      "status": "done",
+      "accept": "R56 Measure requests and RSS at 1, 2, 4 simultaneous users",
+      "verified": "Raw samples in evidence/app-snapshot/python.json"
+    },
+    {
+      "id": "opencode-restore",
+      "owner": "nixos_build",
+      "depends": [
+        "request-runtime"
+      ],
+      "status": "partial",
+      "accept": "R56 Verify OpenCode during restore and assess independent restart",
+      "verified": "Guest API authenticated before and after live suspension. Thread, socket and fd restoration remains unsupported."
     }
   ]
 }

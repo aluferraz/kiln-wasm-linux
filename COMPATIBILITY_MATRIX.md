@@ -108,3 +108,8 @@ phone usability remain unverified. All timing goals failed.
 | R52 | NixOS 26.11, systemd 262, aarch64, multi-user, GNU Hello, Python, jq, rg | Minimal server generation, no GUI or network |
 | R53 | Shared compressed chunks, stale pin rejection, read-only mount, two releases sharing all 702 test blobs | Host publishes packs before use |
 | R54 | Browser and gateway requests, private disk and state, nonzero exit, credential rejection, deadline, capacity, RSS rejection, reboot | Trusted handlers, single broker per state directory |
+
+| Requirement | Validation | Boundary |
+|---|---|---|
+| R55 | Python generation marker reused across 42 zero-reserve worker calls with 42 unique nonces. Damaged image, extra fd and extra thread rejected. | Trusted single-thread cooperative input boundary |
+| R56 | 1/2/4 users measured. OpenCode authenticated before and after in-place resume. | No independent restore of a live OpenCode server |

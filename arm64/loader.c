@@ -24,6 +24,8 @@ const char *executable;
 static const u64 stack_top = 0x7fffffff0000ULL;
 static const u64 stack_size = 8 << 20;
 static u64 sp;
+static bool capture_app;
+extern bool checkpoint_app(CPU *,const char *);
 
 static void fail(const char *reason) {
   fprintf(stderr, "a64: %s: %s\n", executable, reason);
@@ -113,6 +115,17 @@ int main(int argc, char **argv) {
   executable = argv[1];
   if (!start_paging())
     fail("Linux MMU backing unavailable");
+  if(argc==3&&!strcmp(argv[1],"--kiln-resume")){
+    CPU cpu={0};
+    if(!checkpoint_app(&cpu,argv[2]))fail("cannot restore application");
+    jit_start();
+    cpu.x[0]=dispatch(&cpu);
+    return run_guest(&cpu);
+  }
+  if(argc>=3&&!strcmp(argv[1],"--kiln-save")){
+    capture_app=true;
+    argc--;argv++;executable=argv[1];
+  }
   u64 phdr = 0, base = 0;
   int phnum = 0;
   char interp[4096] = {0};
@@ -190,6 +203,11 @@ int run_guest(CPU *cpu) {
     }
     if (trace)
       fprintf(stderr, "svc %llu(%llx,%llx,%llx)\n", cpu->x[8], cpu->x[0], cpu->x[1], cpu->x[2]);
+    if(capture_app&&cpu->x[8]==63&&!cpu->x[0]){
+      execution_lock();
+      if(!checkpoint_app(cpu,NULL))fail("application has unsupported state");
+      _exit(0);
+    }
     cpu->x[0] = dispatch(cpu);
     if (trace)
       fprintf(stderr, "= %lld\n", (s64)cpu->x[0]);

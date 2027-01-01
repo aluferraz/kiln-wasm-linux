@@ -301,3 +301,29 @@ s64 signal_call(CPU *cpu) {
     return -ENOSYS;
   }
 }
+
+bool checkpoint_signals(void *data,bool save){
+  typedef struct {Action list[65];AltStack stack;u64 stub,mask;} Saved;
+  _Static_assert(sizeof(Saved)<=280*8,"signal checkpoint");
+  Saved *s=data;
+  if(save){
+    if(pending)return false;
+    memcpy(s->list,actions,sizeof actions);
+    s->stub=trampoline;s->stack=alt;
+    return !syscall(SYS_rt_sigprocmask,SIG_SETMASK,NULL,&s->mask,8);
+  }
+  trampoline=s->stub;alt=s->stack;
+  for(int i=1;i<=64;i++){
+    Action a=s->list[i];
+    if(!a.handler&&!a.flags&&!a.mask)continue;
+    struct sigaction sa={0};
+    sa.sa_flags=a.flags&~SA_RESTORER;
+    memcpy(&sa.sa_mask,&a.mask,8);
+    if(a.handler>1){sa.sa_sigaction=notify;sa.sa_flags|=SA_SIGINFO;}
+    else sa.sa_handler=a.handler?SIG_IGN:SIG_DFL;
+    if(i>=32&&i<=34)sa.sa_flags&=~SA_RESTART;
+    if(__libc_sigaction(i,&sa,NULL))return false;
+    actions[i]=a;
+  }
+  return !syscall(SYS_rt_sigprocmask,SIG_SETMASK,&s->mask,NULL,8);
+}

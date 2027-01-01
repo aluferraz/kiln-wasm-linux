@@ -275,7 +275,7 @@ int advise_pages(u64 base, u64 len, int advice) {
       if(reserved(va))continue;
       return -ENOMEM;
     }
-    if (discard && (!p->anonymous || p->shared))
+    if (discard && (!p->anonymous || p->shared || p->file_private))
       return -EOPNOTSUPP;
   }
   if (!discard)
@@ -649,4 +649,8 @@ int shared_pages(u64 address,u64 length,unsigned prot,int fd,u64 offset){
   }
   return 0;
 }
+#endif
+
+#ifdef __wasm__
+#include "checkpoint.inc"
 #endif

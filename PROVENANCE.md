@@ -186,3 +186,14 @@ The closure and manifest hashes matched the recorded builds. Release
 payloads and identity-specific state stay outside Git. Package declarations
 are incomplete for generated and variant outputs. Check notices and
 corresponding source obligations before external binary distribution.
+
+### Application checkpoint
+The Kiln ARM64 checkpoint format and publisher were implemented here
+using the existing ARM64 CPU state layout and Linux mapping interface.
+The guest PID 1 builds on our existing session agent. The storage and
+NixOS contributors provided the concurrency harness, app init and
+OpenCode live control. The [AWS SnapStart lifecycle](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)
+and [Python hooks](https://docs.aws.amazon.com/lambda/latest/dg/snapstart-runtime-hooks-python.html)
+informed the publication and uniqueness tests. No AWS code or VM images
+are dependencies. Process images are private build products. Review the
+embedded runtime, imported packages and captured state before distribution.

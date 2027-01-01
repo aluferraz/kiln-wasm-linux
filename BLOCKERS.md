@@ -143,3 +143,11 @@ watchdog samples active requests and cannot enforce a hard host limit.
 User storage needs external retention and quotas. Guest programs are
 trusted by the operator. Public hostile multi-tenancy, cross-host failover,
 sustained load and full distribution license clearance remain unverified.
+
+### Initialized process checkpoint
+The Python image resumes one compatible ARM64 process in fresh Linux.
+No portable whole-machine continuation or multithreaded OpenCode clone
+exists. Template state can retain secrets, hash seeds and stale resources.
+Only publish audited, secret-free cooperative handlers. Service startup,
+Linux boot, demand faults and JIT compilation remain measurable. The
+host still requires Rust binaries and Wasmtime for its platform.

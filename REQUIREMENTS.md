@@ -132,3 +132,11 @@ state only after authentication, serialize same-user invocations, release
 resources at completion, and verify private data across worker replacement
 and broker restart. Bound request, response, duration and worker count.
 Measure warm, reserve miss, and application startup separately.
+
+R55 • Capture initialized Python before user input, restore into new
+Linux workers without a warm reserve, check generation consistency, reject
+unsupported live state and verify per-invocation randomness.
+
+R56 • Measure startup, latency and per-process memory for 1, 2 and 4
+simultaneous identities. Check OpenCode separately and distinguish live
+suspension from an independent restore.

@@ -5,6 +5,7 @@ b=/bin/busybox
 cmdline=" $($b cat /proc/cmdline) "
 case "$cmdline" in *' kiln.late=1 '*) ;; *) exit 1 ;; esac
 case "$cmdline" in *' kiln.apps=1 '*) disk=/dev/vdc ;; *) disk=/dev/vdb ;; esac
+case "$cmdline" in *' kiln.snapshot=1 '*) if [ "$disk" = /dev/vdc ]; then disk=/dev/vdd; else disk=/dev/vdc; fi ;; esac
 [ -b "$disk" ]
 $b mkdir /run/attaching
 # Discard any partition-table probe reads cached before the host bound it.

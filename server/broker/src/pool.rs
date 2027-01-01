@@ -65,9 +65,15 @@ impl Machine {
             );
             if c.boot["nixos"] == true {
                 let root = PathBuf::from(c.boot["nixosDir"].as_str().unwrap());
-                cmd.arg(root.join(if task { "task.cpio" } else { "init.cpio" }))
-                    .arg("--disk")
-                    .arg(root.join("store"));
+                cmd.arg(root.join(if task && c.boot["appImage"].is_string() {
+                    "app.cpio"
+                } else if task {
+                    "task.cpio"
+                } else {
+                    "init.cpio"
+                }))
+                .arg("--disk")
+                .arg(root.join("store"));
                 if let Some(s) = &sockets {
                     cmd.args(["--append", "kiln.sessions=1 quiet"]);
                     if c.persist {
@@ -86,6 +92,11 @@ impl Machine {
                     cmd.arg("--disk")
                         .arg(apps)
                         .args(["--append", "kiln.apps=1"]);
+                }
+                if task && let Some(path) = c.boot["appImage"].as_str() {
+                    cmd.arg("--disk")
+                        .arg(path)
+                        .args(["--append", "kiln.snapshot=1"]);
                 }
             } else {
                 cmd.args([

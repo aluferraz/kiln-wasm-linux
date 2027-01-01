@@ -5,6 +5,7 @@ async function load(){
     const names = await (await fetch("/functions")).json();
     for(const name of names) select.add(new Option(name,name));
     if(!names.includes("counter")) $("p").textContent="Each run uses a fresh Linux guest.";
+    if(names.length===1 && names[0]==="python") $("textarea").value='{"value":21}';
     button.disabled=false;
     $("#status").textContent="Connected";
   } catch {

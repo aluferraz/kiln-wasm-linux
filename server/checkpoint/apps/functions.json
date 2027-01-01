@@ -1,0 +1,6 @@
+{
+  "python": {
+    "workspace": "temporary",
+    "argv": ["/usr/bin/a64", "--kiln-resume", "/snapshot/app"]
+  }
+}

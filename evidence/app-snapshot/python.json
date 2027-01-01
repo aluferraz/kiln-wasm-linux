@@ -1,0 +1,725 @@
+{
+  "warmReserve": 0,
+  "persistent": false,
+  "idleBrokerRssBytes": 4243456,
+  "startupMs": 1219.9,
+  "firstFreshState": {
+    "concurrency": 1,
+    "wallMs": 300.036,
+    "callsPerSecond": 3.33,
+    "requests": [
+      {
+        "httpMs": 300.036,
+        "timingUs": {
+          "bind": 0,
+          "dispose": 2964,
+          "execute": 151435,
+          "ready": 145017,
+          "total": 299416
+        },
+        "workerRssBytes": 130465792
+      }
+    ]
+  },
+  "unloaded": {
+    "concurrency": 1,
+    "batches": [
+      {
+        "concurrency": 1,
+        "wallMs": 233.625,
+        "callsPerSecond": 4.28,
+        "requests": [
+          {
+            "httpMs": 233.625,
+            "timingUs": {
+              "bind": 1,
+              "dispose": 2467,
+              "execute": 86654,
+              "ready": 143942,
+              "total": 233065
+            },
+            "workerRssBytes": 91553792
+          }
+        ]
+      },
+      {
+        "concurrency": 1,
+        "wallMs": 233.212,
+        "callsPerSecond": 4.29,
+        "requests": [
+          {
+            "httpMs": 233.212,
+            "timingUs": {
+              "bind": 1,
+              "dispose": 2496,
+              "execute": 85393,
+              "ready": 144780,
+              "total": 232670
+            },
+            "workerRssBytes": 91602944
+          }
+        ]
+      },
+      {
+        "concurrency": 1,
+        "wallMs": 233.114,
+        "callsPerSecond": 4.29,
+        "requests": [
+          {
+            "httpMs": 233.114,
+            "timingUs": {
+              "bind": 1,
+              "dispose": 2017,
+              "execute": 82046,
+              "ready": 148459,
+              "total": 232523
+            },
+            "workerRssBytes": 91504640
+          }
+        ]
+      },
+      {
+        "concurrency": 1,
+        "wallMs": 234.54,
+        "callsPerSecond": 4.26,
+        "requests": [
+          {
+            "httpMs": 234.54,
+            "timingUs": {
+              "bind": 2,
+              "dispose": 2114,
+              "execute": 85364,
+              "ready": 146525,
+              "total": 234005
+            },
+            "workerRssBytes": 91586560
+          }
+        ]
+      },
+      {
+        "concurrency": 1,
+        "wallMs": 240.457,
+        "callsPerSecond": 4.16,
+        "requests": [
+          {
+            "httpMs": 240.457,
+            "timingUs": {
+              "bind": 1,
+              "dispose": 2134,
+              "execute": 85053,
+              "ready": 152694,
+              "total": 239882
+            },
+            "workerRssBytes": 92274688
+          }
+        ]
+      },
+      {
+        "concurrency": 1,
+        "wallMs": 231.683,
+        "callsPerSecond": 4.32,
+        "requests": [
+          {
+            "httpMs": 231.683,
+            "timingUs": {
+              "bind": 1,
+              "dispose": 2187,
+              "execute": 84229,
+              "ready": 144745,
+              "total": 231162
+            },
+            "workerRssBytes": 91537408
+          }
+        ]
+      }
+    ],
+    "medianHttpMs": 233.4185,
+    "medianCallsPerSecond": 4.285
+  },
+  "concurrent": [
+    {
+      "concurrency": 1,
+      "batches": [
+        {
+          "concurrency": 1,
+          "wallMs": 225.791,
+          "callsPerSecond": 4.43,
+          "requests": [
+            {
+              "httpMs": 225.791,
+              "timingUs": {
+                "bind": 4,
+                "dispose": 2331,
+                "execute": 78285,
+                "ready": 144627,
+                "total": 225247
+              },
+              "workerRssBytes": 91832320
+            }
+          ]
+        },
+        {
+          "concurrency": 1,
+          "wallMs": 232.359,
+          "callsPerSecond": 4.3,
+          "requests": [
+            {
+              "httpMs": 232.359,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2231,
+                "execute": 85035,
+                "ready": 144509,
+                "total": 231776
+              },
+              "workerRssBytes": 91602944
+            }
+          ]
+        },
+        {
+          "concurrency": 1,
+          "wallMs": 225.074,
+          "callsPerSecond": 4.44,
+          "requests": [
+            {
+              "httpMs": 225.074,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2194,
+                "execute": 78097,
+                "ready": 144227,
+                "total": 224519
+              },
+              "workerRssBytes": 91602944
+            }
+          ]
+        }
+      ],
+      "medianHttpMs": 225.791,
+      "medianCallsPerSecond": 4.43
+    },
+    {
+      "concurrency": 2,
+      "batches": [
+        {
+          "concurrency": 2,
+          "wallMs": 246.603,
+          "callsPerSecond": 8.11,
+          "requests": [
+            {
+              "httpMs": 234.857,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2645,
+                "execute": 78647,
+                "ready": 152916,
+                "total": 234208
+              },
+              "workerRssBytes": 92438528
+            },
+            {
+              "httpMs": 246.529,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2521,
+                "execute": 91610,
+                "ready": 151887,
+                "total": 246019
+              },
+              "workerRssBytes": 92733440
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "wallMs": 232.808,
+          "callsPerSecond": 8.59,
+          "requests": [
+            {
+              "httpMs": 232.734,
+              "timingUs": {
+                "bind": 2,
+                "dispose": 2243,
+                "execute": 85346,
+                "ready": 144707,
+                "total": 232299
+              },
+              "workerRssBytes": 92209152
+            },
+            {
+              "httpMs": 230.302,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2695,
+                "execute": 78284,
+                "ready": 148687,
+                "total": 229666
+              },
+              "workerRssBytes": 91848704
+            }
+          ]
+        },
+        {
+          "concurrency": 2,
+          "wallMs": 228.961,
+          "callsPerSecond": 8.74,
+          "requests": [
+            {
+              "httpMs": 226.994,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2448,
+                "execute": 79562,
+                "ready": 144325,
+                "total": 226336
+              },
+              "workerRssBytes": 92176384
+            },
+            {
+              "httpMs": 228.887,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 1986,
+                "execute": 76884,
+                "ready": 149504,
+                "total": 228375
+              },
+              "workerRssBytes": 90275840
+            }
+          ]
+        }
+      ],
+      "medianHttpMs": 231.518,
+      "medianCallsPerSecond": 8.59
+    },
+    {
+      "concurrency": 4,
+      "batches": [
+        {
+          "concurrency": 4,
+          "wallMs": 242.997,
+          "callsPerSecond": 16.46,
+          "requests": [
+            {
+              "httpMs": 242.997,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2407,
+                "execute": 90713,
+                "ready": 149269,
+                "total": 242389
+              },
+              "workerRssBytes": 90882048
+            },
+            {
+              "httpMs": 240.941,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2646,
+                "execute": 88560,
+                "ready": 149196,
+                "total": 240403
+              },
+              "workerRssBytes": 92291072
+            },
+            {
+              "httpMs": 233.933,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2580,
+                "execute": 81572,
+                "ready": 148432,
+                "total": 232585
+              },
+              "workerRssBytes": 93126656
+            },
+            {
+              "httpMs": 240.444,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2224,
+                "execute": 88507,
+                "ready": 148643,
+                "total": 239374
+              },
+              "workerRssBytes": 93061120
+            }
+          ]
+        },
+        {
+          "concurrency": 4,
+          "wallMs": 236.807,
+          "callsPerSecond": 16.89,
+          "requests": [
+            {
+              "httpMs": 233.041,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2478,
+                "execute": 85801,
+                "ready": 144022,
+                "total": 232302
+              },
+              "workerRssBytes": 90914816
+            },
+            {
+              "httpMs": 233.105,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2497,
+                "execute": 84773,
+                "ready": 144187,
+                "total": 231458
+              },
+              "workerRssBytes": 91078656
+            },
+            {
+              "httpMs": 230.622,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2588,
+                "execute": 78584,
+                "ready": 148554,
+                "total": 229726
+              },
+              "workerRssBytes": 92405760
+            },
+            {
+              "httpMs": 236.615,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2050,
+                "execute": 88918,
+                "ready": 144511,
+                "total": 235480
+              },
+              "workerRssBytes": 92323840
+            }
+          ]
+        },
+        {
+          "concurrency": 4,
+          "wallMs": 239.845,
+          "callsPerSecond": 16.68,
+          "requests": [
+            {
+              "httpMs": 239.845,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2656,
+                "execute": 86696,
+                "ready": 149162,
+                "total": 238515
+              },
+              "workerRssBytes": 92028928
+            },
+            {
+              "httpMs": 237.738,
+              "timingUs": {
+                "bind": 0,
+                "dispose": 2668,
+                "execute": 84636,
+                "ready": 149697,
+                "total": 237001
+              },
+              "workerRssBytes": 90734592
+            },
+            {
+              "httpMs": 235.127,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2633,
+                "execute": 87257,
+                "ready": 144393,
+                "total": 234285
+              },
+              "workerRssBytes": 93093888
+            },
+            {
+              "httpMs": 235.198,
+              "timingUs": {
+                "bind": 1,
+                "dispose": 2690,
+                "execute": 81983,
+                "ready": 148891,
+                "total": 233565
+              },
+              "workerRssBytes": 92307456
+            }
+          ]
+        }
+      ],
+      "medianHttpMs": 235.9065,
+      "medianCallsPerSecond": 16.68
+    }
+  ],
+  "memory": [
+    {
+      "concurrency": 1,
+      "wallMs": 740.649,
+      "callsPerSecond": 1.35,
+      "requests": [
+        {
+          "httpMs": 740.649,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2368,
+            "execute": 587860,
+            "ready": 148688,
+            "total": 738917
+          },
+          "workerRssBytes": 91963392
+        }
+      ],
+      "holdMs": 500,
+      "mibPerWorker": 0,
+      "simultaneousSamples": 15,
+      "peakWorkersRssBytes": 94601216,
+      "workerRssAtPeakBytes": [
+        94601216
+      ],
+      "brokerRssAtWorkerPeakBytes": 5275648,
+      "peakBrokerRssBytes": 5275648,
+      "medianWorkersRssBytes": 94601216
+    },
+    {
+      "concurrency": 1,
+      "wallMs": 746.228,
+      "callsPerSecond": 1.34,
+      "requests": [
+        {
+          "httpMs": 746.228,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2369,
+            "execute": 597709,
+            "ready": 144706,
+            "total": 744785
+          },
+          "workerRssBytes": 103596032
+        }
+      ],
+      "holdMs": 500,
+      "mibPerWorker": 8,
+      "simultaneousSamples": 15,
+      "peakWorkersRssBytes": 103235584,
+      "workerRssAtPeakBytes": [
+        103235584
+      ],
+      "brokerRssAtWorkerPeakBytes": 5275648,
+      "peakBrokerRssBytes": 5275648,
+      "medianWorkersRssBytes": 103235584
+    },
+    {
+      "concurrency": 2,
+      "wallMs": 744.06,
+      "callsPerSecond": 2.69,
+      "requests": [
+        {
+          "httpMs": 743.904,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2699,
+            "execute": 594721,
+            "ready": 144131,
+            "total": 741552
+          },
+          "workerRssBytes": 92045312
+        },
+        {
+          "httpMs": 743.997,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2689,
+            "execute": 595021,
+            "ready": 144344,
+            "total": 742055
+          },
+          "workerRssBytes": 92258304
+        }
+      ],
+      "holdMs": 500,
+      "mibPerWorker": 0,
+      "simultaneousSamples": 14,
+      "peakWorkersRssBytes": 189448192,
+      "workerRssAtPeakBytes": [
+        94814208,
+        94633984
+      ],
+      "brokerRssAtWorkerPeakBytes": 5308416,
+      "peakBrokerRssBytes": 5308416,
+      "medianWorkersRssBytes": 189448192.0
+    },
+    {
+      "concurrency": 2,
+      "wallMs": 813.243,
+      "callsPerSecond": 2.46,
+      "requests": [
+        {
+          "httpMs": 813.243,
+          "timingUs": {
+            "bind": 0,
+            "dispose": 2165,
+            "execute": 661631,
+            "ready": 148203,
+            "total": 811999
+          },
+          "workerRssBytes": 100728832
+        },
+        {
+          "httpMs": 806.734,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2761,
+            "execute": 657988,
+            "ready": 144132,
+            "total": 804882
+          },
+          "workerRssBytes": 101433344
+        }
+      ],
+      "holdMs": 500,
+      "mibPerWorker": 8,
+      "simultaneousSamples": 16,
+      "peakWorkersRssBytes": 207716352,
+      "workerRssAtPeakBytes": [
+        103497728,
+        104218624
+      ],
+      "brokerRssAtWorkerPeakBytes": 5308416,
+      "peakBrokerRssBytes": 5308416,
+      "medianWorkersRssBytes": 207716352.0
+    },
+    {
+      "concurrency": 4,
+      "wallMs": 736.293,
+      "callsPerSecond": 5.43,
+      "requests": [
+        {
+          "httpMs": 736.293,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2121,
+            "execute": 584133,
+            "ready": 148444,
+            "total": 734699
+          },
+          "workerRssBytes": 92192768
+        },
+        {
+          "httpMs": 734.186,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2747,
+            "execute": 585288,
+            "ready": 144014,
+            "total": 732050
+          },
+          "workerRssBytes": 93192192
+        },
+        {
+          "httpMs": 681.394,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2340,
+            "execute": 532607,
+            "ready": 144064,
+            "total": 679012
+          },
+          "workerRssBytes": 95272960
+        },
+        {
+          "httpMs": 734.086,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2761,
+            "execute": 581000,
+            "ready": 148279,
+            "total": 732041
+          },
+          "workerRssBytes": 92880896
+        }
+      ],
+      "holdMs": 500,
+      "mibPerWorker": 0,
+      "simultaneousSamples": 13,
+      "peakWorkersRssBytes": 382271488,
+      "workerRssAtPeakBytes": [
+        95993856,
+        95764480,
+        95485952,
+        95027200
+      ],
+      "brokerRssAtWorkerPeakBytes": 5406720,
+      "peakBrokerRssBytes": 5406720,
+      "medianWorkersRssBytes": 382271488
+    },
+    {
+      "concurrency": 4,
+      "wallMs": 821.648,
+      "callsPerSecond": 4.87,
+      "requests": [
+        {
+          "httpMs": 757.957,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2635,
+            "execute": 604116,
+            "ready": 148959,
+            "total": 755711
+          },
+          "workerRssBytes": 102825984
+        },
+        {
+          "httpMs": 812.944,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2832,
+            "execute": 663479,
+            "ready": 144208,
+            "total": 810521
+          },
+          "workerRssBytes": 99549184
+        },
+        {
+          "httpMs": 821.539,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2315,
+            "execute": 668350,
+            "ready": 148388,
+            "total": 819054
+          },
+          "workerRssBytes": 101629952
+        },
+        {
+          "httpMs": 811.634,
+          "timingUs": {
+            "bind": 1,
+            "dispose": 2836,
+            "execute": 663798,
+            "ready": 144312,
+            "total": 810948
+          },
+          "workerRssBytes": 100319232
+        }
+      ],
+      "holdMs": 500,
+      "mibPerWorker": 8,
+      "simultaneousSamples": 15,
+      "peakWorkersRssBytes": 416137216,
+      "workerRssAtPeakBytes": [
+        104464384,
+        103841792,
+        103350272,
+        104480768
+      ],
+      "brokerRssAtWorkerPeakBytes": 5423104,
+      "peakBrokerRssBytes": 5423104,
+      "medianWorkersRssBytes": 416088064
+    }
+  ],
+  "templateSha256": "12d25e9ba55cc4463ad2b8fd3aa62618a3cdc4833fdaf51fabfe18c6589bb39c",
+  "uniqueNonces": 42,
+  "finalBrokerRssBytes": 5292032
+}

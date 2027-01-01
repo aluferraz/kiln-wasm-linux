@@ -173,6 +173,9 @@ int main(void){
   int fd=socket(AF_VSOCK,SOCK_STREAM|SOCK_CLOEXEC,0);
   struct addr address={AF_VSOCK,0,4279,UINT32_MAX,0};
   if(fd<0||bind(fd,(void*)&address,sizeof address)||listen(fd,16))return 1;
+#ifdef KILN_SESSION_READY
+  if(write(1,"kiln# ",6)!=6)return 1;
+#endif
   signal(SIGCHLD,SIG_IGN);
   signal(SIGPIPE,SIG_IGN);
   for(;;){

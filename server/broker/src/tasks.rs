@@ -210,3 +210,31 @@ fn save(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     }
     result
 }
+
+// Images contain executable guest state. The operator supplies a trusted,
+// immutable release including this manifest. Reject mixed generations.
+pub fn validate_image(path: &str) {
+    use std::path::Path;
+    let dir = PathBuf::from(var("KILN_NIXOS_DIR", "build/nixos"));
+    let apps = PathBuf::from(env::var_os("KILN_APPS").expect("missing application store"));
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(format!("{path}.json")).expect("read app manifest"))
+            .expect("invalid app manifest");
+    assert_eq!(manifest["format"], "KILNAP02");
+    for (name, file) in [
+        ("kernel", dir.join("vmlinux.wasm")),
+        ("initrd", dir.join("app.cpio")),
+        ("system", dir.join("store/index.bin")),
+        ("apps", apps.join("index.bin")),
+        ("image", Path::new(path).to_owned()),
+    ] {
+        let mut input = fs::File::open(file).expect("missing release file");
+        let mut digest = Sha256::new();
+        std::io::copy(&mut input, &mut digest).expect("hash release file");
+        assert_eq!(
+            manifest[name],
+            format!("{:x}", digest.finalize()),
+            "incompatible {name}"
+        );
+    }
+}
