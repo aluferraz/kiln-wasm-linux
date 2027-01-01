@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/../../.."
+volume=${KILN_LIVE_VOLUME:-kiln-opencode}
+[[ "$volume" =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || exit 2
+[[ "${2:-}" =~ ^[a-zA-Z0-9_-]{1,48}$ ]] || exit 2
+case "${1:-}" in
+  dump) storage="$volume:/store" ;;
+  restore|console) storage="$volume:/store:ro"
+    [[ "${3:-}" =~ ^[a-zA-Z0-9]{1,64}$ ]] || exit 2
+    [[ "${4:-}" == eager || "${4:-}" == lazy || "${4:-}" == demand ]] || exit 2 ;;
+  *) echo "Usage: $0 dump VERSION | restore|console VERSION LABEL lazy|eager|demand" >&2; exit 2 ;;
+esac
+# Only the local checkpoint controller needs these capabilities. Run in
+# dedicated namespaces, with no network, host devices or Docker socket.
+image=kiln-cr:probe
+if [[ ${4:-} == demand ]]; then image=kiln-cr:demand; fi
+exec docker run -i --rm --network none --pids-limit 512 --memory 4g \
+  --cap-add SYS_TIME --cap-add NET_ADMIN --cap-add SYS_RESOURCE --security-opt seccomp=unconfined \
+  --cap-add CHECKPOINT_RESTORE --cap-add SYS_PTRACE --cap-add SYS_ADMIN \
+  -v "$PWD/server/checkpoint/live:/kit:ro" \
+  -v "$PWD/build/live/target/release/kiln-wasm-host:/host:ro" \
+  -v "$PWD/build/kiln.cpio:/initrd:ro" -v "$PWD/build/workstation.erofs:/disk:ro" \
+  -v "$PWD/web/public/guest/vmlinux.wasm:/kernel:ro" -v "$PWD/build/live/reseed:/reseed:ro" \
+  -v "$storage" "$image" python3 -u /kit/worker.py "$@"

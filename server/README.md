@@ -7,6 +7,10 @@ session and writable filesystem. The Rust runtime requires no Node process,
 native host browser or container daemon. The viewer uses browser JavaScript.
 The separate static Kiln page still runs its VM on the user's device.
 
+The separate [OpenCode host checkpoint profile](checkpoint/live/README.md)
+requires Linux Docker and CRIU. It restores an entire running server from disk
+with no reserved guest. The desktop broker below is independent of that profile.
+
 ## Quick start
 
 On the matching host platform, extract a trusted release into a user-owned

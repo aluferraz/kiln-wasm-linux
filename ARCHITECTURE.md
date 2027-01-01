@@ -231,3 +231,15 @@ PID 1 mounts the stores and snapshot, then serves sessions directly.
 KILN_WARM=0 uses no reserve. The optional preparation process compiles
 host artifacts and exits before admission. User sessions never return to
 the pool. Rebuild the kernel when the translator changes.
+
+## Server process checkpoints
+The [live profile](server/checkpoint/live/README.md) captures a Linux
+Wasmtime host process with CRIU. The template includes the guest kernel,
+ARM64 JIT, live application threads, synchronization, loopback and open
+files. Only a reaped source allows a generation to become ready. Restore
+uses a separate container per caller, matching process IDs in a fresh
+namespace, independent control pipes, a read-only checkpoint volume and
+new entropy supplied to the restored guest kernel. The operator can use
+a Python context, a line protocol or the guest console. No worker pool
+or host-level OpenCode service participates. The optional demand pager
+keeps untouched pages on disk after the instance becomes responsive.

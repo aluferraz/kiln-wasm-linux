@@ -1,5 +1,12 @@
 # Kiln · Linux on WebAssembly
 
+## Multithreaded OpenCode snapshots
+
+[Capture and restore the running Kiln host](server/checkpoint/live/README.md)
+on a compatible Linux server. The publisher exits before users arrive.
+Each restore gets a new container, private guest memory, and an independent
+OpenCode database. See [timings and memory](evidence/opencode-restore/).
+
 ## Python snapshots
 
 [Publish initialized Python](server/checkpoint/apps/README.md) and

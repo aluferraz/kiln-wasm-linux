@@ -1257,9 +1257,19 @@
       "depends": [
         "request-runtime"
       ],
-      "status": "partial",
+      "status": "done",
       "accept": "R56 Verify OpenCode during restore and assess independent restart",
-      "verified": "Guest API authenticated before and after live suspension. Thread, socket and fd restoration remains unsupported."
+      "verified": "R56 live control and R57 independent Linux CRIU restores passed. Portable single-process images still exclude live threads."
+    },
+    {
+      "id": "wasmtime-clone",
+      "owner": "root",
+      "depends": [
+        "opencode-restore"
+      ],
+      "status": "done",
+      "accept": "R57 Kill publisher, restore OpenCode concurrently and verify isolation and memory",
+      "verified": "Disk restores with zero warm workers. Created independent OpenCode sessions and verified a clean subsequent restore. See evidence/opencode-restore."
     }
   ]
 }

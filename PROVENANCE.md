@@ -197,3 +197,15 @@ and [Python hooks](https://docs.aws.amazon.com/lambda/latest/dg/snapstart-runtim
 informed the publication and uniqueness tests. No AWS code or VM images
 are dependencies. Process images are private build products. Review the
 embedded runtime, imported packages and captured state before distribution.
+
+### Multithreaded server checkpoint
+The Kiln launcher, control protocol, entropy helper and benchmark were
+developed in this workspace. The guest startup probe builds on the earlier
+Kiln live control and the NixOS agent's guest fixture. OpenCode is the
+existing ARM64 musl package from userspace/kiln/Dockerfile. The Linux
+Wasmtime host was built from the locked Rust workspace. The checkpoint
+controller uses Debian CRIU 4.1.1. Dockerfile.demand builds a separate
+modified pager from Debian's GPL CRIU source. The change disables background
+copy and wakes interrupted page faults. See [CRIU lazy restore](https://criu.org/Lazy_migration).
+Keep corresponding sources, modifications and notices when distributing
+binaries. The Git tree excludes native checkpoints and internal credentials.

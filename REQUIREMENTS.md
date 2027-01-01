@@ -140,3 +140,9 @@ unsupported live state and verify per-invocation randomness.
 R56 • Measure startup, latency and per-process memory for 1, 2 and 4
 simultaneous identities. Check OpenCode separately and distinguish live
 suspension from an independent restore.
+
+R57 • Publish a multithreaded OpenCode guest to disk and confirm the
+source process is dead. With zero reserved guests, restore independent
+instances for 1, 2 and 4 simultaneous users. Verify authenticated access,
+distinct writable state and a clean subsequent restore. Report process
+restore separately from authenticated latency and per-user memory.

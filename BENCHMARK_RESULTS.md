@@ -529,3 +529,39 @@ ms from click through visible output. These are short samples, not SLAs.
 API with seven threads, stayed live during [42 separate Python restores](evidence/app-snapshot/alongside.json),
 and answered after a 520 ms host pause. Resume through authenticated probe
 and thread recount took 195 ms. The same process remained resident.
+
+## OpenCode 2.7.0 with the source VM killed
+
+[Publication evidence](evidence/opencode-restore/publication.json) records
+75.31 s for guest and service initialization including repeated probes,
+a 247 ms dump and 1,038,683,185 bytes of checkpoint files before the ready
+manifest. The publisher was killed and reaped. The source container exited.
+No guest was reserved. The shared workstation EROFS image is separate.
+
+On this Apple silicon Mac with OrbStack Linux ARM64 each row is one
+concurrent batch. Times are medians across users within the batch.
+Process time includes CRIU and pager setup. Launch time includes Docker
+startup, compatibility and entropy checks, a guest marker write, and a
+successful authenticated OpenCode HTTP response. Memory is mean settled
+PSS across each user's whole PID namespace, including the controller
+and pager, three seconds after session checks.
+
+| Paging | Users | Process ms | Launch to authenticated response ms | MiB per user |
+|---|---:|---:|---:|---:|
+| [Demand](evidence/opencode-restore/final-demand.json) | 1 | 23.8 | 4416 | 308.5 |
+| Demand | 2 | 23.4 | 3050 | 298.7 |
+| Demand | 4 | 21.7 | 3129 | 295.6 |
+| [Eager](evidence/opencode-restore/final-eager.json) | 1 | 414.9 | 2720 | 1062.6 |
+| Eager | 2 | 221.2 | 2144 | 1048.7 |
+| Eager | 4 | 236.8 | 2158 | 1045.0 |
+| [Standard lazy](evidence/opencode-restore/final-lazy.json) | 1 | 24.5 | 1941 | 1057.3 |
+| Standard lazy | 2 | 20.7 | 2368 | 1049.1 |
+| Standard lazy | 4 | 25.9 | 2763 | 1047.6 |
+
+All four demand-mode callers were authenticated within 3.71 s. Settled
+PSS for Wasmtime alone was 276 MiB per user. Standard lazy paging loaded
+most memory in the background. On-demand recovery avoids that copy.
+The samples include host scheduling and a potentially hot filesystem
+cache. They exclude Docker engine overhead and kernel memory. These are
+short tests, not capacity or tail-latency estimates. Additional priming
+of the source endpoint did not reliably improve first response time.

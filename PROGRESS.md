@@ -233,3 +233,14 @@ direct session init reduced this to 438 ms. Avoiding CPython teardown in
 the demonstration handler brought six serial requests to 233 ms median.
 Validated separate workspaces and rejection of corrupted or unsupported
 state. OpenCode remained live through a separate restore workload.
+
+### Multithreaded OpenCode server
+Published v1 in the private kiln-opencode Docker volume. All three paging
+modes passed one, two and four concurrent restores after the source exited.
+Fixed PID collisions by reserving low PID space for the controller and
+corrected a demand-pager stall after interrupted page copies. The Python
+client created two independent sessions, closed them, and saw an empty
+database on a third restore. The operator console reported the Wasm
+kernel architecture and ARM64 OpenCode executable. No guest remains
+running for this profile. The benchmark includes authenticated response
+time and per-namespace PSS. See [operations](server/checkpoint/live/README.md).

@@ -1,0 +1,22 @@
+{
+  "fingerprint": {
+    "machine": "aarch64",
+    "kernel": "7.2.12-orbstack-00394-gbecdd6130068",
+    "criu": "Version: 4.1.1",
+    "host": "afda075b8b1bc93f49754c7bdc2b2186e6865f328c59fefcb79e67bb4eaea1df",
+    "diskSize": 2067218432,
+    "initrd": "033c461e8b6bc271fc396241dcc792481385878edc5f77fda629b80e621191f4",
+    "wasm": "50525a468545cdc43ba0827fcd22f79f24f568b5f173f2cc86d624e8bdbc934b"
+  },
+  "source": {
+    "AUTH": "200",
+    "UNAUTH": "401",
+    "PID": "94",
+    "THREADS": "7"
+  },
+  "pid": 38,
+  "initializationMs": 75312.77,
+  "sourceKilled": true,
+  "dumpMs": 246.94,
+  "bytes": 1038683185
+}

@@ -113,3 +113,7 @@ phone usability remain unverified. All timing goals failed.
 |---|---|---|
 | R55 | Python generation marker reused across 42 zero-reserve worker calls with 42 unique nonces. Damaged image, extra fd and extra thread rejected. | Trusted single-thread cooperative input boundary |
 | R56 | 1/2/4 users measured. OpenCode authenticated before and after in-place resume. | No independent restore of a live OpenCode server |
+
+| Requirement | Validation | Boundary |
+|---|---|---|
+| R57 | Published seven-thread OpenCode 2.7.0 under Wasmtime, killed source and restored 21 guests from one image across three methods. HTTP authentication and per-user session, filesystem and entropy checks passed. | Linux ARM64 OrbStack with CRIU, private guest loopback only. The Python checkpoint format remains single-threaded. |

@@ -1,0 +1,276 @@
+{
+  "warmPool": 0,
+  "runs": [
+    {
+      "users": 1,
+      "method": "demand",
+      "allAuthenticatedMs": 4415.8,
+      "medianLaunchMs": 4415.51,
+      "meanSettledPssMiB": 280.94,
+      "meanNamespacePssMiB": 308.5,
+      "isolatedSessions": 1,
+      "workers": [
+        {
+          "event": "ready",
+          "criuMs": 23.84,
+          "authenticatedMs": 3932.15,
+          "milestones": {
+            "SEEDED": 291.61,
+            "AFTER": 303.69,
+            "RANDOM": 331.19,
+            "GENERATION": 340.71,
+            "AUTH": 3923.58
+          },
+          "pid": 38,
+          "memoryKiB": {
+            "Rss": 214448,
+            "Pss": 213687,
+            "Private_Clean": 7744,
+            "Private_Dirty": 205568
+          },
+          "lazy": true,
+          "launchToResponseMs": 4415.51,
+          "guestThreads": 8,
+          "checkedKiB": {
+            "Rss": 285656,
+            "Pss": 284895,
+            "Private_Clean": 7808,
+            "Private_Dirty": 276712
+          },
+          "settledKiB": {
+            "Rss": 288448,
+            "Pss": 287687,
+            "Private_Clean": 7808,
+            "Private_Dirty": 279504
+          }
+        }
+      ]
+    },
+    {
+      "users": 2,
+      "method": "demand",
+      "allAuthenticatedMs": 3178.58,
+      "medianLaunchMs": 3049.92,
+      "meanSettledPssMiB": 276.51,
+      "meanNamespacePssMiB": 298.72,
+      "isolatedSessions": 2,
+      "workers": [
+        {
+          "event": "ready",
+          "criuMs": 23.34,
+          "authenticatedMs": 2734.17,
+          "milestones": {
+            "SEEDED": 271.5,
+            "AFTER": 279.72,
+            "RANDOM": 311.11,
+            "GENERATION": 334.28,
+            "AUTH": 2729.74
+          },
+          "pid": 38,
+          "memoryKiB": {
+            "Rss": 201020,
+            "Pss": 196208,
+            "Private_Clean": 4,
+            "Private_Dirty": 192140
+          },
+          "lazy": true,
+          "launchToResponseMs": 2925.93,
+          "guestThreads": 8,
+          "checkedKiB": {
+            "Rss": 283960,
+            "Pss": 279116,
+            "Private_Clean": 4,
+            "Private_Dirty": 275016
+          },
+          "settledKiB": {
+            "Rss": 288216,
+            "Pss": 283372,
+            "Private_Clean": 4,
+            "Private_Dirty": 279272
+          }
+        },
+        {
+          "event": "ready",
+          "criuMs": 23.53,
+          "authenticatedMs": 2987.08,
+          "milestones": {
+            "SEEDED": 294.07,
+            "AFTER": 311.43,
+            "RANDOM": 351.48,
+            "GENERATION": 358.39,
+            "AUTH": 2986.26
+          },
+          "pid": 38,
+          "memoryKiB": {
+            "Rss": 237664,
+            "Pss": 232852,
+            "Private_Clean": 4,
+            "Private_Dirty": 228784
+          },
+          "lazy": true,
+          "launchToResponseMs": 3173.91,
+          "guestThreads": 8,
+          "checkedKiB": {
+            "Rss": 284032,
+            "Pss": 279188,
+            "Private_Clean": 4,
+            "Private_Dirty": 275088
+          },
+          "settledKiB": {
+            "Rss": 287760,
+            "Pss": 282916,
+            "Private_Clean": 4,
+            "Private_Dirty": 278816
+          }
+        }
+      ]
+    },
+    {
+      "users": 4,
+      "method": "demand",
+      "allAuthenticatedMs": 3709.68,
+      "medianLaunchMs": 3128.6,
+      "meanSettledPssMiB": 276.03,
+      "meanNamespacePssMiB": 295.57,
+      "isolatedSessions": 4,
+      "workers": [
+        {
+          "event": "ready",
+          "criuMs": 21.83,
+          "authenticatedMs": 3509.69,
+          "milestones": {
+            "SEEDED": 270.82,
+            "AFTER": 276.81,
+            "RANDOM": 300.16,
+            "GENERATION": 305.02,
+            "AUTH": 3506.05
+          },
+          "pid": 38,
+          "memoryKiB": {
+            "Rss": 241800,
+            "Pss": 234954,
+            "Private_Clean": 4,
+            "Private_Dirty": 232920
+          },
+          "lazy": true,
+          "launchToResponseMs": 3709.28,
+          "guestThreads": 8,
+          "checkedKiB": {
+            "Rss": 287576,
+            "Pss": 280682,
+            "Private_Clean": 4,
+            "Private_Dirty": 278632
+          },
+          "settledKiB": {
+            "Rss": 292100,
+            "Pss": 285206,
+            "Private_Clean": 4,
+            "Private_Dirty": 283156
+          }
+        },
+        {
+          "event": "ready",
+          "criuMs": 21.81,
+          "authenticatedMs": 2775.8,
+          "milestones": {
+            "SEEDED": 267.01,
+            "AFTER": 270.26,
+            "RANDOM": 298.36,
+            "GENERATION": 307.71,
+            "AUTH": 2767.57
+          },
+          "pid": 38,
+          "memoryKiB": {
+            "Rss": 234264,
+            "Pss": 227418,
+            "Private_Clean": 4,
+            "Private_Dirty": 225384
+          },
+          "lazy": true,
+          "launchToResponseMs": 2993.7,
+          "guestThreads": 8,
+          "checkedKiB": {
+            "Rss": 285844,
+            "Pss": 278950,
+            "Private_Clean": 4,
+            "Private_Dirty": 276900
+          },
+          "settledKiB": {
+            "Rss": 288432,
+            "Pss": 281538,
+            "Private_Clean": 4,
+            "Private_Dirty": 279488
+          }
+        },
+        {
+          "event": "ready",
+          "criuMs": 21.67,
+          "authenticatedMs": 3016.23,
+          "milestones": {
+            "SEEDED": 260.6,
+            "AFTER": 268.35,
+            "RANDOM": 295.01,
+            "GENERATION": 308.6,
+            "AUTH": 3015.1
+          },
+          "pid": 38,
+          "memoryKiB": {
+            "Rss": 202368,
+            "Pss": 195522,
+            "Private_Clean": 4,
+            "Private_Dirty": 193488
+          },
+          "lazy": true,
+          "launchToResponseMs": 3208.08,
+          "guestThreads": 8,
+          "checkedKiB": {
+            "Rss": 282976,
+            "Pss": 276082,
+            "Private_Clean": 4,
+            "Private_Dirty": 274032
+          },
+          "settledKiB": {
+            "Rss": 287088,
+            "Pss": 280194,
+            "Private_Clean": 4,
+            "Private_Dirty": 278144
+          }
+        },
+        {
+          "event": "ready",
+          "criuMs": 21.46,
+          "authenticatedMs": 2841.76,
+          "milestones": {
+            "SEEDED": 270.87,
+            "AFTER": 281.41,
+            "RANDOM": 305.65,
+            "GENERATION": 319.2,
+            "AUTH": 2836.42
+          },
+          "pid": 38,
+          "memoryKiB": {
+            "Rss": 233540,
+            "Pss": 226694,
+            "Private_Clean": 4,
+            "Private_Dirty": 224660
+          },
+          "lazy": true,
+          "launchToResponseMs": 3049.12,
+          "guestThreads": 8,
+          "checkedKiB": {
+            "Rss": 285676,
+            "Pss": 278782,
+            "Private_Clean": 4,
+            "Private_Dirty": 276732
+          },
+          "settledKiB": {
+            "Rss": 290568,
+            "Pss": 283674,
+            "Private_Clean": 4,
+            "Private_Dirty": 281624
+          }
+        }
+      ]
+    }
+  ]
+}

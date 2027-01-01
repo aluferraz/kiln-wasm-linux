@@ -146,8 +146,18 @@ sustained load and full distribution license clearance remain unverified.
 
 ### Initialized process checkpoint
 The Python image resumes one compatible ARM64 process in fresh Linux.
-No portable whole-machine continuation or multithreaded OpenCode clone
-exists. Template state can retain secrets, hash seeds and stale resources.
+The portable format excludes multithreaded OpenCode. A separate Linux
+process checkpoint supports it on the tested server. Template state can retain secrets, hash seeds and stale resources.
 Only publish audited, secret-free cooperative handlers. Service startup,
 Linux boot, demand faults and JIT compilation remain measurable. The
 host still requires Rust binaries and Wasmtime for its platform.
+
+### Server process restore boundary
+The Linux supervisor needs elevated checkpoint capabilities and relaxed
+seccomp. The operator console and Python client are for a dedicated trusted
+host. The guest has private loopback only. There was no model-provider
+inference test. The internal password and some process state are cloned.
+These artifacts contain native state and do not run in browsers or on
+unrelated hosts. No public multi-tenant gateway is connected to this
+operator interface. API readiness still takes seconds and exceeds the
+process restore time. See server/checkpoint/live/README.md.

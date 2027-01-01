@@ -1,0 +1,16 @@
+# Build a local-disk CRIU pager that leaves untouched pages on disk.
+# The unmodified distro CRIU still performs both dump and restore.
+FROM kiln-cr:probe AS build
+WORKDIR /src
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources && \
+    apt-get update -qq && apt-get build-dep -y --no-install-recommends criu && \
+    apt-get install -y --no-install-recommends build-essential && apt-get source criu=4.1.1-1
+RUN cd criu-4.1.1 && test "$(grep -c 'poll_timeout = 0;' criu/uffd.c)" = 1 && \
+    sed -i 's/poll_timeout = 0;/continue;/' criu/uffd.c && \
+    # A mapping change can interrupt UFFDIO_COPY with EAGAIN. Stock CRIU
+    # eventually fills this page in the background. Wake the waiting task
+    # to retry its own fault when using a demand-only pager.
+    sed -i '/ret = uffd_copy(lpi, addr, .*nr);/a if (!ret \&\& !nr \&\& errno == EAGAIN) { struct uffdio_range again = { .start = addr, .len = PAGE_SIZE }; if (ioctl(lpi->lpfd.fd, UFFDIO_WAKE, \&again)) return -1; }' criu/uffd.c && \
+    make -j6 criu && cp criu/criu /pager
+FROM kiln-cr:probe
+COPY --from=build /pager /usr/local/bin/kiln-pager
