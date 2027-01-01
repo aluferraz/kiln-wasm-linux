@@ -90,4 +90,4 @@ with the test environment above. This exercises independent Python restores
 while an authenticated OpenCode server is running in another Wasm guest.
 SIGSTOP and SIGCONT retain that same OpenCode host process. A disk-backed
 OpenCode restore would also need its Bun threads, sockets, descriptors and
-synchronization state. The [Linux host checkpoint](../live/README.md) supports this separately.
+synchronization state. The [portable Wasm profile](../portable/README.md) supports this separately.

@@ -1,0 +1,23 @@
+{
+  "event": "verified",
+  "isolated": true,
+  "slowestReadyMs": 313.97,
+  "users": 1,
+  "wallMs": 5339.56,
+  "workers": [
+    {
+      "createMs": 3424.63,
+      "guestPid": 92,
+      "phasesMs": {
+        "AUTH": 313.94,
+        "SEEDED": 90.91
+      },
+      "readyMs": 313.97,
+      "threads": 8,
+      "totalMs": 5330.33,
+      "verifyMs": 1349.56,
+      "worker": 0,
+      "workerRssKiB": 244576
+    }
+  ]
+}

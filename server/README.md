@@ -7,9 +7,9 @@ session and writable filesystem. The Rust runtime requires no Node process,
 native host browser or container daemon. The viewer uses browser JavaScript.
 The separate static Kiln page still runs its VM on the user's device.
 
-The separate [OpenCode host checkpoint profile](checkpoint/live/README.md)
-requires Linux Docker and CRIU. It restores an entire running server from disk
-with no reserved guest. The desktop broker below is independent of that profile.
+For disposable OpenCode guests, use the [portable Wasm profile](checkpoint/portable/README.md).
+It uses ordinary Wasmtime processes and file-backed guest memory. The earlier
+[CRIU experiment](checkpoint/live/README.md) is independent and optional.
 
 ## Quick start
 
@@ -94,8 +94,7 @@ credential files or Wasmtime cache contents with the bundle.
    termination. An interrupted shutdown can require ext4 recovery. A busy
    pool can return 503 while a previous session drains.
 
-There is no portable post-boot RAM snapshot or cloning of live Wasmtime
-stacks. The [early checkpoint experiment](checkpoint/README.md) measured
+The desktop pool does not load the portable console snapshots. The [early checkpoint experiment](checkpoint/README.md) measured
 a much earlier boundary on the optional JS host. Sharing already-running
 guest state between users would also duplicate random state, credentials
 and device connections. Kiln preboots independently for each slot.

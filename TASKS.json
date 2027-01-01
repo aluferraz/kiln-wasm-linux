@@ -1270,6 +1270,16 @@
       "status": "done",
       "accept": "R57 Kill publisher, restore OpenCode concurrently and verify isolation and memory",
       "verified": "Disk restores with zero warm workers. Created independent OpenCode sessions and verified a clean subsequent restore. See evidence/opencode-restore."
+    },
+    {
+      "id": "wasm-opencode",
+      "owner": "root",
+      "depends": [
+        "request-runtime"
+      ],
+      "status": "done",
+      "accept": "R58 Portable Wasm file restore with independent sessions under 500 ms after cache preparation",
+      "verified": "Same private release on macOS and Linux ARM64. 20/20 for each local-storage run. Bind mount misses, first compilation cost and limits recorded in BENCHMARK_RESULTS.md."
     }
   ]
 }

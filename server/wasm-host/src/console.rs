@@ -2,6 +2,7 @@
 // We do not negotiate indirect descriptors or event index suppression.
 use super::*;
 use std::collections::VecDeque;
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
 struct Queue {
     base: u32,
     size: u32,
@@ -9,7 +10,7 @@ struct Queue {
     wrap: bool,
     irq: u32,
 }
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct Console {
     queues: [Option<Queue>; 2],
     pub input: VecDeque<u8>,

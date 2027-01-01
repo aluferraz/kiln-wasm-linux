@@ -244,3 +244,13 @@ database on a third restore. The operator console reported the Wasm
 kernel architecture and ARM64 OpenCode executable. No guest remains
 running for this profile. The benchmark includes authenticated response
 time and per-namespace PSS. See [operations](server/checkpoint/live/README.md).
+
+### Portable OpenCode
+Replaced process-level capture for this profile with Wasm continuation
+capture across Linux, user processes and worker threads. An early attempt
+to transform Wasm exception handlers failed. The supported profile uses
+the distribution ARM64 shell and waits for temporary Wasm programs to
+exit. An activation script newline bug stalled two development publication
+attempts. Fixed and reran a complete publication. Verified archive hashes,
+independent session creation and listing, cross-OS startup and zero-pool
+latencies. See [test evidence](evidence/portable/).

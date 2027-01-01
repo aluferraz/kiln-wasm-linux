@@ -565,3 +565,39 @@ The samples include host scheduling and a potentially hot filesystem
 cache. They exclude Docker engine overhead and kernel memory. These are
 short tests, not capacity or tail-latency estimates. Additional priming
 of the source endpoint did not reliably improve first response time.
+
+## Portable Wasm OpenCode, no CRIU or warm workers
+
+The same macOS ARM64 generation was transferred to Linux ARM64 on the
+same Apple silicon Mac. Source and priming hosts exited. Each timing
+starts before spawning a new Rust host and ends on authenticated HTTP
+200 from the restored guest OpenCode server. The tests use compiled
+module files on each destination. No other copy of the guest is needed.
+
+| Local guest storage | Repeats below 500 ms | Median | p95 | One-time setup |
+|---|---:|---:|---:|---:|
+| [macOS](evidence/portable/latency.json) | 20/20 | 274 ms | 337 ms | 1.03 s after rebuilding the host |
+| [Linux volume](evidence/portable/linux-local.json) | 20/20 | 314 ms | 419 ms | 3.31 s after extraction |
+
+A [second Mac batch](evidence/portable/mac-repeat.json) also passed 20/20.
+[Linux reading through Mac bind mounts](evidence/portable/linux-bind.json)
+passed 19/20, with a 511 ms outlier. A separate bind-mount check took
+549 ms. First compilation on Linux took 2.64 s in the bind-mounted test.
+Deployment setup and container launch are outside the request measurements.
+There is no guarantee for a cold filesystem cache or every run.
+
+| Simultaneous users | Slowest macOS ready | Mean worker RSS | Slowest Linux volume ready | Mean worker RSS |
+|---:|---:|---:|---:|---:|
+| 1 | 334 ms | 214 MiB | 314 ms | 239 MiB |
+| 2 | 295 ms | 215 MiB | 309 ms | 174 MiB |
+| 4 | 351 ms | 215 MiB | 361 ms | 176 MiB |
+
+[Raw results](evidence/portable/) cover one batch at each level, with eight
+live OpenCode threads per restored worker. RSS sampled after the marker
+check counts shared pages repeatedly. Each guest created and listed its
+own session and saw no other caller's marker. Session creation was a
+separate multi-second operation. No model provider was used. The deployed
+snapshot is 896,738,471 logical bytes, including sparse regions. The
+private archive with the workstation disk and Wasm modules is 1,091,208,683
+bytes. Publication is offline work. A second end-to-end build took 85.9 s
+and restored to an authenticated response in 280 ms.

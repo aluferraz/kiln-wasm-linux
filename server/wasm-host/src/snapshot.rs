@@ -36,7 +36,7 @@ impl Hasher for Fingerprint {
     }
 }
 
-fn digest(bytes: &[u8]) -> [u8; 32] {
+pub(crate) fn digest(bytes: &[u8]) -> [u8; 32] {
     // The default sha2 backend on Apple Silicon does not use ARM SHA2.
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
     if let Ok(len) = u32::try_from(bytes.len()) {

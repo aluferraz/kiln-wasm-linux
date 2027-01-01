@@ -1,15 +1,17 @@
 use super::*;
 
 pub struct Image {
-    module: Module,
-    min: u32,
-    max: u32,
+    pub key: String,
+    pub module: Module,
+    pub min: u32,
+    pub max: u32,
 }
 #[derive(Clone)]
 pub struct Process {
-    module: Module,
+    pub key: String,
+    pub module: Module,
     pub mem: Mem,
-    max: u32,
+    pub max: u32,
 }
 pub struct User {
     pub process: Process,
@@ -24,6 +26,7 @@ impl Image {
             MemoryType::shared(self.min, self.max),
         )?);
         Ok(Process {
+            key: self.key.clone(),
             module: self.module.clone(),
             mem,
             max: self.max,
@@ -34,6 +37,7 @@ impl Process {
     pub fn fork(&self) -> Result<Self> {
         let size = self.mem.0.size() as u32;
         let child = Image {
+            key: self.key.clone(),
             module: self.module.clone(),
             min: size,
             max: self.max,
@@ -56,6 +60,10 @@ pub fn load(mut ctx: impl AsContextMut<Data = State>, process: Process) -> Resul
     let mut linker = Linker::new(process.module.engine());
     linker.define(&c, "env", "memory", process.mem.0.clone())?;
     for name in ["syscall", "get_thread_area"] {
+        if name == "syscall" && c.data().machine.portable.is_some() {
+            linker.func_wrap("linux", name, portable::syscall)?;
+            continue;
+        }
         let f = kernel.get_func(&mut c, name).unwrap();
         linker.define(&c, "linux", name, f)?;
     }
@@ -87,6 +95,11 @@ fn compile(mut c: C, limit: u32) -> Result<i32> {
         return Ok(-22);
     };
     let m = &c.data().machine;
+    let key = if m.portable.is_some() {
+        portable::hash(&bytes)
+    } else {
+        String::new()
+    };
     let module = {
         let mut cache = m.images.lock().unwrap();
         if let Some((_, module)) = cache.iter().find(|(old, _)| old == &bytes) {
@@ -104,7 +117,13 @@ fn compile(mut c: C, limit: u32) -> Result<i32> {
                     _ => {}
                 }
             }
-            let Ok(module) = Module::new(c.engine(), &bytes) else {
+            let compiled = if let Some(rt) = m.portable.as_ref().filter(|rt| rt.has(&key)) {
+                rt.module(c.engine(), &key)
+            } else {
+                Module::new(c.engine(), &bytes)
+            };
+            let Ok(module) = compiled else {
+                eprintln!("failed loading guest module {key}: {:?}", compiled.err());
                 return Ok(-8);
             };
             // Retain the translator and common guest executables across
@@ -152,7 +171,12 @@ fn compile(mut c: C, limit: u32) -> Result<i32> {
     if min > max {
         return Ok(-12);
     }
-    c.data_mut().image = Some(Image { module, min, max });
+    c.data_mut().image = Some(Image {
+        key,
+        module,
+        min,
+        max,
+    });
     Ok(0)
 }
 fn user_func(c: &mut C, f: u32) -> Result<Func> {
@@ -328,6 +352,7 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
         bail!("user unwind")
     })?;
     l.func_wrap("user", "call", |mut c: C| -> Result<i32> {
+        portable::before_user(&mut c)?;
         let r = if let Some((f, a)) = c.data().entry {
             let func = user_func(&mut c, f)?;
             if func.ty(&c).results().len() == 0 {
@@ -351,6 +376,10 @@ pub fn bind(l: &mut Linker<State>) -> Result<()> {
                 start.typed::<(), i32>(&c)?.call(&mut c, ()).map(|_| ())
             }
         };
+        if portable::after_user(&mut c)? {
+            r?;
+            return Ok(0);
+        }
         if std::mem::take(&mut c.data_mut().unwind) {
             return Ok(1);
         }

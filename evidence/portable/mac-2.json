@@ -1,0 +1,36 @@
+{
+  "users": 2,
+  "workers": [
+    {
+      "worker": 0,
+      "workerRssKiB": 219184,
+      "guestPid": 92,
+      "threads": 8,
+      "readyMs": 295.1,
+      "phasesMs": {
+        "SEEDED": 95.2,
+        "AUTH": 295.07
+      },
+      "createMs": 3527.96,
+      "verifyMs": 2337.38,
+      "totalMs": 6218.75
+    },
+    {
+      "worker": 1,
+      "workerRssKiB": 220224,
+      "guestPid": 92,
+      "threads": 8,
+      "readyMs": 269.76,
+      "phasesMs": {
+        "SEEDED": 95.1,
+        "AUTH": 269.73
+      },
+      "createMs": 3202.7,
+      "verifyMs": 1446.41,
+      "totalMs": 5327.77
+    }
+  ],
+  "wallMs": 6227.64,
+  "isolated": true,
+  "slowestReadyMs": 295.1
+}

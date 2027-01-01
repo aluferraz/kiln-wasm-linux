@@ -8,6 +8,8 @@ mod jit;
 mod lazy;
 mod memory;
 mod packed;
+mod portable;
+mod portable_memory;
 mod snapshot;
 mod user;
 mod vsock;
@@ -26,6 +28,8 @@ use user::{Image, User};
 use wasmtime::*;
 
 enum Event {
+    Parked(Box<Store<State>>),
+    Freeze,
     Vsock(vsock::Input),
     Main(u32, u32),
     Input(Vec<u8>),
@@ -33,12 +37,13 @@ enum Event {
     Failure(String),
 }
 struct Machine {
+    portable: Option<Arc<portable::Runtime>>,
     memory: Mem,
     kernel: Module,
     boot: boot::Boot,
     tx: mpsc::Sender<Event>,
     start: Instant,
-    epoch: u128,
+    epoch: std::sync::atomic::AtomicU64,
     early: AtomicBool,
     // These cache only executable code. Worker-local imports, tables,
     // memories and operand rows must never cross store boundaries.
@@ -47,6 +52,7 @@ struct Machine {
 }
 #[derive(Default)]
 struct Worker {
+    continuation: portable::Continuation,
     capture: Option<checkpoint::Capture>,
     kernel: Option<Instance>,
     user: Option<User>,
@@ -157,7 +163,9 @@ fn instantiate(m: Arc<Machine>) -> Result<Store<State>> {
         if let Some(cap) = &c.data().capture {
             return cap.marker;
         }
-        (m.epoch + m.start.elapsed().as_nanos()) as i64
+        m.epoch
+            .load(std::sync::atomic::Ordering::Relaxed)
+            .wrapping_add(m.start.elapsed().as_nanos() as u64) as i64
     })?;
     l.func_wrap("kernel", "get_wall_msec", || {
         SystemTime::now()
@@ -166,22 +174,11 @@ fn instantiate(m: Arc<Machine>) -> Result<Store<State>> {
             .as_secs_f64()
             * 1000.
     })?;
-    let timeout = |ns: i64| (ns >= 0).then(|| Duration::from_nanos(ns as u64));
-    l.func_wrap("kernel", "park32", move |c: C, p: u32, v: u32, ns: i64| {
-        c.data()
-            .mem()
-            .0
-            .atomic_wait32(p.into(), v, timeout(ns))
-            .map(|r| r as i32)
-            .map_err(|e| format_err!("{e}"))
+    l.func_wrap("kernel", "park32", |c: C, p: u32, v: u32, ns: i64| {
+        portable::park(c, p, v as u64, ns, false)
     })?;
-    l.func_wrap("kernel", "park64", move |c: C, p: u32, v: u64, ns: i64| {
-        c.data()
-            .mem()
-            .0
-            .atomic_wait64(p.into(), v, timeout(ns))
-            .map(|r| r as i32)
-            .map_err(|e| format_err!("{e}"))
+    l.func_wrap("kernel", "park64", |c: C, p: u32, v: u64, ns: i64| {
+        portable::park(c, p, v, ns, true)
     })?;
     l.func_wrap(
         "kernel",
@@ -262,10 +259,12 @@ fn launch(state: &mut State, [f, a, p, n]: [u32; 4], mode: u32, wait: u32) -> Re
     } else {
         None
     };
+    let ticket = portable::Ticket::new(&machine);
     let result = thread::Builder::new()
         .name(name.clone())
         .stack_size(4 << 20)
         .spawn(move || {
+            let _ticket = ticket;
             let run = || -> Result<()> {
                 let mut s = instantiate(machine.clone())?;
                 let prepare = || -> Result<Option<User>> {
@@ -294,7 +293,13 @@ fn launch(state: &mut State, [f, a, p, n]: [u32; 4], mode: u32, wait: u32) -> Re
                         return Ok(());
                     }
                 }
+                s.data_mut().continuation.entry = [f, a];
                 let r = enter(&mut s, f, a);
+                if !s.data().continuation.frames.is_empty() {
+                    r?;
+                    return portable::finish(s);
+                }
+
                 if s.data().halt { Ok(()) } else { r }
             };
             if let Err(e) = run() {
@@ -363,6 +368,12 @@ fn main() -> Result<()> {
         private_disk.is_none() || late_disk.is_none(),
         "--data and --late-data are mutually exclusive"
     );
+    let portable = portable::configure(&raw, &initrd, memory_mib * 16, &cmdline, &disks)?;
+    ensure!(
+        portable.is_none()
+            || (checkpoint.is_none() && private_disk.is_none() && late_disk.is_none()),
+        "portable snapshot requires immutable disks and no bootstrap checkpoint"
+    );
     let kernel = modules.kernel(&engine, &raw)?;
     let _late_listener = if let Some(path) = late_disk {
         let (disk, listener) = disk::Disk::late(&path, &disks)?;
@@ -386,16 +397,26 @@ fn main() -> Result<()> {
         .ok_or_else(|| format_err!("no memory import"))?;
     let memory = Mem(SharedMemory::new(
         &engine,
-        MemoryType::shared(ty.minimum() as u32, pages),
+        MemoryType::shared(
+            ty.minimum() as u32,
+            if portable.is_some() {
+                (pages + 512).min(65536)
+            } else {
+                pages
+            },
+        ),
     )?);
     let (tx, rx) = mpsc::channel();
     let machine = Arc::new(Machine {
+        portable: portable.clone(),
         memory,
         kernel,
         boot,
         tx: tx.clone(),
         start: Instant::now(),
-        epoch: SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos(),
+        epoch: std::sync::atomic::AtomicU64::new(
+            SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos() as u64,
+        ),
         early: AtomicBool::new(true),
         images: Mutex::default(),
         templates: Default::default(),
@@ -403,23 +424,39 @@ fn main() -> Result<()> {
     let _sessions = vsock::listen(&tx)?;
     let mut s = instantiate(machine)?;
     let i = s.data().kernel.unwrap();
-    if let Some(path) = checkpoint {
+    if portable.as_ref().is_some_and(|rt| rt.loading()) {
+        portable::resume(&mut s)?;
+    } else if let Some(path) = checkpoint {
         checkpoint::start(&mut s, &path, &raw, pages)?;
     } else {
         i.get_typed_func::<(), ()>(&mut s, "boot")?
             .call(&mut s, ())?;
     }
     drop(raw);
+    let saving = portable.as_ref().is_some_and(|rt| rt.saving());
     thread::spawn(move || {
         let mut buf = [0u8; 4096];
         while let Ok(n) = std::io::stdin().read(&mut buf) {
+            if n == 0 && saving {
+                let _ = tx.send(Event::Freeze);
+            }
             if n == 0 || tx.send(Event::Input(buf[..n].to_vec())).is_err() {
                 break;
             }
         }
     });
+    let mut frozen = Vec::new();
     loop {
         match rx.recv()? {
+            Event::Freeze => portable.as_ref().unwrap().request(),
+            Event::Parked(worker) => {
+                frozen.push(worker);
+                let rt = portable.as_ref().unwrap();
+                if frozen.len() == rt.expected() {
+                    ensure!(rx.try_recv().is_err(), "pending device events");
+                    return portable::publish(&mut s, frozen);
+                }
+            }
             Event::Exit(0 | 2) => {
                 for disk in &s.data().machine.boot.disks {
                     disk.report("exit");

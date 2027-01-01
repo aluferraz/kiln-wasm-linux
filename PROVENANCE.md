@@ -209,3 +209,16 @@ modified pager from Debian's GPL CRIU source. The change disables background
 copy and wakes interrupted page faults. See [CRIU lazy restore](https://criu.org/Lazy_migration).
 Keep corresponding sources, modifications and notices when distributing
 binaries. The Git tree excludes native checkpoints and internal credentials.
+
+### Portable Wasm snapshots
+The new runtime, HTTP activation tool, profile and measurements were
+created in this project. Separate agents tested Binaryen instrumentation,
+memory mapping and the guest protocol in the shared workspace. The
+[Asyncify documentation](https://emscripten.org/docs/porting/asyncify.html)
+and [compiled Wasm migration study](https://www.sciencedirect.com/science/article/pii/S1383762125002048)
+informed the use of Wasm continuations. The design also considered WAMR
+and CRIU. The portable path uses Binaryen 134 at build time and the
+existing Wasmtime host. The host now directly uses serde for metadata
+and enables sha2-asm on Linux ARM64. Snapshot artifacts are private and
+include executable guest software and credentials. Review distribution
+rights and notices separately before sharing them.

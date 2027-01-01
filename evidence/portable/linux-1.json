@@ -1,0 +1,22 @@
+{
+  "users": 1,
+  "workers": [
+    {
+      "worker": 0,
+      "workerRssKiB": 176408,
+      "guestPid": 92,
+      "threads": 8,
+      "readyMs": 476.27,
+      "phasesMs": {
+        "SEEDED": 123.78,
+        "AUTH": 476.24
+      },
+      "createMs": 2458.53,
+      "verifyMs": 1043.81,
+      "totalMs": 4047.39
+    }
+  ],
+  "wallMs": 4054.59,
+  "isolated": true,
+  "slowestReadyMs": 476.27
+}

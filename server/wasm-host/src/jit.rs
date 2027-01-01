@@ -376,3 +376,33 @@ fn compact_rows_keep_operators_private_and_stop_on_trap() -> Result<()> {
     assert_eq!(store.data(), &[111, 112, 221, 311, 421]);
     Ok(())
 }
+
+impl Compiler {
+    // Saved guest blocks reference table indices, not host code pointers.
+    // Recreate the same range and let each first invocation JIT on demand.
+    pub fn resume(&mut self, c: &mut Store<State>, instance: Instance) -> Result<()> {
+        let Some(miss) = instance.get_func(&mut *c, "kiln_miss") else {
+            return Ok(());
+        };
+        let count = instance
+            .get_typed_func::<(), u32>(&mut *c, "kiln_slots")?
+            .call(&mut *c, ())?;
+        if count == 0 {
+            return Ok(());
+        }
+        ensure!(
+            matches!(count, 2048 | 16384 | 65536),
+            "invalid saved JIT size"
+        );
+        let table = instance
+            .get_table(&mut *c, "__indirect_function_table")
+            .unwrap();
+        let base = table.grow(&mut *c, count.into(), Ref::Func(Some(miss)))?;
+        self.table = Some((table, base));
+        self.intrinsics.resize(base as usize, None);
+        self.slots.resize(count as usize, None);
+        self.selector = Some(instance.get_typed_func::<u32, u32>(&mut *c, "kiln_link")?);
+        self.operands = Some(Memory::new(&mut *c, MemoryType::new(0, Some(PAGES)))?);
+        Ok(())
+    }
+}

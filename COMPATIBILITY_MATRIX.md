@@ -117,3 +117,7 @@ phone usability remain unverified. All timing goals failed.
 | Requirement | Validation | Boundary |
 |---|---|---|
 | R57 | Published seven-thread OpenCode 2.7.0 under Wasmtime, killed source and restored 21 guests from one image across three methods. HTTP authentication and per-user session, filesystem and entropy checks passed. | Linux ARM64 OrbStack with CRIU, private guest loopback only. The Python checkpoint format remains single-threaded. |
+
+| Requirement | Validation | Boundary |
+|---|---|---|
+| R58 | File-based multithreaded Wasm restore without CRIU. Same guest snapshot on macOS and Linux ARM64. Private writes verified in 1/2/4 batches. Local disk 20/20 sub-500 ms after compiler preparation on both platforms. | One guest CPU, immutable disk, loopback only, trusted local API. Cold compilation and some shared-mount runs exceed target. |

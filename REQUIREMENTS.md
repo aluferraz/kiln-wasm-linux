@@ -146,3 +146,10 @@ source process is dead. With zero reserved guests, restore independent
 instances for 1, 2 and 4 simultaneous users. Verify authenticated access,
 distinct writable state and a clean subsequent restore. Report process
 restore separately from authenticated latency and per-user memory.
+
+R58 • Snapshot one running multithreaded Wasm Linux OpenCode instance
+without OS process capture. Restore the same files on macOS and Linux
+ARM64 with no live parent, no privileged runtime or pool, and fresh guest
+entropy. Measure through an authenticated HTTP 200 against the 500 ms
+target, test independent writes at concurrency 1, 2 and 4, and report
+first compilation and session creation separately.

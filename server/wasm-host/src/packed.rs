@@ -1,4 +1,5 @@
 use super::*;
+#[derive(serde::Serialize, serde::Deserialize, Clone)]
 pub struct Queue {
     base: u32,
     size: u32,

@@ -1,4 +1,6 @@
-# Restore a running OpenCode server from disk
+# Historical Linux process checkpoint experiment
+
+Use the [portable Wasm profile](../portable/README.md) for new deployments. It requires no CRIU.
 
 This profile checkpoints the **Linux process running Wasmtime**, including
 all worker threads, stacks, Wasm memory, JIT state, Linux guest loopback,

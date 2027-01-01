@@ -1,0 +1,65 @@
+{
+  "event": "verified",
+  "isolated": true,
+  "slowestReadyMs": 361.12,
+  "users": 4,
+  "wallMs": 5233.63,
+  "workers": [
+    {
+      "createMs": 3482.3,
+      "guestPid": 92,
+      "phasesMs": {
+        "AUTH": 361.12,
+        "SEEDED": 98.64
+      },
+      "readyMs": 361.12,
+      "threads": 8,
+      "totalMs": 5178.38,
+      "verifyMs": 1268.77,
+      "worker": 0,
+      "workerRssKiB": 182040
+    },
+    {
+      "createMs": 2710.92,
+      "guestPid": 92,
+      "phasesMs": {
+        "AUTH": 319.7,
+        "SEEDED": 97.66
+      },
+      "readyMs": 319.73,
+      "threads": 8,
+      "totalMs": 4769.67,
+      "verifyMs": 859.94,
+      "worker": 1,
+      "workerRssKiB": 180608
+    },
+    {
+      "createMs": 3407.81,
+      "guestPid": 92,
+      "phasesMs": {
+        "AUTH": 360.38,
+        "SEEDED": 98.39
+      },
+      "readyMs": 360.4,
+      "threads": 8,
+      "totalMs": 5219.8,
+      "verifyMs": 1310.23,
+      "worker": 2,
+      "workerRssKiB": 181132
+    },
+    {
+      "createMs": 3195.1,
+      "guestPid": 92,
+      "phasesMs": {
+        "AUTH": 282.96,
+        "SEEDED": 98.69
+      },
+      "readyMs": 282.99,
+      "threads": 8,
+      "totalMs": 5097.56,
+      "verifyMs": 1187.7,
+      "worker": 3,
+      "workerRssKiB": 178564
+    }
+  ]
+}

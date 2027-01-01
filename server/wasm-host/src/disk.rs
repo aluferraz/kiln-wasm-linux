@@ -47,7 +47,7 @@ pub struct Disk {
     writable: bool,
     capacity: u64,
     pub config: [u8; 16],
-    queue: Mutex<Option<Queue>>,
+    pub queue: Mutex<Option<Queue>>,
 }
 use packed::{Queue, Segment};
 impl Disk {

@@ -243,3 +243,23 @@ new entropy supplied to the restored guest kernel. The operator can use
 a Python context, a line protocol or the guest console. No worker pool
 or host-level OpenCode service participates. The optional demand pager
 keeps untouched pages on disk after the instance becomes responsive.
+
+## Portable OpenCode profile
+
+The [portable profile](server/checkpoint/portable/README.md) saves the
+state of Wasm execution. A single-CPU barrier waits for the idle CPU and
+all live guest workers to park. Binaryen instrumentation spills Wasm
+continuations into guest memory. The host unwinds across nested syscall
+and user-call boundaries, records mutable globals, wait and entry arguments,
+clock and packed device queue state, and writes sparse linear memories.
+Threads of one guest process share one address-space file. On restore
+the host instantiates modules before mapping memory, reconstructs the
+same worker relationships, and rewinds the calls. ARM64 JIT table misses
+trigger recompilation. The release excludes OS thread stacks, host handles
+and compiled native modules. The earlier CRIU implementation is separate.
+
+The publisher restores a baseline once to allow the service to settle.
+It then checkpoints an idle guest-local TCP connection. An activation
+client compiled to Wasm blocks on fresh input. It reseeds the guest kernel
+and sends the authenticated request only after restoration. The caller
+measures the actual returned HTTP status before making any session writes.

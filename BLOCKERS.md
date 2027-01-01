@@ -161,3 +161,13 @@ These artifacts contain native state and do not run in browsers or on
 unrelated hosts. No public multi-tenant gateway is connected to this
 operator interface. API readiness still takes seconds and exceeds the
 process restore time. See server/checkpoint/live/README.md.
+
+### Portable OpenCode limits
+The new Wasm checkpoint supersedes the single-thread limit for this
+server workload. Browser, SMP, GPU and external-device migration remain
+untested. A compatible host and per-machine compiled-code preparation
+are required for the measured latency. Session creation still takes
+seconds. The guest-internal credential and application random caches can
+repeat, including suffixes of OpenCode session IDs. Use independent
+host identity and authorization. Never publish these private templates.
+The operator profile is not connected to the public broker.
